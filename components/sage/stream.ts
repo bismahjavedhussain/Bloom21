@@ -26,6 +26,9 @@ export interface AskBody {
 /** Ask Sage and read the answer as it streams. Throws on a network failure (check isNetworkError) or a bad status. */
 export async function streamAnswer(body: AskBody, h: StreamHandlers): Promise<void> {
   const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  // Sage answers signed-in accounts only. A 401 means this phone's sign-in has ended (signed out in another tab, or
+  // the account deleted on another phone): asking again would fail the same way, so open sign-in, which comes back here.
+  if (res.status === 401) window.location.assign(`/join?next=${encodeURIComponent(window.location.pathname)}`);
   if (!res.ok || !res.body) throw new Error(`Server error ${res.status}`);
   const reader = res.body.getReader();
   const dec = new TextDecoder();

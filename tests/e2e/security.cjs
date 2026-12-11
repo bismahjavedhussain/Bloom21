@@ -89,8 +89,16 @@ const isRedirect = (res) => [302, 303, 307, 308].includes(res.status);
   if (row) await prisma.breathCheck.delete({ where: { id: row.id } });
 
   // --- photo upload validation
-  const badImg = await send("POST", "/api/chat", { message: "look", image: "data:text/html;base64,PHNjcmlwdD4=" });
+  const badImg = await send("POST", "/api/chat", { message: "look", image: "data:text/html;base64,PHNjcmlwdD4=" }, fatima);
   r.check("Non-image 'photos' are rejected", badImg.status === 400);
+
+  // --- Sage answers signed-in accounts only: anyone else would use up the free AI allowance every family shares,
+  //     without counting towards any family's daily limit (lib/fairuse.ts). Emergency help doesn't use Sage's AI.
+  const anonChat = await send("POST", "/api/chat", { message: "What is tummy time?" });
+  const anonChatBody = await anonChat.json().catch(() => ({}));
+  r.check("Sage's chat refuses a request without a sign-in (401)", anonChat.status === 401 && anonChatBody.code === "signin", `${anonChat.status} ${JSON.stringify(anonChatBody)}`);
+  const anonEmergency = await send("POST", "/api/chat", { message: "my baby's lips are turning blue" });
+  r.check("…even an emergency sentence there (emergency help is on the public SOS page, by rules on the phone)", anonEmergency.status === 401);
 
   // --- OTP brute force: after 5 wrong codes the code must stop working
   const victim = "03007777777";
