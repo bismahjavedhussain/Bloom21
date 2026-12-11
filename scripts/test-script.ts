@@ -21,6 +21,12 @@ check("Roman: one short Urdu word becomes Roman letters", fixScript("doctor سے
 const liveSlip = "hain [4]. ڈاؤن سنڈروم والے بچے بیٹھنا اور چلنا عام بچوں سے کچھ دیر سے سیکھتے ہیں۔ Ali ke liye ghar par";
 check("Roman: a whole Urdu sentence is dropped, not turned into gibberish", fixScript(liveSlip, "roman"), "hain [4]. Ali ke liye ghar par");
 check("Roman: an Urdu phrase mid-sentence is dropped cleanly", fixScript("Yeh zaroori hai بہت اہم بات ہے, aur doctor", "roman"), "Yeh zaroori hai aur doctor");
+// The local model once wrote a whole Roman-Urdu answer in Urdu script, with citations and bullets: dropped as one
+// piece (it is then translated), with no stray "[1]. [3]." or "- " left in front.
+const allUrdu = "تھائیرائیڈ ٹیسٹ پیدائش پر کروائیں [1]۔ پھر چھ مہینے پر [3]۔\n- ہر سال دوبارہ کروائیں [1]۔\n- اگر تھکن ہو تو جلدی [1]۔";
+check("Roman: a whole answer in Urdu script (with [1] and bullets) leaves nothing stray", (() => { const g = new ScriptGuard("roman"); return (g.push(allUrdu) + g.flush()).trim(); })(), "");
+check("…and all of it is kept for translating, citations included", (() => { const g = new ScriptGuard("roman"); g.push(allUrdu); g.flush(); return /\[1\]/.test(g.dropped) && /\[3\]/.test(g.dropped) && g.dropped.length > 60 ? "ok" : g.dropped; })(), "ok");
+check("Roman: citations after a Roman sentence stay", fixScript("Thyroid test har saal karwayein [1]. Agla qadam: doctor se milein [2].", "roman"), "Thyroid test har saal karwayein [1]. Agla qadam: doctor se milein [2].");
 check("Roman: dropped Urdu text is kept for translating", (() => { const g = new ScriptGuard("roman"); g.push(liveSlip); g.flush(); return g.dropped; })(), "ڈاؤن سنڈروم والے بچے بیٹھنا اور چلنا عام بچوں سے کچھ دیر سے سیکھتے ہیں۔");
 check("Roman: Urdu digits and punctuation become ASCII", fixScript("۳ din، phir", "roman"), "3 din, phir");
 check("Roman: Urdu vowel marks are dropped", fixScript("kَal", "roman"), "kal");

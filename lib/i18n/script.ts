@@ -35,6 +35,8 @@ const LATIN_LETTER = /[A-Za-z]/;
 // Letters of scripts that never belong in a Bloom 21 answer (Urdu, Roman Urdu and English only).
 const FOREIGN_LETTER = /[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Hebrew}\p{Script=Armenian}\p{Script=Georgian}\p{Script=Tamil}\p{Script=Telugu}]/gu;
 const SHORT_WORD_LETTERS = 4; // one standalone Urdu word this short ("سے", "اور") is written in Roman letters
+const RUN_INSIDE = /[\s.,!?:;\-()"'\d[\]*•]/; // what an Urdu run carries along (see ScriptGuard.push)
+const RUN_TRAIL = /[\s.,!?:;\-()"'\d[\]*•]+$/u;
 
 const stripAccent = (c: string) => c.normalize("NFD").replace(LATIN_COMBINING, "");
 /** Accents and unrelated scripts: the same for every language, character by character. */
@@ -63,7 +65,10 @@ export class ScriptGuard {
     let out = "";
     for (const ch of piece) {
       const inRun = this.run.length > 0;
-      if (ARABIC_CHAR.test(ch) || (inRun && /[\s.,!?:;\-()"'\d]/.test(ch))) { this.run += ch; continue; }
+      // Spaces, punctuation, digits, citation brackets and bullets inside Urdu text belong to it, so a whole answer
+      // written in Urdu script is one run (dropped and translated as a whole), not Urdu sentences with stray
+      // "[1]." and "- " left between them (seen 2026-12-11).
+      if (ARABIC_CHAR.test(ch) || (inRun && RUN_INSIDE.test(ch))) { this.run += ch; continue; }
       if (inRun) out += this.close(ch);
       out += this.emit(ch);
     }
@@ -85,7 +90,7 @@ export class ScriptGuard {
   private close(next: string): string {
     const run = this.run;
     this.run = "";
-    const core = run.replace(/[\s.,!?:;\-()"'\d]+$/u, ""); // keep what trails the Urdu (spaces, punctuation) as it is
+    const core = run.replace(RUN_TRAIL, ""); // keep what trails the Urdu (spaces, punctuation) as it is
     const tail = run.slice(core.length);
     const letters = [...core].filter((c) => ARABIC_LETTER.test(c)).length;
     this.fixes += [...core].filter((c) => ARABIC_CHAR.test(c)).length;
