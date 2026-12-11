@@ -223,14 +223,27 @@ export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGe
   } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming), "stream");
 
   const filter = new ThinkFilter();
+  let finish: string | null = null, chars = 0;
   for await (const part of stream) {
+    finish = part.choices[0]?.finish_reason ?? finish;
     const delta = part.choices[0]?.delta?.content || "";
     if (!delta) continue;
+    chars += delta.length;
     const out = filter.push(delta);
     if (out) yield out;
   }
   const rest = filter.flush();
   if (rest) yield rest;
+  // A stream that ends for another reason than "stop" (length, safety, recitation…) leaves a cut-off answer:
+  // say so in the server log (Render → Logs).
+  if (finish && finish !== "stop") console.warn(`[chatStream] ${model} stopped early: finish_reason=${finish} after ${chars} characters`);
+  // No finish reason at all = Gemini closed the connection part-way (seen in testing: an answer that was only
+  // "Main"). That answer is incomplete: report it as an error, so the parent sees "couldn't answer, try again"
+  // instead of a silently cut-off answer. (Ollama always sends a finish reason.)
+  if (!finish && getProvider() === "gemini") {
+    console.warn(`[chatStream] ${model} closed the stream without finishing, after ${chars} characters`);
+    throw new Error("The answer stopped part-way (the AI service closed the connection). Please ask again.");
+  }
 }
 
 /**

@@ -2,7 +2,7 @@
  * Answers stay in their own writing system (lib/i18n/script.ts).  npx tsx scripts/test-script.ts
  * The first cases are the ones Gemini Flash-Lite really produced on the deployed app.
  */
-import { fixScript, scriptIssues } from "../lib/i18n/script";
+import { fixScript, scriptIssues, ScriptGuard } from "../lib/i18n/script";
 
 let pass = 0, fail = 0;
 function check(label: string, got: string, want: string) {
@@ -16,7 +16,12 @@ check("Roman: a Vietnamese accent is removed (lậtayen)", fixScript("usey thodi
 check("Roman: Urdu letters inside a Roman word are written in Roman (sلاتay)", fixScript("lekin sلاتay waqt hamesha", "roman"), "lekin slatay waqt hamesha");
 check("Roman: other accents (é, ñ, ü, ā)", fixScript("café niño über bāhar", "roman"), "cafe nino uber bahar");
 check("Roman: an accent typed as a separate mark", fixScript("baché", "roman"), "bache");
-check("Roman: a whole Urdu word becomes Roman letters", fixScript("doctor سے milein", "roman"), "doctor se milein");
+check("Roman: one short Urdu word becomes Roman letters", fixScript("doctor سے milein", "roman"), "doctor se milein");
+// The live slip: a whole sentence in Urdu script. Letter by letter it became "sndrom oale bche bithna aor chl…".
+const liveSlip = "hain [4]. ڈاؤن سنڈروم والے بچے بیٹھنا اور چلنا عام بچوں سے کچھ دیر سے سیکھتے ہیں۔ Ali ke liye ghar par";
+check("Roman: a whole Urdu sentence is dropped, not turned into gibberish", fixScript(liveSlip, "roman"), "hain [4]. Ali ke liye ghar par");
+check("Roman: an Urdu phrase mid-sentence is dropped cleanly", fixScript("Yeh zaroori hai بہت اہم بات ہے, aur doctor", "roman"), "Yeh zaroori hai aur doctor");
+check("Roman: dropped Urdu text is kept for translating", (() => { const g = new ScriptGuard("roman"); g.push(liveSlip); g.flush(); return g.dropped; })(), "ڈاؤن سنڈروم والے بچے بیٹھنا اور چلنا عام بچوں سے کچھ دیر سے سیکھتے ہیں۔");
 check("Roman: Urdu digits and punctuation become ASCII", fixScript("۳ din، phir", "roman"), "3 din, phir");
 check("Roman: Urdu vowel marks are dropped", fixScript("kَal", "roman"), "kal");
 check("Roman: Devanagari and Cyrillic letters are dropped", fixScript("bacha बच्चा мама theek", "roman"), "bacha   theek");
@@ -29,19 +34,22 @@ check("Urdu: Urdu letters, marks (zabar, shadd), آ, English terms and numbers s
 check("Urdu: accents on Latin letters are removed (Échо → Echo)", fixScript("ایکو (Écho) کروائیں", "ur"), "ایکو (Echo) کروائیں");
 check("Urdu: Devanagari slipped in is removed", fixScript("بچہ बच्चा ٹھیک ہے", "ur"), "بچہ  ٹھیک ہے");
 
-// --- Streaming: pieces give the same as the whole
-const mixed = "Hamza ko pet ke bal lậtayen, lekin sلاتay waqt kamar ke bal. Doctor سے milein ۔";
+// --- Streaming: pieces through one ScriptGuard give the same as the whole text
+const mixed = "Hamza ko pet ke bal lậtayen, lekin sلاتay waqt kamar ke bal. Doctor سے milein. " + liveSlip + " aur bachì khush";
 const whole = fixScript(mixed, "roman");
-for (const size of [1, 2, 3, 5, 8]) {
+for (const size of [1, 2, 3, 5, 8, 13]) {
+  const g = new ScriptGuard("roman");
   let joined = "";
-  for (let i = 0; i < mixed.length; i += size) joined += fixScript(mixed.slice(i, i + size), "roman");
+  for (let i = 0; i < mixed.length; i += size) joined += g.push(mixed.slice(i, i + size));
+  joined += g.flush();
   check(`Streaming in ${size}-character pieces gives the same text`, joined, whole);
 }
-const decomposed = "baché aur bachì";
-check("Streaming: an accent mark arriving in the next piece is still removed", fixScript(decomposed.slice(0, 5), "roman") + fixScript(decomposed.slice(5), "roman"), "bache aur bachi");
+check("…and that text is right", whole, "Hamza ko pet ke bal latayen, lekin slatay waqt kamar ke bal. Doctor se milein. hain [4]. Ali ke liye ghar par aur bachi khush");
+const ug = new ScriptGuard("ur");
+check("Streaming Urdu: pieces stay untouched", ug.push(urdu.slice(0, 7)) + ug.push(urdu.slice(7)) + ug.flush(), urdu);
 
 // --- the counter used by the eval
-check("scriptIssues counts the changed characters", String(scriptIssues("lậtayen sلاتay", "roman")), "4");
+check("scriptIssues counts characters in the wrong script", String(scriptIssues("lậtayen sلاتay", "roman")), "4");
 check("scriptIssues is 0 for clean Urdu", String(scriptIssues(urdu, "ur")), "0");
 
 console.log(`\nScript guard: ${pass}/${pass + fail} checks passed`);
