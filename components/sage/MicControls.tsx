@@ -1,9 +1,7 @@
 "use client";
 import { Info, LoaderCircle, Mic, MicOff, Square, X } from "lucide-react";
-import { LANG_META } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { T, useTx } from "@/components/i18n/T";
-import { useLangs } from "@/components/i18n/LangProvider";
 import { cx } from "@/components/ui/cx";
 import { micHint, micMessage, noVoiceTyping } from "@/components/voiceMessages";
 import type { useVoiceInput } from "@/components/useVoiceInput";
@@ -11,15 +9,19 @@ import type { useVoiceInput } from "@/components/useVoiceInput";
 type Voice = ReturnType<typeof useVoiceInput>;
 const G = S.sage;
 
-/** The round mic button: sky when idle, coral (pulsing, with a loudness ring when recording) while listening, a spinner while the server writes it down. */
-export function MicButton({ v, disabled, idPrefix = "", size = 44 }: { v: Voice; disabled?: boolean; idPrefix?: string; size?: number }) {
+/**
+ * The round mic button: soft sage when idle (solid sage green with `solid`, as in Sage's composer, where it is the
+ * only voice control), dark sage with a stop square (and a loudness ring when recording) while listening, a spinner
+ * while the server writes it down.
+ */
+export function MicButton({ v, disabled, idPrefix = "", size = 44, solid = false }: { v: Voice; disabled?: boolean; idPrefix?: string; size?: number; solid?: boolean }) {
   const tx = useTx();
   const on = v.phase === "listening" || v.phase === "recording" || v.phase === "starting";
   const label = v.phase === "listening" ? G.listening : v.phase === "starting" ? G.micStarting : v.phase === "recording" ? G.micRecording : v.phase === "transcribing" ? G.micTranscribing : G.speak;
   return (
     <button type="button" onClick={v.start} disabled={!v.available || v.phase === "transcribing" || (!!disabled && !on)}
       aria-label={tx(label)} aria-pressed={on} data-testid={`${idPrefix}sage-mic`} data-phase={v.phase}
-      className={cx("press relative grid shrink-0 place-items-center rounded-full disabled:opacity-40", on ? "listening bg-sage-ink text-on-sage" : "bg-sage-tint text-sage-ink")}
+      className={cx("press relative grid shrink-0 place-items-center rounded-full disabled:opacity-40", on ? "listening bg-sage-ink text-on-sage" : solid ? "btn-grad" : "bg-sage-tint text-sage-ink")}
       style={{ width: size, height: size }}>
       {v.phase === "recording" && (
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full ring-4 ring-sage/40 transition-transform duration-100"
@@ -27,33 +29,6 @@ export function MicButton({ v, disabled, idPrefix = "", size = 44 }: { v: Voice;
       )}
       {v.phase === "transcribing" || v.phase === "starting" ? <LoaderCircle size={20} className="animate-spin" aria-hidden="true" />
         : on ? <Square size={18} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
-    </button>
-  );
-}
-
-/**
- * Sage's main voice control (MASTER.md v3): a big labelled pill at the start of the composer, far from Send, so a
- * tired parent holding a baby can find it and can't hit Send by mistake. Sage green when ready; soft rings and
- * "Stop" while listening; a spinner while the server writes the words down. The label is in the main language.
- */
-export function SpeakButton({ v, disabled, idPrefix = "" }: { v: Voice; disabled?: boolean; idPrefix?: string }) {
-  const tx = useTx();
-  const main = useLangs()[0] ?? "en";
-  const on = v.phase === "listening" || v.phase === "recording" || v.phase === "starting";
-  const label = v.phase === "listening" ? G.listening : v.phase === "starting" ? G.micStarting : v.phase === "recording" ? G.micRecording : v.phase === "transcribing" ? G.micTranscribing : G.speak;
-  const shown = on ? G.stop : G.speakBig;
-  return (
-    <button type="button" onClick={v.start} disabled={!v.available || v.phase === "transcribing" || (!!disabled && !on)}
-      aria-label={tx(label)} aria-pressed={on} data-testid={`${idPrefix}sage-mic`} data-phase={v.phase}
-      className={cx("press relative inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full pe-5 ps-4 text-[1.02rem] font-extrabold transition-[background-color,box-shadow] duration-300 disabled:opacity-40",
-        on ? "speak-on bg-sage-ink text-on-sage" : "btn-grad")}>
-      {v.phase === "recording" && (
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full ring-4 ring-sage/40 transition-transform duration-100"
-          style={{ transform: `scale(${1 + v.level * 0.25})` }} />
-      )}
-      {v.phase === "transcribing" || v.phase === "starting" ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" />
-        : on ? <Square size={18} fill="currentColor" aria-hidden="true" /> : <Mic size={23} strokeWidth={2.1} aria-hidden="true" />}
-      <span lang={LANG_META[main].htmlLang} aria-hidden="true" style={main === "ur" ? { fontFamily: "var(--font-urdu)" } : undefined}>{shown[main]}</span>
     </button>
   );
 }

@@ -65,6 +65,20 @@ function fakeBrowser(brand) {
   window.SpeechRecognition = FakeRecognition; window.webkitSpeechRecognition = FakeRecognition;
 }
 
+/**
+ * The browser-voice-typing checks need the server's speech-to-text OFF, whatever this PC's .env says: with a
+ * GEMINI_API_KEY the app (rightly) records instead of using Edge's voice typing, and the fake recogniser is never
+ * used (the test then timed out, 2026-12-11). The server-speech-to-text checks below stub it ON instead.
+ */
+async function withoutServerStt(page) {
+  await page.setRequestInterception(true);
+  page.on("request", (req) => {
+    if (req.isInterceptResolutionHandled()) return;
+    if (req.url().endsWith("/api/stt") && req.method() === "GET") return req.respond({ status: 200, contentType: "application/json", body: JSON.stringify({ available: false }) });
+    req.continue();
+  });
+}
+
 /** One tap of the mic that ends in a problem: returns what the screen says, and how long the button stayed on. */
 async function micProblem(page, behavior, perm, stopAfterMs = 0) {
   await page.evaluate((b, p) => { window.__behavior = b; window.__perm = p; }, behavior, perm);
@@ -91,6 +105,7 @@ async function micProblem(page, behavior, perm, stopAfterMs = 0) {
     const { page } = await userPage(browser, DEMO.newMother, { width: 520, height: 1100 }, { langs: "ur" });
     const ttsCalls = []; page.on("request", (q) => { if (q.url().includes("/api/tts")) ttsCalls.push(q.postData() || ""); });
     await page.evaluateOnNewDocument(fakeVoice, SPOKEN);
+    await withoutServerStt(page);
     await page.goto(`${BASE}/sage`, { waitUntil: "networkidle0", timeout: 120000 });
     await sleep(1200);
     // "Read answers aloud" (quick settings) is on unless the parent turns it off: a spoken question gets a spoken answer
@@ -119,6 +134,7 @@ async function micProblem(page, behavior, perm, stopAfterMs = 0) {
     // browsers without voice typing get a clear message instead of a dead button
     const p2 = await userPage(browser, DEMO.newMother);
     await p2.page.evaluateOnNewDocument(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
+    await withoutServerStt(p2.page);
     await p2.page.goto(`${BASE}/sage`, { waitUntil: "networkidle0" });
     await sleep(800);
     const noMic = await p2.page.$eval(tid("no-mic"), (e) => e.innerText).catch(() => "");
@@ -128,6 +144,7 @@ async function micProblem(page, behavior, perm, stopAfterMs = 0) {
     // Every way voice typing fails gets a plain explanation, and the mic never stays stuck on "listening".
     const ch = await userPage(browser, DEMO.newMother, { width: 520, height: 1000 }, { langs: "en.ur" });
     await ch.page.evaluateOnNewDocument(fakeBrowser, "Google Chrome");
+    await withoutServerStt(ch.page);
     await ch.page.goto(`${BASE}/sage`, { waitUntil: "networkidle0", timeout: 120000 });
     await sleep(1200);
     r.check("Chrome (which has a speech service) gets no 'use Chrome' warning", !(await ch.page.$(tid("mic-hint"))));
@@ -147,6 +164,7 @@ async function micProblem(page, behavior, perm, stopAfterMs = 0) {
 
     const ed = await userPage(browser, DEMO.newMother, { width: 520, height: 1000 }, { langs: "en" });
     await ed.page.evaluateOnNewDocument(fakeBrowser, "Microsoft Edge");
+    await withoutServerStt(ed.page);
     await ed.page.goto(`${BASE}/sage`, { waitUntil: "networkidle0", timeout: 120000 });
     await sleep(1200);
     const edHint = await ed.page.$eval(tid("mic-hint"), (e) => e.innerText).catch(() => "");
