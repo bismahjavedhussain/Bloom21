@@ -39,9 +39,12 @@ const EXAMPLE: Msg = {
 };
 
 const toLatinDigits = (s: string) => s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-const citations = (s: string) => [...new Set((s.match(/\[(\d+)\]/g) || []))].sort();
+// Citations as single sources: "[1, 4, 5]" (Gemini often groups them) counts as [1] [4] [5], so a translation that
+// writes them apart (or together) is not "inventing" or "losing" a source (2026-12-11, translations were rejected).
+const CITE_GROUP = /\[(\d+(?:\s*[,،]\s*\d+)*)\]/g;
+const citations = (s: string) => [...new Set([...toLatinDigits(s).matchAll(CITE_GROUP)].flatMap((m) => m[1].split(/\s*[,،]\s*/).map((n) => `[${n}]`)))].sort();
 const numbers = (s: string) => {
-  const noCites = toLatinDigits(s).replace(/\[\d+\]/g, " ");
+  const noCites = toLatinDigits(s).replace(CITE_GROUP, " ");
   return [...new Set((noCites.match(/\d+(?:[.,]\d+)?/g) || []).map((n) => n.replace(",", ".")))].sort();
 };
 

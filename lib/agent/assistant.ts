@@ -344,10 +344,20 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
               : "";
 
     const history = (input.history || []).slice(-4).map((h) => ({ role: h.role, content: h.content.slice(0, 600) }));
+    // The question's script differs from the answer's language (a spoken Urdu question for a family reading Roman
+    // Urdu or English, or the other way round): the free Gemini model then tends to answer in the question's script,
+    // whatever the system prompt says, and the parent saw "part of this answer didn't come out right" (2026-12-11).
+    // A one-line reminder next to the question itself is followed far more reliably.
+    const urduScriptQ = /[؀-ۿ]/.test(message);
+    const scriptNote = lang !== "ur" && urduScriptQ
+      ? `\n\n(Write your whole answer in ${lang === "roman" ? "Roman Urdu, using English letters a-z only" : "English"}. Do not use Urdu script.)`
+      : lang === "ur" && !urduScriptQ
+        ? "\n\n(Write your whole answer in Urdu script.)"
+        : "";
     const msgs = [
       { role: "system" as const, content: sys + extra + (context ? `\n\nCONTEXT:\n${context}` : "") },
       ...history,
-      { role: "user" as const, content: message },
+      { role: "user" as const, content: message + scriptNote },
     ];
     const medLine = MED_CHANGE.test(message);
     if (medLine) {
@@ -389,10 +399,12 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       // leaving the parent a near-empty answer (rare; one extra request).
       if (guard.dropped && guard.latinShown < 120) {
         const tr = await translate(guard.dropped, "ur", lang, { sourceCount: sources.length }).catch(() => null);
-        // If the translation fails too (e.g. the free per-minute limit), say so plainly rather than leave the parent
-        // a cut-off answer. A fixed line, never machine-written.
-        const add = (body.trim() ? "\n\n" : "") + (tr?.ok && tr.text ? tr.text : S.sage.answerIncomplete[lang]);
-        if (!(tr?.ok && tr.text)) console.warn(`[assistant] the ${lang} answer came mostly in Urdu script and couldn't be translated: ${tr?.why || "translation failed"}`);
+        // If the translation fails too, the real answer in Urdu script is far better than an error line (the parent
+        // spoke Urdu, and it can be read aloud): show it as the model wrote it. The fixed "didn't come out right"
+        // line only when there is nothing to show. (2026-12-11: a parent got only that line after a spoken question.)
+        const fallback = guard.dropped.trim() || S.sage.answerIncomplete[lang];
+        const add = (body.trim() ? "\n\n" : "") + (tr?.ok && tr.text ? tr.text : fallback);
+        if (!(tr?.ok && tr.text)) console.warn(`[assistant] the ${lang} answer came mostly in Urdu script and couldn't be translated (${tr?.why || "translation failed"}): showing it in Urdu script`);
         full += add; body += add;
         yield { type: "token", text: add };
       }
