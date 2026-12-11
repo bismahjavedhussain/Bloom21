@@ -28,6 +28,18 @@ services:
       # Demo deployment: sign-in codes are shown on screen (there is no SMS service yet). Demo accounts only.
       - key: SHOW_DEV_OTP
         value: "true"
+      # Demo accounts, fake children and staged posts: "1" for this public demo; "0" for KDSP's real service
+      # (then only hospitals and community groups are created).
+      - key: SEED_DEMO
+        value: "1"
+      # Free plan, fair use: Sage questions per family per day (then a warm "ask again tomorrow"; danger signs, a
+      # parent in crisis, the breathing check and the emergency page are never limited). Remove to switch it off.
+      - key: SAGE_DAILY_LIMIT
+        value: "20"
+      # Staff (admin, health workers) must give this password after the sign-in code, so the on-screen codes can't
+      # open the registry. Set it in Render → Environment; share it only with KDSP staff.
+      - key: STAFF_PASSWORD
+        sync: false
       # Google Play (docs/PLAY_STORE.md): filled in after building the Android app; empty until then.
       - key: ANDROID_PACKAGE_NAME
         sync: false

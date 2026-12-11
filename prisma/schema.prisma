@@ -18,6 +18,11 @@ model User {
   city          String?
   relationship  String? // mother | father | grandparent | other | health_worker (self-described; staff roles come only from admins)
   reportsConsentAt DateTime? // when the parent agreed to keep their child's reports in Bloom 21
+  // Sign-in PIN (lib/pin.ts): while sign-in codes are shown on screen, this is what protects a family's account.
+  // Only a scrypt hash is stored. Staff accounts use STAFF_PASSWORD instead.
+  pinHash        String?
+  pinFails       Int       @default(0)
+  pinLockedUntil DateTime? // after 5 wrong PINs in a row: locked for 30 minutes
   createdAt     DateTime  @default(now())
   sessions      Session[]
   appointments  Appointment[]

@@ -4,15 +4,20 @@
  * Every request carries b21_langs=en (as a browser that finished the welcome screen would).
  */
 const { PrismaClient } = require("@prisma/client");
-const { BASE, DEMO, reporter } = require("./helpers.cjs");
+const { BASE, DEMO, TEST_PIN, staffPassword, reporter } = require("./helpers.cjs");
 
 const prisma = new PrismaClient();
 const r = reporter("Security & privacy");
 const LANGS = "b21_langs=en";
 
 async function signInCookie(phone) {
-  const a = await fetch(`${BASE}/api/auth/otp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) }).then((x) => x.json());
-  const res = await fetch(`${BASE}/api/auth/otp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, code: a.devCode }) });
+  const otp = (body) => fetch(`${BASE}/api/auth/otp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const a = await otp({ phone }).then((x) => x.json());
+  let res = await otp({ phone, code: a.devCode });
+  // After the code: the staff password (staff) or the PIN (families), as helpers.signIn does (lib/pin.ts)
+  const step = await res.clone().json().catch(() => ({}));
+  if (step.needsNewPin) res = await otp({ phone, code: a.devCode, newPin: TEST_PIN });
+  else if (step.needsPin) res = await otp({ phone, code: a.devCode, pin: step.staff ? staffPassword() : TEST_PIN });
   const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("b21_session="));
   if (!cookie) throw new Error(`no session for ${phone}`);
   return cookie;

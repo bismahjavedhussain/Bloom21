@@ -1,4 +1,4 @@
-import { chatText } from "@/lib/llm/provider";
+import { chatText, fallbackModels } from "@/lib/llm/provider";
 import { LANG_RULE } from "@/lib/agent/prompts";
 import type { Lang, Msg } from "./index";
 import { fixScript } from "./script";
@@ -87,10 +87,26 @@ export function checkTranslation(source: string, out: string, to: Lang, sourceCo
   return null;
 }
 
-export async function translate(text: string, from: Lang, to: Lang, opts: { sourceCount?: number; kind?: "answer" | "post" } = {}): Promise<{ ok: boolean; text: string; why?: string }> {
+/**
+ * A parent's question in each language, for "question" translations (Roman Urdu typed to Sage → Urdu script). The
+ * answer-style example made small models ANSWER the question instead of rewriting it (2026-12-11: the live
+ * conversion was always rejected, as an answer is far longer than the question).
+ */
+const QUESTION_EXAMPLE: Record<Lang, string> = {
+  en: "My son is 3 months old and doesn't feed well. What should I do?",
+  roman: "Mera beta 3 mahine ka hai aur doodh theek se nahi peeta. Kya karun?",
+  ur: "میرا بیٹا 3 مہینے کا ہے اور دودھ ٹھیک سے نہیں پیتا۔ کیا کروں؟",
+};
+
+export async function translate(text: string, from: Lang, to: Lang, opts: { sourceCount?: number; kind?: "answer" | "post" | "question" } = {}): Promise<{ ok: boolean; text: string; why?: string }> {
   if (!text.trim() || from === to) return { ok: true, text };
+  const question = opts.kind === "question";
   const kind = opts.kind === "post" ? "a message a parent wrote in a support group" : "a health answer for parents of a child with Down syndrome";
-  const base = `You translate ${kind}. Translate the user's text faithfully from ${NAMES[from]} into ${NAMES[to]}.
+  const intro = question
+    ? `You rewrite a question a parent typed to a health assistant, from ${NAMES[from]} into ${NAMES[to]}. Do NOT answer it, explain it, or add anything: write the very same question in ${NAMES[to]}, as the parent would have typed it.`
+    : `You translate ${kind}. Translate the user's text faithfully from ${NAMES[from]} into ${NAMES[to]}.`;
+  const example = question ? QUESTION_EXAMPLE : EXAMPLE;
+  const base = `${intro}
 Rules:
 - Keep the meaning exactly. Do not add, remove, soften or strengthen anything. Do not add advice or reassurance.
 - Keep every citation marker such as [1] or [2] exactly, in the same places.
@@ -101,16 +117,20 @@ Rules:
 - ${GLOSSARY[to] ?? ""}
 Output ONLY the translation, with no notes.`;
   let why = "";
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // Two tries on the light model, then one on the first backup model (a model can fail the checks again and again,
+  // e.g. by answering instead of translating; another model usually doesn't).
+  const backup = fallbackModels()[0];
+  const tries = backup ? 3 : 2;
+  for (let attempt = 0; attempt < tries; attempt++) {
     const system = attempt === 0 ? base : `${base}\nYour previous translation was rejected because it ${why}. Follow every rule exactly this time.`;
     let out = "";
     try {
       out = (await chatText([
         { role: "system", content: system },
-        { role: "user", content: EXAMPLE[from] },
-        { role: "assistant", content: EXAMPLE[to] },
+        { role: "user", content: example[from] },
+        { role: "assistant", content: example[to] },
         { role: "user", content: text },
-      ], { maxTokens: 900, temperature: attempt === 0 ? 0.2 : 0, light: true })).trim();
+      ], { maxTokens: 900, temperature: attempt === 0 ? 0.2 : 0, light: true, ...(attempt === 2 ? { model: backup } : {}) })).trim();
       // The same script guard as Sage's answers (stray accents or Urdu letters in Roman Urdu, and so on).
       if (process.env.SCRIPT_GUARD !== "off") out = fixScript(out, to);
     } catch (e) {

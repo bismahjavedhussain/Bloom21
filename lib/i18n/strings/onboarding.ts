@@ -69,4 +69,44 @@ export const onboarding = {
   errWrongCode: { en: "That code is not right. Please check it and try again.", roman: "Yeh code durust nahi. Check kar ke dobara likhein.", ur: "یہ کوڈ درست نہیں۔ چیک کر کے دوبارہ لکھیں۔" },
   errExpired: { en: "This code has expired. Please ask for a new one.", roman: "Is code ki muddat khatam ho gayi. Naya code mangwayein.", ur: "اس کوڈ کی مدت ختم ہو گئی۔ نیا کوڈ منگوائیں۔" },
   errTooMany: { en: "Too many tries. Please wait 15 minutes and try again.", roman: "Bohat zyada koshishen. 15 minute baad dobara koshish karein.", ur: "بہت زیادہ کوششیں۔ 15 منٹ بعد دوبارہ کوشش کریں۔" },
+
+  // PIN and staff password after the code (lib/pin.ts)
+  pinEnterTitle: { en: "Enter your PIN", roman: "Apna PIN likhein", ur: "اپنا پن درج کریں" },
+  pinEnterHint: {
+    en: "The 4-digit PIN you chose when you joined Bloom 21.",
+    roman: "Woh 4 hindson ka PIN jo aap ne Bloom 21 mein shamil hote waqt chuna tha.",
+    ur: "وہ 4 ہندسوں کا پن جو آپ نے بلوم 21 میں شامل ہوتے وقت چنا تھا۔",
+  },
+  pinCreateTitle: { en: "Create a PIN", roman: "PIN banayein", ur: "پن بنائیں" },
+  pinCreateHint: {
+    en: "Choose 4 digits only you know. Bloom 21 asks for them when you sign in on a phone, so nobody else can open your child's records.",
+    roman: "4 hindse chunein jo sirf aap jaante hon. Phone par sign in karte waqt Bloom 21 yeh poochega, taake koi aur aap ke bachay ka record na khol sake.",
+    ur: "4 ہندسے چنیں جو صرف آپ جانتے ہوں۔ فون پر سائن اِن کرتے وقت بلوم 21 یہ پوچھے گا، تاکہ کوئی اور آپ کے بچے کا ریکارڈ نہ کھول سکے۔",
+  },
+  pinLabel: { en: "PIN (4 digits)", roman: "PIN (4 hindse)", ur: "پن (4 ہندسے)" },
+  pinConfirm: { en: "Type the PIN again", roman: "PIN dobara likhein", ur: "پن دوبارہ لکھیں" },
+  errPinFormat: { en: "Use 4 to 6 digits.", roman: "4 se 6 hindse istemal karein.", ur: "4 سے 6 ہندسے استعمال کریں۔" },
+  errPinMismatch: { en: "The two PINs are not the same.", roman: "Dono PIN ek jaise nahi hain.", ur: "دونوں پن ایک جیسے نہیں ہیں۔" },
+  errWrongPin: { en: "Wrong PIN. {left} tries left.", roman: "Ghalat PIN. {left} koshishen baqi hain.", ur: "غلط پن۔ {left} کوششیں باقی ہیں۔" },
+  errPinLocked: {
+    en: "Too many wrong tries. Please try again in {minutes} minutes.",
+    roman: "Bohat zyada ghalat koshishen. {minutes} minute baad dobara koshish karein.",
+    ur: "بہت زیادہ غلط کوششیں۔ {minutes} منٹ بعد دوبارہ کوشش کریں۔",
+  },
+  pinForgot: {
+    en: "Forgot your PIN? Ask the Bloom 21 team to reset it.",
+    roman: "PIN bhool gaye? Bloom 21 team se naya karwayein.",
+    ur: "پن بھول گئے؟ بلوم 21 ٹیم سے اسے نیا کروائیں۔",
+  },
+  staffTitle: { en: "Staff password", roman: "Staff password", ur: "اسٹاف پاس ورڈ" },
+  staffHint: {
+    en: "Staff accounts need the password from your Bloom 21 administrator.",
+    roman: "Staff accounts ke liye aap ke Bloom 21 administrator ka diya hua password chahiye.",
+    ur: "اسٹاف اکاؤنٹس کے لیے آپ کے بلوم 21 منتظم کا دیا ہوا پاس ورڈ چاہیے۔",
+  },
+  errStaffNotSetUp: {
+    en: "Staff sign-in isn't set up yet. Please contact the Bloom 21 team.",
+    roman: "Staff sign in abhi tayyar nahi hai. Bloom 21 team se raabta karein.",
+    ur: "اسٹاف سائن اِن ابھی ترتیب نہیں دیا گیا۔ براہ کرم بلوم 21 ٹیم سے رابطہ کریں۔",
+  },
 } satisfies Record<string, Msg>;

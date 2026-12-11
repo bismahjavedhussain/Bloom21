@@ -45,6 +45,13 @@ async function main() {
   for (const g of GROUPS) await prisma.group.upsert({ where: { id: g.id }, update: g, create: g });
   console.log(`✓ ${GROUPS.length} community groups`);
 
+  // A real service (KDSP) gets no demo accounts, fake children or staged posts: SEED_DEMO=0. (This PC and the public
+  // demo keep them: unset or 1.)
+  if (process.env.SEED_DEMO === "0") {
+    console.log("SEED_DEMO=0: hospitals and community groups only (no demo accounts, children or posts)");
+    return;
+  }
+
   // Demo users
   const admin = await prisma.user.upsert({ where: { phone: "03000000000" }, update: {}, create: { phone: "03000000000", name: "Registry Admin", role: "admin", language: "en" } });
   const lhw = await prisma.user.upsert({ where: { phone: "03001111111" }, update: {}, create: { phone: "03001111111", name: "Shazia (Lady Health Worker)", role: "health_worker", language: "ur", city: "Lahore" } });

@@ -47,9 +47,13 @@ async function main() {
   if (process.argv.includes("--index")) return searchIndex();
   if (!run("database tables", "npx", ["prisma", "db", "push", "--schema", SCHEMA, "--skip-generate"])) return;
   const users = await prisma.user.count();
+  const facilities = await prisma.facility.count();
   await prisma.$disconnect();
-  if (users === 0 || process.env.FORCE_SEED === "1") run("demo data", "npx", ["tsx", "scripts/seed.ts"]);
-  else console.log(`[prepare] demo data: skipped (${users} users already)`);
+  // Seed when the hospitals are missing, or (demo only, SEED_DEMO not 0) when there are no accounts yet. A real
+  // service (SEED_DEMO=0) gets hospitals and groups only, once, and never fake children or demo accounts.
+  const demo = process.env.SEED_DEMO !== "0";
+  if (facilities === 0 || (demo && users === 0) || process.env.FORCE_SEED === "1") run(demo ? "demo data" : "hospitals and groups", "npx", ["tsx", "scripts/seed.ts"]);
+  else console.log(`[prepare] seed: skipped (${facilities} hospitals, ${users} users already)`);
 }
 
 main()
