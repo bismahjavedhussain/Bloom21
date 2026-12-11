@@ -10,13 +10,17 @@ const DISMISS_KEY = "b21_install_dismissed"; // the card stays hidden for 30 day
 const DISMISS_DAYS = 30;
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
-type Kind = "android-button" | "android-steps" | "ios-safari" | "ios-in-app" | null;
+type Kind = "android-button" | "android-steps" | "ios-safari" | "ios-chrome" | "ios-in-app" | null;
 
 /**
  * Phones never offer to install a website by themselves, so families didn't know Bloom 21 could live on the home screen.
  *   Android Chrome/Edge: a real "Install" button (the browser's install offer, kept by RegisterSW).
  *   Other Android browsers: the menu steps.
- *   iPhone Safari: Share → Add to Home Screen. Inside WhatsApp/Instagram on iPhone: open in Safari first.
+ *   iPhone Safari: Share → Add to Home Screen (Share can sit behind ••• in newer Safari). Chrome on iPhone: Share is
+ *   in its address bar at the top. Inside WhatsApp/Instagram on iPhone: open in Safari first.
+ *   A page can't press Share or open "Add to Home Screen" on an iPhone (and navigator.share's sheet doesn't offer
+ *   it), so the card only explains, and its Share symbol is a small picture inside the text, not a button-like icon
+ *   (a parent tried to tap it, 2026-12-11).
  * Hidden once installed (opened from the home screen), or for 30 days after "Not now" (card variant).
  */
 function detect(): Kind {
@@ -25,7 +29,7 @@ function detect(): Kind {
   if (standalone) return null;
   const ua = navigator.userAgent;
   const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (ios) return /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\//i.test(ua) ? "ios-in-app" : "ios-safari";
+  if (ios) return /FBAN|FBAV|Instagram|WhatsApp|Line\/|GSA\//i.test(ua) ? "ios-in-app" : /CriOS/.test(ua) ? "ios-chrome" : "ios-safari";
   if (/Android/i.test(ua)) return (window as unknown as { __b21Install?: Event }).__b21Install ? "android-button" : "android-steps";
   // A computer: Chrome/Edge can install too, but only offer it when the browser says it can.
   return (window as unknown as { __b21Install?: Event }).__b21Install ? "android-button" : null;
@@ -73,13 +77,22 @@ export function InstallApp({ variant = "card" }: { variant?: "card" | "inline" }
   if (done) return <p role="status" className="card p-3 text-subhead font-semibold" data-testid="install-done"><T s={I.done} /></p>;
   if (!kind || hidden) return null;
 
-  const steps = kind === "ios-safari" || kind === "ios-in-app"
+  // What Safari's Share button looks like: a small grey picture after the text, plainly not a button on this page.
+  const shareLook = (
+    <span aria-hidden="true" className="ms-1 inline-grid h-6 w-6 place-items-center rounded-md border border-dashed border-line align-middle text-ink-2">
+      <Share size={13} />
+    </span>
+  );
+  const steps = kind === "ios-safari" || kind === "ios-chrome" || kind === "ios-in-app"
     ? (
-      <ol className="list-decimal space-y-1 ps-5 text-subhead">
-        {kind === "ios-in-app" && <li><T s={I.iosInApp} /></li>}
-        <li><span className="inline-flex items-center gap-1"><T s={I.iosStep1} /><Share size={15} aria-hidden="true" className="shrink-0" /></span></li>
-        <li><T s={I.iosStep2} /></li>
-      </ol>
+      <div className="space-y-2">
+        <p className="text-subhead font-semibold" data-testid="install-ios-note"><T s={I.iosNote} /></p>
+        <ol className="list-decimal space-y-1.5 ps-5 text-subhead">
+          {kind === "ios-in-app" && <li><T s={I.iosInApp} /></li>}
+          <li><T s={kind === "ios-chrome" ? I.iosChromeStep1 : I.iosStep1} />{shareLook}</li>
+          <li><T s={I.iosStep2} /></li>
+        </ol>
+      </div>
     )
     : kind === "android-steps" ? <p className="text-subhead"><T s={I.androidSteps} /></p> : null;
 
