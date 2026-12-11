@@ -321,14 +321,16 @@ On a phone on the same Wi-Fi, open `http://<your-PC-IP>:3000`. Voice typing need
 
 **Development vs production speed.** `npm run dev` builds each screen the first time it is opened and sends unoptimised code, so it feels slow: measured on this laptop, a tab's first visit took 0.2–2.0 s and opening the app 0.9–1.4 s. The production build is the real speed: `npm run prod:test` (http://localhost:3001) took 47–75 ms per tab and 107–140 ms to open the app. Use it for demos. Sage's answers are a separate matter: they take 5–15 s on the local 4B model, plus 6–10 s for each extra language.
 
-**Demo accounts.** With `SHOW_DEV_OTP=true` the one-time code is shown on screen.
+**Demo accounts.** With `SHOW_DEV_OTP=true` the one-time code is shown on screen (there is no SMS service yet).
 
 | Phone | Role |
 |---|---|
 | 03003333333 | New mother (Fatima), baby Hamza, a few weeks old |
 | 03002222222 | Mentor mother (Ayesha), child aged 7 |
-| 03001111111 | Lady Health Worker (registers babies, sees the registry) |
-| 03000000000 | Registry admin |
+
+Staff accounts (health workers, the registry admin) are not listed: after the code they need the staff password
+(`STAFF_PASSWORD`), so the on-screen codes can't open the registry. Other families choose a 4-digit PIN when they
+first sign in (`lib/pin.ts`); `scripts/reset-pin.ts` resets a forgotten one.
 
 ### Switching to a Cloud Model for Deployment
 

@@ -66,10 +66,15 @@ export async function withRetry<T>(fn: () => Promise<T>, label = "llm"): Promise
  * 2026-12-11 the main model ran out for the day and the whole live Sage stopped. When a model's daily limit is
  * used up, the key can't use it (404), or it stays overloaded (503 after withRetry), the next one in
  * GEMINI_FALLBACK_MODELS is used. Default: gemini-3.1-flash-lite (quick; tested for answers and speech-to-text),
- * then gemini-3.5-flash (slower). A model that ran out is skipped for an hour, so it costs one request an hour
- * to notice it's back (the daily limit resets at midnight Pacific time).
+ * then the free Gemma 4 models (large daily limits, slower), then gemini-3.5-flash. A model that ran out is skipped
+ * for an hour, so it costs one request an hour to notice it's back (the daily limit resets at midnight Pacific time).
+ * Only models on the ONE key/project: switching between several free projects to get round limits would break
+ * Google's API terms (owner's plan, 2026-12-11).
  */
-const FALLBACK_DEFAULT = "gemini-3.1-flash-lite,gemini-3.5-flash";
+// Gemma 4 after the quick Flash-Lite models: free, ~14,400 requests a day each (vs 500 for a Flash-Lite), but 9–30 s
+// per request (2026-12-11). So it carries the app through the day once the Flash-Lite limits run out; the smaller
+// 26B (mixture-of-experts) model first, as it was the faster.
+const FALLBACK_DEFAULT = "gemini-3.1-flash-lite,gemma-4-26b-a4b-it,gemma-4-31b-it,gemini-3.5-flash";
 const resting = new Map<string, number>(); // model -> skip it until this time (ms)
 export const modelResting = (m: string) => (resting.get(m) ?? 0) > Date.now();
 export function restModel(m: string, ms: number, why: string) {
@@ -147,8 +152,11 @@ export function chatModel(light = false): string {
  * a 300-token planner budget can come back empty. GEMINI_REASONING_EFFORT (e.g. "none", "minimal", "low"; which
  * values a model accepts varies, `npm run gemini:check` finds one) turns it down. Without it we leave room instead.
  */
-function providerExtras(maxTokens: number, withEffort = true): { max_tokens: number; reasoning_effort?: string } {
+function providerExtras(maxTokens: number, withEffort = true, model = ""): { max_tokens: number; reasoning_effort?: string } {
   if (getProvider() !== "gemini") return { max_tokens: maxTokens };
+  // Gemma 4 writes its reasoning into the answer (<thought>…) unless asked for minimal thinking, and is 2–3× slower
+  // with it (tested 2026-12-11): always "minimal" for Gemma, whatever GEMINI_REASONING_EFFORT says.
+  if (withEffort && /^gemma/i.test(model)) return { max_tokens: maxTokens + 1024, reasoning_effort: "minimal" };
   const effort = withEffort ? process.env.GEMINI_REASONING_EFFORT?.trim() : undefined;
   if (effort) return { max_tokens: effort === "none" ? maxTokens : maxTokens + 1024, reasoning_effort: effort };
   return { max_tokens: maxTokens + 2048 };
@@ -205,7 +213,7 @@ export async function visionJSON<T>(prompt: string, imageDataUrl: string, opts: 
       model,
       messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: imageDataUrl } }] }],
       temperature: 0,
-      ...providerExtras(opts.maxTokens ?? 500, effort),
+      ...providerExtras(opts.maxTokens ?? 500, effort, model),
       response_format: { type: "json_object" },
     } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
     return parseLooseJSON<T>(stripThink(res.choices[0]?.message?.content || ""));
@@ -228,8 +236,22 @@ function wantsNoThinkSwitch(model: string) {
   return /qwen3/i.test(model) && !/instruct|2507/i.test(model) && getProvider() === "ollama";
 }
 
+/**
+ * Reasoning blocks some models write into their answer: Qwen's <think>…</think>, and Gemma 4's <thought>…</thought>
+ * (on Google's API, unless thinking is turned down; seen 2026-12-11).
+ */
+const THINK_TAGS: [string, string][] = [["<think>", "</think>"], ["<thought>", "</thought>"]];
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
 export function stripThink(text: string): string {
-  return text.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/^[\s\S]*?<\/think>/, "").trim();
+  let t = text;
+  for (const [open, close] of THINK_TAGS) {
+    t = t.replace(new RegExp(`${escRe(open)}[\\s\\S]*?${escRe(close)}`, "g"), ""); // whole blocks
+    t = t.replace(new RegExp(`^[\\s\\S]*?${escRe(close)}`), ""); // a block whose opening tag was never sent
+    const at = t.indexOf(open); // a block that never ends (cut off while thinking): nothing after it is an answer
+    if (at !== -1) t = t.slice(0, at);
+  }
+  return t.trim();
 }
 
 type Msg = OpenAI.Chat.Completions.ChatCompletionMessageParam;
@@ -242,15 +264,16 @@ function prepareMessages(messages: Msg[], model: string): Msg[] {
 }
 
 
-type ChatOpts = { temperature?: number; maxTokens?: number; light?: boolean };
+/** model: try this model first (still with the backups after it), e.g. a translation's last try on another model. */
+type ChatOpts = { temperature?: number; maxTokens?: number; light?: boolean; model?: string };
 
 export async function chatJSON<T>(messages: Msg[], opts: ChatOpts = {}): Promise<T | null> {
   try {
-    const res = await callModels(chatModel(opts.light), !!opts.light, "chatJSON", (model, effort) => getClient().chat.completions.create({
+    const res = await callModels(opts.model ?? chatModel(opts.light), !!opts.light, "chatJSON", (model, effort) => getClient().chat.completions.create({
       model,
       messages: prepareMessages(messages, model),
       temperature: opts.temperature ?? 0,
-      ...providerExtras(opts.maxTokens ?? 400, effort),
+      ...providerExtras(opts.maxTokens ?? 400, effort, model),
       response_format: { type: "json_object" },
     } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
     const raw = stripThink(res.choices[0]?.message?.content || "");
@@ -262,11 +285,11 @@ export async function chatJSON<T>(messages: Msg[], opts: ChatOpts = {}): Promise
 }
 
 export async function chatText(messages: Msg[], opts: ChatOpts = {}): Promise<string> {
-  const res = await callModels(chatModel(opts.light), !!opts.light, "chatText", (model, effort) => getClient().chat.completions.create({
+  const res = await callModels(opts.model ?? chatModel(opts.light), !!opts.light, "chatText", (model, effort) => getClient().chat.completions.create({
     model,
     messages: prepareMessages(messages, model),
     temperature: opts.temperature ?? 0.3,
-    ...providerExtras(opts.maxTokens ?? 700, effort),
+    ...providerExtras(opts.maxTokens ?? 700, effort, model),
   } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
   return stripThink(res.choices[0]?.message?.content || "");
 }
@@ -287,7 +310,7 @@ export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGe
       model: m,
       messages: prepareMessages(messages, m),
       temperature: opts.temperature ?? 0.3,
-      ...providerExtras(opts.maxTokens ?? 800, effort),
+      ...providerExtras(opts.maxTokens ?? 800, effort, m),
       stream: true,
     } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming);
   });
@@ -316,7 +339,7 @@ export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGe
           model,
           messages: prepareMessages([...messages, { role: "assistant", content: soFar }, { role: "user", content: CONTINUE }], model),
           temperature: opts.temperature ?? 0.3,
-          ...providerExtras(opts.maxTokens ?? 800, useEffort),
+          ...providerExtras(opts.maxTokens ?? 800, useEffort, model),
         } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming), "rest");
         let more = stripThink(res.choices[0]?.message?.content || "");
         if (more) {
@@ -344,28 +367,33 @@ export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGe
  */
 export class ThinkFilter {
   private buf = "";
-  private inThink = false;
+  private close = ""; // the closing tag we are waiting for ("" = not inside a reasoning block)
   private started = false;
 
   push(delta: string): string {
     this.buf += delta;
     let out = "";
     for (;;) {
-      if (this.inThink) {
-        const end = this.buf.indexOf("</think>");
-        if (end === -1) { this.buf = this.buf.slice(-7); return this.emit(out); }
-        this.buf = this.buf.slice(end + 8);
-        this.inThink = false;
+      if (this.close) {
+        const end = this.buf.indexOf(this.close);
+        if (end === -1) { this.buf = this.buf.slice(-(this.close.length - 1)); return this.emit(out); }
+        this.buf = this.buf.slice(end + this.close.length);
+        this.close = "";
         continue;
       }
-      const start = this.buf.indexOf("<think>");
-      if (start !== -1) {
-        out += this.buf.slice(0, start);
-        this.buf = this.buf.slice(start + 7);
-        this.inThink = true;
+      // The earliest opening tag of any kind (<think> or <thought>)
+      let at = -1, tag: [string, string] | null = null;
+      for (const t of THINK_TAGS) {
+        const i = this.buf.indexOf(t[0]);
+        if (i !== -1 && (at === -1 || i < at)) { at = i; tag = t; }
+      }
+      if (tag) {
+        out += this.buf.slice(0, at);
+        this.buf = this.buf.slice(at + tag[0].length);
+        this.close = tag[1];
         continue;
       }
-      const keep = partialTagSuffix(this.buf, "<think>");
+      const keep = Math.max(...THINK_TAGS.map(([open]) => partialTagSuffix(this.buf, open)));
       out += this.buf.slice(0, this.buf.length - keep);
       this.buf = this.buf.slice(this.buf.length - keep);
       return this.emit(out);
@@ -373,7 +401,7 @@ export class ThinkFilter {
   }
 
   flush(): string {
-    const rest = this.inThink ? "" : this.buf;
+    const rest = this.close ? "" : this.buf; // a block that never closed is dropped
     this.buf = "";
     return this.emit(rest);
   }

@@ -189,6 +189,17 @@ export const sage = {
   share: { en: "Share", roman: "Share karein", ur: "شیئر کریں" },
   supportTitle: { en: "You're not alone", roman: "Aap akele nahi hain", ur: "آپ اکیلے نہیں ہیں" },
   nSources: { en: "{n} sources", roman: "{n} hawale", ur: "{n} حوالے" },
+  // Free plan (fair use): a family's daily Sage questions, and every free AI model busy for the day. Fixed text, no AI.
+  dailyLimit: {
+    en: "You've asked Sage {n} questions today, the most on the free plan. Sage can answer again tomorrow. Emergency help and the breathing check always work: tap SOS, or call 1122.",
+    roman: "Aap aaj Sage se {n} sawal pooch chuke hain, jo free plan mein sab se zyada hain. Sage kal phir jawab de sakega. Emergency madad aur saans ki jaanch hamesha chalti hai: SOS dabayein, ya 1122 par call karein.",
+    ur: "آپ آج سیج سے {n} سوال پوچھ چکے ہیں، جو مفت پلان میں سب سے زیادہ ہیں۔ سیج کل پھر جواب دے سکے گا۔ ایمرجنسی مدد اور سانس کی جانچ ہمیشہ چلتی ہے: فوری مدد دبائیں، یا 1122 پر کال کریں۔",
+  },
+  restingAll: {
+    en: "Sage is resting for a little while on the free plan. Please ask again in about an hour. Emergency help always works: tap SOS, or call 1122.",
+    roman: "Sage free plan par thori der aaram kar raha hai. Taqreeban ek ghante baad dobara poochein. Emergency madad hamesha chalti hai: SOS dabayein, ya 1122 par call karein.",
+    ur: "سیج مفت پلان پر تھوڑی دیر آرام کر رہا ہے۔ تقریباً ایک گھنٹے بعد دوبارہ پوچھیں۔ ایمرجنسی مدد ہمیشہ چلتی ہے: فوری مدد دبائیں، یا 1122 پر کال کریں۔",
+  },
   // "Translate to English" switch in Sage, for Urdu families (each answer also in English, under the Urdu)
   translateEn: { en: "Translate to English", roman: "English mein tarjuma", ur: "انگریزی میں ترجمہ" },
   // Shown when part of an answer came in the wrong script and couldn't be rewritten (lib/i18n/script.ts)

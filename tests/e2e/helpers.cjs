@@ -71,16 +71,31 @@ async function launchBrowser({ args = [], headless = true, profile: keepProfile 
  * Sign in with the dev code shown in demo mode. A number with no account yet signs up the way /join does
  * (the server answers {needsProfile} first and keeps the code valid), using `profile` (default: "E2E Parent", mother).
  */
+/**
+ * After the code, accounts need a PIN (families) or the staff password (staff) (lib/pin.ts, 2026-12-11). Tests use
+ * TEST_PIN for every family account they sign in to (an account without a PIN gets it on its first sign-in), and
+ * STAFF_PASSWORD from the environment or umeed/.env for staff accounts.
+ */
+const TEST_PIN = "2468";
+function staffPassword() {
+  if (process.env.STAFF_PASSWORD) return process.env.STAFF_PASSWORD;
+  try { return (fs.readFileSync(path.join(__dirname, "..", "..", ".env"), "utf8").match(/^STAFF_PASSWORD=(.*)$/m) || [])[1]?.trim() || ""; } catch { return ""; }
+}
+
 async function signIn(page, phone, profile = { name: "E2E Parent", relationship: "mother" }) {
   await page.goto(`${BASE}/join`, { waitUntil: "networkidle0", timeout: 120000 });
-  const res = await page.evaluate(async (ph, prof) => {
+  const res = await page.evaluate(async (ph, prof, testPin, staffPw) => {
     const otp = (body) => fetch("/api/auth/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
     const a = await otp({ phone: ph });
     if (!a.devCode) return { ok: false, why: "no devCode (is SHOW_DEV_OTP=true?)" };
-    const v = await otp({ phone: ph, code: a.devCode });
-    return v.needsProfile ? otp({ phone: ph, code: a.devCode, ...prof }) : v;
-  }, phone, profile);
-  if (!res.ok) throw new Error(`sign-in failed for ${phone}: ${res.why || res.error}`);
+    let body = { phone: ph, code: a.devCode };
+    let v = await otp(body);
+    if (v.needsProfile) { body = { ...body, ...prof }; v = await otp(body); }
+    if (v.needsNewPin) v = await otp({ ...body, newPin: testPin });
+    else if (v.needsPin) v = await otp({ ...body, pin: v.staff ? staffPw : testPin });
+    return v;
+  }, phone, profile, TEST_PIN, staffPassword());
+  if (!res.ok) throw new Error(`sign-in failed for ${phone}: ${res.why || res.error || res.code}`);
   return res;
 }
 
@@ -121,4 +136,4 @@ function reporter(name) {
   };
 }
 
-module.exports = { BASE, DEMO, launchBrowser, signIn, setLangs, userPage, sleep, reporter };
+module.exports = { BASE, DEMO, TEST_PIN, staffPassword, launchBrowser, signIn, setLangs, userPage, sleep, reporter };

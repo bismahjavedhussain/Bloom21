@@ -1,4 +1,4 @@
-import { chatJSON, chatStream } from "@/lib/llm/provider";
+import { chatJSON, chatStream, failureKind } from "@/lib/llm/provider";
 import { detectLang, type Lang } from "./lang";
 import { triageRules, emergencyMessage, doctorBriefing, CATEGORY_SPECIALTY, type TriageResult } from "./triage";
 import { formatAge } from "@/lib/care/schedule";
@@ -40,10 +40,10 @@ export interface PhotoOut { analysed: boolean; description: string; signs: strin
  *  - emergency: one fixed, rules-only message per chosen language (never AI text).
  */
 export type AssistantEvent =
-  | { type: "meta"; lang: Lang; langs: Lang[]; triage: TriageResult & { llmUrgency?: string }; plan: Plan; specialists: FacilityCard[]; specialty: string | null; specialtyLabel: Msg | null; sources: SourceOut[]; checklist: ChildContext["overdue"] | null; callbackId?: string; photo?: PhotoOut | null; reports?: { count: number; childId: string; childName: string | null } | null; appHelp?: boolean; parentSupport?: boolean; question?: string }
+  | { type: "meta"; lang: Lang; langs: Lang[]; triage: TriageResult & { llmUrgency?: string }; plan: Plan; specialists: FacilityCard[]; specialty: string | null; specialtyLabel: Msg | null; sources: SourceOut[]; checklist: ChildContext["overdue"] | null; callbackId?: string; photo?: PhotoOut | null; reports?: { count: number; childId: string; childName: string | null } | null; appHelp?: boolean; parentSupport?: boolean; question?: string; questionWhy?: string }
   | { type: "emergency"; text: string; lang: Lang }
   | { type: "token"; text: string }
-  | { type: "lang_done"; lang: Lang; text: string; ok: boolean }
+  | { type: "lang_done"; lang: Lang; text: string; ok: boolean; why?: string }
   | { type: "done"; text: string; texts: Partial<Record<Lang, string>>; tookMs: number }
   | { type: "error"; message: string };
 
@@ -213,10 +213,14 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     //     danger-sign rules above already ran on exactly what was typed. If the conversion fails, the typed text is
     //     used (the answer is still in Urdu).
     let converted = false;
+    let convertWhy: string | undefined; // why the conversion was rejected (in meta, for diagnosis)
     if (lang === "ur" && !isRuleEmergency && !parentCrisis && detectLang(typed) === "roman") {
-      const tr = await translate(typed, "roman", "ur", { kind: "post" }).catch(() => null);
+      const tr = await translate(typed, "roman", "ur", { kind: "question" }).catch(() => null);
       if (tr?.ok && tr.text.trim()) { message = tr.text.trim(); converted = true; }
-      else console.warn(`[assistant] couldn't turn the Roman Urdu question into Urdu script (${tr?.why || "failed"}); using it as typed`);
+      else {
+        convertWhy = tr?.why || "failed";
+        console.warn(`[assistant] couldn't turn the Roman Urdu question into Urdu script (${convertWhy}); using it as typed`);
+      }
     }
     // A photo is analysed FIRST, then the planner runs (skipped for rule emergencies — those must be instant).
     // Sequential on purpose: on a 6 GB GPU the vision and chat models cannot both stay loaded, and running
@@ -300,6 +304,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     yield { type: "meta", lang, langs, triage, plan: p, specialists, specialty: specialty || null, specialtyLabel: specLabel, sources, checklist: wantChecklist && child ? child.overdue : null, callbackId, photo, appHelp, parentSupport: parentCrisis,
       // The question in Urdu script, when Roman Urdu was converted (the parent's bubble then shows it)
       question: converted ? message : undefined,
+      ...(convertWhy ? { questionWhy: convertWhy } : {}),
       // The "Sage also looked at the reports" link appears only when a saved result relates to this question (or is urgent).
       reports: child?.reports && (related?.lines.length || child.reports.alerts.length) ? { count: child.reports.count, childId: child.id, childName: child.name } : null };
 
@@ -448,7 +453,8 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
         : "";
       if (tr.ok) texts[l] = text;
       else console.warn(`[assistant] ${l} translation rejected: ${tr.why}`);
-      yield { type: "lang_done", lang: l, text, ok: tr.ok };
+      // why: the check that rejected it ("length looks wrong", ...), so a failure can be diagnosed from outside
+      yield { type: "lang_done", lang: l, text, ok: tr.ok, ...(tr.ok ? {} : { why: tr.why }) };
     }
     yield { type: "done", text: full.trim(), texts, tookMs: Date.now() - t0 };
   } catch (e) {
@@ -456,6 +462,15 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     // Even if the LLM is down, emergencies are still handled by rules, in every chosen language.
     const triage = triageRules(message);
     if (triage.level === "emergency" && !emergencySent) for (const l of langs) yield { type: "emergency", lang: l, text: emergencyMessage(triage, l) };
+    // Every free model used up or overloaded for now (free plan): a fixed, warm "resting" reply, not an error.
+    const kind = failureKind(e);
+    if (kind === "daily" || kind === "busy") {
+      const texts = Object.fromEntries(langs.map((l) => [l, S.sage.restingAll[l]])) as Partial<Record<Lang, string>>;
+      yield { type: "token", text: S.sage.restingAll[lang] };
+      for (const l of extraLangs) yield { type: "lang_done", lang: l, text: S.sage.restingAll[l], ok: true };
+      yield { type: "done", text: S.sage.restingAll[lang], texts, tookMs: Date.now() - t0 };
+      return;
+    }
     yield { type: "error", message: (e as Error).message };
   }
 }

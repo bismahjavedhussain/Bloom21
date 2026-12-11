@@ -5,10 +5,21 @@ import { runAssistant } from "@/lib/agent/assistant";
 import { isAppPage } from "@/lib/agent/appHelp";
 import { isMoment } from "@/lib/agent/moments";
 import type { Lang } from "@/lib/agent/lang";
-import { LANG_COOKIE, parseLangs } from "@/lib/i18n";
+import { LANG_COOKIE, fmt, parseLangs } from "@/lib/i18n";
+import { S } from "@/lib/i18n/strings";
+import { triageRules } from "@/lib/agent/triage";
+import { isParentCrisis } from "@/lib/agent/parentSupport";
+import { dailyLimit, heldBack, questionsToday } from "@/lib/fairuse";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** The fixed "Sage can answer again tomorrow" reply (fair use, lib/fairuse.ts): no AI, streamed like an answer. */
+async function* limitReached(lang: Lang, n: number) {
+  const text = fmt(S.sage.dailyLimit, { n })[lang];
+  yield { type: "token" as const, text };
+  yield { type: "done" as const, text, texts: { [lang]: text } as Partial<Record<Lang, string>>, tookMs: 0 };
+}
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
@@ -45,6 +56,12 @@ export async function POST(req: NextRequest) {
   const prior = await prisma.message.findMany({ where: { conversationId }, orderBy: { createdAt: "asc" }, take: 20 });
   const history = prior.slice(-6).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
 
+  // Fair use on the free plan (lib/fairuse.ts): a family over today's limit gets a fixed message instead of the AI.
+  // Danger signs and a parent in crisis always get their (fixed, AI-free) replies.
+  const limit = dailyLimit();
+  const urgent = triageRules(message).level === "emergency" || isParentCrisis(message);
+  const held = !!limit && !!user && heldBack({ limit, asked: await questionsToday(user.id), role: user.role, urgent });
+
   const userMsg = await prisma.message.create({ data: { conversationId, role: "user", content: image ? `${message}\n[📷 photo attached — not stored]` : message } });
 
   // The family's language (English or Urdu): sent by the app, else the language cookie, else the profile. With none
@@ -74,17 +91,20 @@ export async function POST(req: NextRequest) {
       let tookMs: number | undefined;
       let text = "";
       let texts: Partial<Record<Lang, string>> | null = null;
-      for await (const ev of runAssistant({
-        message, history, childId, userId: user?.id, userCity: user?.city, voice: !!body.voice, image,
-        lang: (["ur", "roman", "en"].includes(body.lang) ? body.lang : null) as Lang | null,
-        langs,
-        // A child's reports are private to their parents: staff asking about a child never get them.
-        withReports: user?.role === "parent" && !!childId,
-        // The screen the Sage helper was opened from (only a known screen name is accepted).
-        page: isAppPage(body.page) ? body.page : null,
-        // The "right now" moment from Sage's welcome (only a known id is accepted).
-        moment: isMoment(body.moment) ? body.moment : null,
-      })) {
+      const events = held
+        ? limitReached(langs?.[0] ?? (/[؀-ۿ]/.test(message) ? "ur" : "en"), limit!)
+        : runAssistant({
+          message, history, childId, userId: user?.id, userCity: user?.city, voice: !!body.voice, image,
+          lang: (["ur", "roman", "en"].includes(body.lang) ? body.lang : null) as Lang | null,
+          langs,
+          // A child's reports are private to their parents: staff asking about a child never get them.
+          withReports: user?.role === "parent" && !!childId,
+          // The screen the Sage helper was opened from (only a known screen name is accepted).
+          page: isAppPage(body.page) ? body.page : null,
+          // The "right now" moment from Sage's welcome (only a known id is accepted).
+          moment: isMoment(body.moment) ? body.moment : null,
+        });
+      for await (const ev of events) {
         if (ev.type === "meta") {
           meta = ev;
           // A Roman Urdu question from an Urdu family was turned into Urdu script: the chat history keeps that version,

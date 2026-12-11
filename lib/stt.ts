@@ -47,7 +47,8 @@ export async function transcribeGemini(wav: Buffer, lang: "ur" | "en", opts: { f
   const first = opts.model || process.env.GEMINI_STT_MODEL || process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite";
   // The same backup models as the answers (lib/llm/provider.ts): the main model ran out of its free daily limit
   // on 2026-12-11 and voice typing stopped with it. A test passing its own model gets exactly that one.
-  const chain = opts.model ? [opts.model] : modelChain(first);
+  // (Gemma models are left out: they write text from text and images, not from audio.)
+  const chain = opts.model ? [opts.model] : modelChain(first).filter((m) => !/^gemma/i.test(m));
   const f = opts.fetchImpl || fetch;
   let lastErr: SttError = new SttError("stt_failed", 502);
 

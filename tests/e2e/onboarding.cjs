@@ -8,7 +8,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
-const { BASE, DEMO, launchBrowser, userPage, sleep, reporter } = require("./helpers.cjs");
+const { BASE, DEMO, TEST_PIN, staffPassword, launchBrowser, userPage, sleep, reporter } = require("./helpers.cjs");
 
 const prisma = new PrismaClient();
 const r = reporter("Onboarding & sign-in");
@@ -28,6 +28,21 @@ async function enterCode(page, code) {
   await click(page, "join-verify");
   return shown;
 }
+/**
+ * The PIN step after the code (lib/pin.ts), if it appears: a new account creates TEST_PIN, an account with a PIN
+ * gives it, staff give the staff password. Returns the mode shown ("create" | "enter" | "staff"), or null (no step:
+ * e.g. the shared demo family accounts in demo mode).
+ */
+async function answerPin(page) {
+  const step = await page.waitForSelector(tid("join-pin-step"), { timeout: 8000 }).catch(() => null);
+  if (!step) return null;
+  const mode = await step.evaluate((e) => e.dataset.mode);
+  await sleep(300);
+  await page.type(tid("join-pin"), mode === "staff" ? staffPassword() : TEST_PIN);
+  if (mode === "create") await page.type(tid("join-pin2"), TEST_PIN);
+  await click(page, "join-pin-submit");
+  return mode;
+}
 async function signInViaJoin(page, phone, next) {
   await page.goto(`${BASE}/join${next ? `?next=${encodeURIComponent(next)}` : ""}`, { waitUntil: "networkidle2", timeout: 120000 });
   await settle();
@@ -35,6 +50,7 @@ async function signInViaJoin(page, phone, next) {
   await page.type(tid("join-phone"), phone);
   await click(page, "join-submit");
   await enterCode(page);
+  return answerPin(page);
 }
 const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new RegExp(src).test(location.pathname), { polling: 300, timeout: ms }, re.source).then(() => true).catch(() => false);
 
@@ -76,8 +92,10 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await click(page, "join-submit");
     const code = await enterCode(page);
     r.check("A 6-digit code is sent (shown on screen in demo mode)", /^\d{6}$/.test(code || ""));
+    const pinMode = await answerPin(page);
+    r.check("A new account must create a PIN after the code (codes are on screen; the PIN protects the account)", pinMode === "create", String(pinMode));
     const atSage = await waitPath(page, /^\/sage$/);
-    r.check("The code signs the new parent in and opens Sage", atSage, pathOf(page));
+    r.check("The code and the new PIN sign the new parent in and open Sage", atSage, pathOf(page));
     await settle();
     const welcome = await page.$eval(tid("sage-welcome-line"), (e) => e.innerText).catch(() => "");
     r.check("Sage greets: 'Hi, I’m Sage' (in English only, no Roman Urdu)", welcome.includes("Hi, I’m Sage") && !welcome.includes("Salaam! Main Sage hoon"), welcome.replace(/\s+/g, " "));
@@ -181,12 +199,38 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await click(n.page, "join-submit");
     r.check("An invalid number gets a helpful message", await n.page.waitForFunction(() => /Pakistani mobile number/.test(document.body.innerText), { polling: 300, timeout: 10000 }).then(() => true).catch(() => false));
 
-    // a health worker lands on the registry
+    // a health worker gives the staff password, then lands on the registry
     const hw = await userPage(others.browser, null);
-    await signInViaJoin(hw.page, DEMO.healthWorker);
-    r.check("A health worker lands on the registry dashboard", await waitPath(hw.page, /^\/admin$/), pathOf(hw.page));
+    const hwMode = await signInViaJoin(hw.page, DEMO.healthWorker);
+    r.check("A health worker is asked for the staff password after the code", hwMode === "staff", String(hwMode));
+    r.check("…and with it lands on the registry dashboard", await waitPath(hw.page, /^\/admin$/), pathOf(hw.page));
 
-    const errs = [...errsA, ...[v, bare, evil, w, n, hw].flatMap((x) => x.page.__errors)];
+    // ------------------------------------------------- E. the PIN and staff password protect accounts (lib/pin.ts)
+    const api = await userPage(others.browser, null);
+    await api.page.goto(`${BASE}/join`, { waitUntil: "networkidle2" });
+    const tryPin = (phone, extra) => api.page.evaluate(async (ph, ex) => {
+      const otp = (b) => fetch("/api/auth/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, ...(await r.json()) }));
+      const a = await otp({ phone: ph });
+      return otp({ phone: ph, code: a.devCode, ...ex });
+    }, phone, extra);
+    const noPw = await tryPin(DEMO.admin, {});
+    r.check("The admin's on-screen code alone doesn't sign in: the staff password is asked for", noPw.needsPin === true && noPw.staff === true && !noPw.ok, JSON.stringify(noPw));
+    const badPw = await tryPin(DEMO.admin, { pin: "not-the-password" });
+    r.check("A wrong staff password is refused", badPw.status === 401 && badPw.code === "wrong_pin", JSON.stringify(badPw));
+    await prisma.user.update({ where: { phone: DEMO.admin }, data: { pinFails: 0 } }); // don't leave the demo admin a strike down
+    const famNoPin = await tryPin(NEW_PHONE, {});
+    r.check("A family account with a PIN: the code alone asks for the PIN", famNoPin.needsPin === true && !famNoPin.staff && !famNoPin.ok, JSON.stringify(famNoPin));
+    let last = null;
+    for (let i = 0; i < 5; i++) last = await tryPin(NEW_PHONE, { pin: "0000" });
+    r.check("Five wrong PINs in a row lock the account for 30 minutes", last.status === 429 && last.code === "pin_locked" && last.minutes === 30, JSON.stringify(last));
+    const evenRight = await tryPin(NEW_PHONE, { pin: TEST_PIN });
+    r.check("…and while locked, even the right PIN is refused", evenRight.status === 429 && evenRight.code === "pin_locked", JSON.stringify(evenRight));
+    const stored = await prisma.user.findUnique({ where: { phone: NEW_PHONE }, select: { pinHash: true } });
+    r.check("Only a hash of the PIN is stored", !!stored?.pinHash && stored.pinHash.startsWith("s1$") && !stored.pinHash.includes(TEST_PIN));
+    const demoFam = await tryPin(DEMO.newMother, {});
+    r.check("The shared demo family account (demo mode only) signs in without a PIN", demoFam.ok === true, JSON.stringify(demoFam));
+
+    const errs = [...errsA, ...[v, bare, evil, w, n, hw, api].flatMap((x) => x.page.__errors)];
     r.check("No page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
   } finally {
     for (const b of [b1, b2, others]) if (b) await b.close();

@@ -19,7 +19,14 @@ const RELS: { value: string; label: Msg }[] = [
 ];
 const API_ERRORS: Record<string, Msg> = {
   bad_phone: O.errPhone, wrong_code: O.errWrongCode, expired: O.errExpired, burned: O.errTooMany, too_many: O.errTooMany,
+  staff_not_set_up: O.errStaffNotSetUp, bad_pin: O.errPinFormat,
 };
+/** An error from the server, with its numbers filled in (tries left, minutes locked). */
+const apiError = (j: { code?: string; left?: number; minutes?: number }): Msg =>
+  j.code === "wrong_pin" ? fmt(O.errWrongPin, { left: j.left ?? 0 })
+    : j.code === "pin_locked" ? fmt(O.errPinLocked, { minutes: j.minutes ?? 30 })
+      : API_ERRORS[j.code || ""] || S.common.serverDown;
+const PIN_RE = /^\d{4,6}$/;
 const validPhone = (p: string) => /^03\d{9}$/.test(p.replace(/[^\d+]/g, "").replace(/^\+?92/, "0").replace(/^(?=3)/, "0"));
 const masked = (p: string) => { const d = p.replace(/\D/g, ""); return d.length >= 7 ? `${d.slice(0, 4)} •••• ${d.slice(-3)}` : p; };
 
@@ -27,7 +34,12 @@ export function JoinForm({ next, cities, devMode }: { next: string | null; citie
   const tx = useTx();
   const langs = useLangs();
   const [mode, setMode] = useState<"new" | "back">("new");
-  const [step, setStep] = useState<"details" | "code">("details");
+  const [step, setStep] = useState<"details" | "code" | "pin">("details");
+  // After a correct code: enter the family's PIN, create one, or (staff) give the staff password (lib/pin.ts).
+  const [pinMode, setPinMode] = useState<"enter" | "create" | "staff">("enter");
+  const [pin, setPin] = useState("");
+  const [pin2, setPin2] = useState("");
+  const pinRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [rel, setRel] = useState("mother");
@@ -42,7 +54,7 @@ export function JoinForm({ next, cities, devMode }: { next: string | null; citie
   const [cooldown, setCooldown] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { if (step === "code") codeRef.current?.focus(); }, [step]);
+  useEffect(() => { if (step === "code") codeRef.current?.focus(); if (step === "pin") pinRef.current?.focus(); }, [step]);
   useEffect(() => { if (cooldown <= 0) return; const t = setTimeout(() => setCooldown((c) => c - 1), 1000); return () => clearTimeout(t); }, [cooldown]);
 
   const post = async (body: Record<string, unknown>) => {
@@ -79,10 +91,35 @@ export function JoinForm({ next, cities, devMode }: { next: string | null; citie
     if (needsProfile && !check()) return;
     setBusy(true); setFormErr(null); setErrs({});
     try {
-      const withProfile = mode === "new" || needsProfile;
-      const { ok, j } = await post({ phone, code: code.trim(), langs, ...(withProfile ? { name, relationship: rel, city } : {}) });
+      const { ok, j } = await post({ phone, code: code.trim(), langs, ...profile() });
       if (ok && j.needsProfile) { setNeedsProfile(true); setMode("new"); setStep("details"); return; }
-      if (!ok) { setErrs({ code: API_ERRORS[j.code] || S.common.serverDown }); return; }
+      if (ok && (j.needsPin || j.needsNewPin)) { askPin(j.needsNewPin ? "create" : j.staff ? "staff" : "enter"); return; }
+      if (!ok) { setErrs({ code: apiError(j) }); return; }
+      window.location.assign(next || (j.role && j.role !== "parent" ? "/admin" : "/sage"));
+    } catch { setFormErr(S.common.serverDown); } finally { setBusy(false); }
+  }
+
+  const profile = () => (mode === "new" || needsProfile ? { name, relationship: rel, city } : {});
+  function askPin(m: "enter" | "create" | "staff") {
+    setPinMode(m); setPin(""); setPin2(""); setErrs({}); setStep("pin");
+  }
+
+  /** The PIN step: the same code again, with the PIN (or the new PIN, or the staff password). */
+  async function sendPin(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (pinMode !== "staff" && !PIN_RE.test(pin)) { setErrs({ pin: O.errPinFormat }); return; }
+    if (pinMode === "create" && pin !== pin2) { setErrs({ pin2: O.errPinMismatch }); return; }
+    if (pinMode === "staff" && !pin) { setErrs({ pin: O.staffHint }); return; }
+    setBusy(true); setFormErr(null); setErrs({});
+    try {
+      const { ok, j } = await post({ phone, code: code.trim(), langs, ...profile(), ...(pinMode === "create" ? { newPin: pin } : { pin }) });
+      if (ok && j.needsNewPin) { setErrs({ pin: j.code === "bad_pin" ? O.errPinFormat : O.pinCreateHint }); setPinMode("create"); return; }
+      if (ok && j.needsPin) { setErrs({ pin: O.pinEnterHint }); return; }
+      if (!ok) {
+        // The code itself expired or ran out: back to the code step. Otherwise the PIN was wrong or is locked.
+        if (["expired", "burned", "wrong_code"].includes(j.code)) { setStep("code"); setErrs({ code: apiError(j) }); return; }
+        setErrs({ pin: apiError(j) }); setPin(""); setPin2(""); return;
+      }
       window.location.assign(next || (j.role && j.role !== "parent" ? "/admin" : "/sage"));
     } catch { setFormErr(S.common.serverDown); } finally { setBusy(false); }
   }
@@ -141,6 +178,25 @@ export function JoinForm({ next, cities, devMode }: { next: string | null; citie
           <Button type="submit" size="lg" full disabled={busy} data-testid="join-submit">
             <T s={needsProfile ? O.verify : O.sendCode} />
           </Button>
+        </form>
+      ) : step === "pin" ? (
+        <form onSubmit={sendPin} className="mt-6 space-y-4" noValidate data-testid="join-pin-step" data-mode={pinMode}>
+          <div className="space-y-1 text-center">
+            <h2 className="text-title-3 font-bold"><T s={pinMode === "staff" ? O.staffTitle : pinMode === "create" ? O.pinCreateTitle : O.pinEnterTitle} variant="stack" /></h2>
+            <p className="text-subhead text-ink-2"><T s={pinMode === "staff" ? O.staffHint : pinMode === "create" ? O.pinCreateHint : O.pinEnterHint} variant="stack" /></p>
+          </div>
+          <TextField label={<T s={pinMode === "staff" ? O.staffTitle : O.pinLabel} />} error={errs.pin && <T s={errs.pin} />} ref={pinRef} value={pin}
+            onChange={(e) => setPin(pinMode === "staff" ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, 6))}
+            type="password" inputMode={pinMode === "staff" ? "text" : "numeric"} autoComplete={pinMode === "create" ? "new-password" : "current-password"}
+            maxLength={pinMode === "staff" ? 100 : 6} dir="ltr" data-testid="join-pin" className={pinMode === "staff" ? undefined : "text-center tracking-[0.4em]"} />
+          {pinMode === "create" && (
+            <TextField label={<T s={O.pinConfirm} />} error={errs.pin2 && <T s={errs.pin2} />} value={pin2}
+              onChange={(e) => setPin2(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} dir="ltr" data-testid="join-pin2" className="text-center tracking-[0.4em]" />
+          )}
+          {formErr && <p role="alert" className="text-subhead font-medium text-alert-ink"><T s={formErr} /></p>}
+          <Button type="submit" size="lg" full disabled={busy} data-testid="join-pin-submit"><T s={O.verify} /></Button>
+          {pinMode === "enter" && <p className="text-center text-footnote text-ink-2"><T s={O.pinForgot} variant="stack" /></p>}
         </form>
       ) : (
         <form onSubmit={verify} className="mt-6 space-y-4" noValidate>
