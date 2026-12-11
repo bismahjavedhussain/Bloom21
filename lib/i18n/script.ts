@@ -2,13 +2,17 @@ import type { Lang } from "./index";
 
 /**
  * Keeps each answer in its own writing system. Gemini Flash-Lite (the free deployed model, 2026-12) sometimes
- * mixes scripts in Roman Urdu: "lậtayen" (a Vietnamese accent), "sلاتay" (Urdu letters inside a Roman word).
- *   roman / en: accented Latin letters lose the accent; Urdu letters are transliterated to Roman letters;
- *               Urdu digits and punctuation become ASCII; letters of any other script are dropped.
- *   ur:         Urdu letters, their marks, numbers and English words (Echo, TSH) stay as they are; only accents on
- *               Latin letters and letters of unrelated scripts (Devanagari, Cyrillic, Greek, CJK…) are removed.
- * Works one character at a time, so it is safe on a stream where a word arrives in pieces.
- * scripts/test-script.ts checks it (and that streaming in chunks gives the same result as the whole text).
+ * mixes scripts in Roman Urdu: "lậtayen" (a Vietnamese accent), "sلاتay" (Urdu letters inside a Roman word), or a
+ * whole sentence in Urdu script.
+ *   roman / en: accented Latin letters lose the accent; letters of unrelated scripts are dropped; Urdu letters:
+ *     - stuck to a Roman word ("sلاتay"), or one short Urdu word ("سے") -> written in Roman letters;
+ *     - a longer run of Urdu words -> dropped (Urdu script has no short vowels, so letter by letter it becomes
+ *       gibberish like "sndrom oale bche"). ScriptGuard.dropped keeps it, so the caller can translate it properly
+ *       when most of an answer came in Urdu script.
+ *   ur: Urdu letters, their marks, numbers and English words (Echo, TSH) stay; only accents on Latin letters and
+ *       letters of unrelated scripts (Devanagari, Cyrillic, Greek, CJK…) are removed.
+ * ScriptGuard works on a stream (an answer arrives in pieces); fixScript is the same for a whole text.
+ * scripts/test-script.ts checks it, including that pieces of any size give the same result as the whole text.
  */
 
 // Urdu (and the Arabic forms models sometimes use) -> Roman letters, the way Pakistanis write on WhatsApp.
@@ -25,28 +29,95 @@ const UR_TO_ROMAN: Record<string, string> = {
 
 const LATIN_ACCENTED = /[À-ÖØ-öø-ɏḀ-ỿ]/g; // À-ÿ (not × ÷), Latin Extended
 const LATIN_COMBINING = /[̀-ͯ]/g; // accents typed as separate marks
-const ARABIC_SCRIPT = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/g;
+const ARABIC_CHAR = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
+const ARABIC_LETTER = /[ؠ-يٮ-ۓەۺ-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
+const LATIN_LETTER = /[A-Za-z]/;
 // Letters of scripts that never belong in a Bloom 21 answer (Urdu, Roman Urdu and English only).
 const FOREIGN_LETTER = /[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Hebrew}\p{Script=Armenian}\p{Script=Georgian}\p{Script=Tamil}\p{Script=Telugu}]/gu;
+const SHORT_WORD_LETTERS = 4; // one standalone Urdu word this short ("سے", "اور") is written in Roman letters
 
 const stripAccent = (c: string) => c.normalize("NFD").replace(LATIN_COMBINING, "");
+/** Accents and unrelated scripts: the same for every language, character by character. */
+const latinFix = (t: string) => t.replace(LATIN_ACCENTED, stripAccent).replace(LATIN_COMBINING, "").replace(FOREIGN_LETTER, "");
+const toRoman = (run: string) => [...run].map((c) => (ARABIC_CHAR.test(c) ? UR_TO_ROMAN[c] ?? "" : c)).join("");
 
-export function fixScript(text: string, lang: Lang): string {
-  if (!text) return text;
-  let t = text.replace(LATIN_ACCENTED, stripAccent).replace(LATIN_COMBINING, "").replace(FOREIGN_LETTER, "");
-  if (lang !== "ur") {
-    // Urdu letters inside a Roman Urdu or English answer: write them in Roman letters. Urdu vowel marks (zabar,
-    // zer, pesh…) and other marks that have no Roman letter are dropped.
-    t = t.replace(ARABIC_SCRIPT, (c) => UR_TO_ROMAN[c] ?? "");
+/** Streaming guard for one answer. push() each piece, then flush() once at the end; both return text to show. */
+export class ScriptGuard {
+  private run = ""; // Urdu text held back until we see where it ends
+  private prev = ""; // the last character shown (to know if the run is stuck to a Roman word)
+  /** Urdu text dropped from a Roman/English answer (so the caller can translate it if it was most of the answer). */
+  dropped = "";
+  /** Roman letters shown so far (to tell an answer that is mostly Urdu script). */
+  latinShown = 0;
+  /** Characters changed or dropped (for logs and the eval). */
+  fixes = 0;
+
+  constructor(private lang: Lang) {}
+
+  push(piece: string): string {
+    if (this.lang === "ur") {
+      const out = latinFix(piece);
+      if (out !== piece) this.fixes += [...piece].length - [...out].length || 1;
+      return out;
+    }
+    let out = "";
+    for (const ch of piece) {
+      const inRun = this.run.length > 0;
+      if (ARABIC_CHAR.test(ch) || (inRun && /[\s.,!?:;\-()"'\d]/.test(ch))) { this.run += ch; continue; }
+      if (inRun) out += this.close(ch);
+      out += this.emit(ch);
+    }
+    return out;
   }
-  return t;
+
+  flush(): string {
+    return this.run ? this.close("") : "";
+  }
+
+  private emit(ch: string) {
+    const fixed = latinFix(ch);
+    if (fixed !== ch) this.fixes++;
+    if (fixed) { this.prev = fixed.slice(-1); if (LATIN_LETTER.test(fixed)) this.latinShown++; }
+    return fixed;
+  }
+
+  /** The Urdu run ended (next = the character after it, "" at the end): transliterate or drop it. */
+  private close(next: string): string {
+    const run = this.run;
+    this.run = "";
+    const core = run.replace(/[\s.,!?:;\-()"'\d]+$/u, ""); // keep what trails the Urdu (spaces, punctuation) as it is
+    const tail = run.slice(core.length);
+    const letters = [...core].filter((c) => ARABIC_LETTER.test(c)).length;
+    this.fixes += [...core].filter((c) => ARABIC_CHAR.test(c)).length;
+    const stuck = LATIN_LETTER.test(this.prev) || (LATIN_LETTER.test(next) && tail === "");
+    const words = core.trim().split(/\s+/).filter(Boolean).length;
+    let out: string;
+    if (stuck || (words <= 1 && letters <= SHORT_WORD_LETTERS)) {
+      out = toRoman(core) + tail;
+    } else {
+      this.dropped += (this.dropped ? " " : "") + core.trim();
+      // Drop it. After a space (the usual case) also drop the punctuation and spaces that followed it, so the
+      // text doesn't get ". ." or double spaces; otherwise keep them.
+      out = /\s$/.test(this.prev) || this.prev === "" ? tail.replace(/^\s*[.,!?;:]*\s*/, "") : tail;
+    }
+    for (const c of out) this.emit(c); // keep prev / latinShown right (the text itself is already fixed)
+    return out;
+  }
 }
 
-/** How many characters fixScript would change: for the eval and for logs. */
+/** The whole-text version of ScriptGuard (translations, saved texts). */
+export function fixScript(text: string, lang: Lang): string {
+  if (!text) return text;
+  const g = new ScriptGuard(lang);
+  return g.push(text) + g.flush();
+}
+
+/** How many characters are in the wrong writing system for `lang` (for the eval). 0 = clean. */
 export function scriptIssues(text: string, lang: Lang): number {
-  const fixed = fixScript(text, lang);
-  if (fixed === text) return 0;
   let n = 0;
-  for (const ch of text) if (fixScript(ch, lang) !== ch) n++;
+  for (const ch of text) {
+    if (latinFix(ch) !== ch) n++;
+    else if (lang !== "ur" && ARABIC_CHAR.test(ch)) n++;
+  }
   return n;
 }

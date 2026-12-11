@@ -10,7 +10,7 @@ import {
 import type { Hit } from "@/lib/rag/retrieve";
 import { analyzePhoto, findingsContext, VISION_SIGNS, type VisionFindings, type VisionSign } from "./vision";
 import { translate } from "@/lib/i18n/translate";
-import { fixScript, scriptIssues } from "@/lib/i18n/script";
+import { ScriptGuard } from "@/lib/i18n/script";
 import { relevantResults } from "@/lib/reports/relevance";
 import { appGuide, isAppQuestion, PAGE_NAME, type AppPage } from "./appHelp";
 import { isParentCrisis, parentSupportFollowUp, parentSupportMessage } from "./parentSupport";
@@ -371,11 +371,10 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     let body = ""; // only the model's words: the fixed lines are never machine-translated
     // Each piece is kept in the answer's own script (lib/i18n/script.ts): the free Gemini model sometimes writes
     // "lậtayen" or "sلاتay" in Roman Urdu. SCRIPT_GUARD=off shows the model's raw text (the eval's before/after).
-    const guard = process.env.SCRIPT_GUARD !== "off";
-    let repaired = 0;
+    const guard = process.env.SCRIPT_GUARD !== "off" ? new ScriptGuard(lang) : null;
     for await (const raw of chatStream(msgs, { maxTokens: 650, temperature: 0.3 })) {
-      const tok = guard ? fixScript(raw, lang) : raw;
-      if (tok !== raw) repaired += scriptIssues(raw, lang);
+      const tok = guard ? guard.push(raw) : raw;
+      if (!tok) continue; // Urdu text held back until the guard sees where it ends
       full += tok;
       body += tok;
       yield { type: "token", text: tok };
@@ -383,7 +382,22 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       // (Spaces, not \b, around the word: \b only knows ASCII letters, and Urdu loops must be caught too.)
       if (/(?:^|\s)([\p{L}\p{N}']+)(?:\s+\1){5}\s*$/u.test(body.slice(-300))) break;
     }
-    if (repaired) console.warn(`[assistant] kept the ${lang} answer in its script: ${repaired} character(s) fixed`);
+    if (guard) {
+      const rest = guard.flush();
+      if (rest) { full += rest; body += rest; yield { type: "token", text: rest }; }
+      // Most of a Roman/English answer came in Urdu script and was dropped: translate it properly instead of
+      // leaving the parent a near-empty answer (rare; one extra request).
+      if (guard.dropped && guard.latinShown < 120) {
+        const tr = await translate(guard.dropped, "ur", lang, { sourceCount: sources.length }).catch(() => null);
+        // If the translation fails too (e.g. the free per-minute limit), say so plainly rather than leave the parent
+        // a cut-off answer. A fixed line, never machine-written.
+        const add = (body.trim() ? "\n\n" : "") + (tr?.ok && tr.text ? tr.text : S.sage.answerIncomplete[lang]);
+        if (!(tr?.ok && tr.text)) console.warn(`[assistant] the ${lang} answer came mostly in Urdu script and couldn't be translated: ${tr?.why || "translation failed"}`);
+        full += add; body += add;
+        yield { type: "token", text: add };
+      }
+      if (guard.fixes) console.warn(`[assistant] kept the ${lang} answer in its script: ${guard.fixes} character(s) fixed${guard.dropped ? `, ${guard.dropped.length} dropped` : ""}`);
+    }
     if (doctorMsg) {
       const note = "\n\n" + doctorMsg[lang];
       full += note;

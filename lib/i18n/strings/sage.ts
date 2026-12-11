@@ -189,4 +189,10 @@ export const sage = {
   share: { en: "Share", roman: "Share karein", ur: "شیئر کریں" },
   supportTitle: { en: "You're not alone", roman: "Aap akele nahi hain", ur: "آپ اکیلے نہیں ہیں" },
   nSources: { en: "{n} sources", roman: "{n} hawale", ur: "{n} حوالے" },
+  // Shown when part of an answer came in the wrong script and couldn't be rewritten (lib/i18n/script.ts)
+  answerIncomplete: {
+    en: "Sorry, part of this answer didn't come out right. Please ask again in a moment. In an emergency call 1122.",
+    roman: "Maazrat, is jawab ka kuch hissa theek se nahi aa saka. Thori der baad dobara poochein. Emergency mein 1122 par call karein.",
+    ur: "معذرت، اس جواب کا کچھ حصہ ٹھیک سے نہیں آ سکا۔ تھوڑی دیر بعد دوبارہ پوچھیں۔ ایمرجنسی میں 1122 پر کال کریں۔",
+  },
 } satisfies Record<string, Msg>;
