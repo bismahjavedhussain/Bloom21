@@ -93,6 +93,35 @@ async function main() {
   check("a bad or blocked key → stt_key (503)", (await code(403)) === "stt_key/503");
   check("audio Gemini can't use → stt_bad_audio (422)", (await code(400)) === "stt_bad_audio/422");
   check("Gemini down → stt_failed (502)", (await code(500)) === "stt_failed/502");
+  // A model that rejects the thinking setting (Gemini 3.x differ; 2026-12-11 the live app showed "bad audio"):
+  // the same model is asked again without it.
+  const tries: { url: string; thinking: boolean }[] = [];
+  const picky = (async (url: string | URL | Request, init?: RequestInit) => {
+    const b = JSON.parse(String(init?.body));
+    tries.push({ url: String(url), thinking: !!b.generationConfig.thinkingConfig });
+    if (b.generationConfig.thinkingConfig) return new Response(JSON.stringify({ error: { message: "Thinking budget is not supported for this model." } }), { status: 400 });
+    return new Response(JSON.stringify(reply("ٹھیک ہے")), { status: 200 });
+  }) as typeof fetch;
+  const pickyText = await transcribeGemini(wav, "ur", { fetchImpl: picky, key: "k", model: "gemini-x-flash-lite" });
+  check("a model that rejects the thinking setting → asked again without it, and answers", pickyText === "ٹھیک ہے" && tries.length === 2 && tries[0].thinking && !tries[1].thinking, JSON.stringify(tries));
+  // The main model used up its free daily limit → the backup model writes it down (and the main one rests).
+  const saved = { p: process.env.LLM_PROVIDER, c: process.env.GEMINI_CHAT_MODEL, s: process.env.GEMINI_STT_MODEL, f: process.env.GEMINI_FALLBACK_MODELS };
+  Object.assign(process.env, { LLM_PROVIDER: "gemini", GEMINI_CHAT_MODEL: "main-flash-lite", GEMINI_FALLBACK_MODELS: "backup-flash-lite" });
+  delete process.env.GEMINI_STT_MODEL;
+  const asked: string[] = [];
+  const dailyOut = (async (url: string | URL | Request) => {
+    asked.push(String(url).match(/models\/([^:]+)/)?.[1] || "");
+    if (String(url).includes("main-flash-lite")) return new Response(JSON.stringify({ error: { message: "Quota exceeded for metric: generate_content_free_tier_requests, quotaId GenerateRequestsPerDayPerProjectPerModel-FreeTier" } }), { status: 429 });
+    return new Response(JSON.stringify(reply("backup heard it")), { status: 200 });
+  }) as typeof fetch;
+  const fromBackup = await transcribeGemini(wav, "en", { fetchImpl: dailyOut, key: "k" });
+  check("the main model's daily limit is used up → the backup model writes it down", fromBackup === "backup heard it" && asked[0] === "main-flash-lite" && asked.includes("backup-flash-lite"), asked.join(" → "));
+  asked.length = 0;
+  await transcribeGemini(wav, "en", { fetchImpl: dailyOut, key: "k" });
+  check("…and the next request goes straight to the backup (the main one rests for an hour)", asked[0] === "backup-flash-lite", asked.join(" → "));
+  for (const [k, v] of [["LLM_PROVIDER", saved.p], ["GEMINI_CHAT_MODEL", saved.c], ["GEMINI_STT_MODEL", saved.s], ["GEMINI_FALLBACK_MODELS", saved.f]] as const) {
+    if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
   const offline = (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
   let netErr = "";
   try { await transcribeGemini(wav, "ur", { fetchImpl: offline, key: "k" }); } catch (e) { netErr = e instanceof SttError ? e.code : String(e); }

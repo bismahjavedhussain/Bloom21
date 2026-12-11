@@ -4,6 +4,7 @@
  * sent to Gemini in memory and never stored. Off unless GEMINI_API_KEY is set (STT_PROVIDER=none turns it off).
  * Privacy: on Gemini's free tier Google may use what is sent to improve its products; use a paid key for real families.
  */
+import { failureKind, modelChain, restModel } from "@/lib/llm/provider";
 
 export const STT_MAX_BYTES = 2_000_000; // 16 kHz 16-bit mono: about 60 s; the phone stops at 30 s
 export const STT_MIN_SECONDS = 0.3;
@@ -42,37 +43,64 @@ const LANG_RULES = {
 export async function transcribeGemini(wav: Buffer, lang: "ur" | "en", opts: { fetchImpl?: typeof fetch; model?: string; key?: string } = {}): Promise<string> {
   const key = opts.key ?? process.env.GEMINI_API_KEY?.trim();
   if (!key) throw new SttError("stt_unavailable", 503);
-  const model = opts.model || process.env.GEMINI_STT_MODEL || process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite";
-  const body = {
-    systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
-    contents: [{
-      role: "user",
-      parts: [
-        { inlineData: { mimeType: "audio/wav", data: wav.toString("base64") } },
-        { text: `${LANG_RULES[lang]} If there is no speech, or it can't be understood, return an empty transcript.` },
-      ],
-    }],
-    generationConfig: {
-      temperature: 0, maxOutputTokens: 600, responseMimeType: "application/json",
-      responseSchema: { type: "OBJECT", properties: { transcript: { type: "STRING" } }, required: ["transcript"] },
-      // Flash models can skip "thinking": writing down speech needs none, and it saves seconds.
-      ...(/flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-    },
-  };
+  const first = opts.model || process.env.GEMINI_STT_MODEL || process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite";
+  // The same backup models as the answers (lib/llm/provider.ts): the main model ran out of its free daily limit
+  // on 2026-12-11 and voice typing stopped with it. A test passing its own model gets exactly that one.
+  const chain = opts.model ? [opts.model] : modelChain(first);
   const f = opts.fetchImpl || fetch;
-  let res: Response;
-  try {
-    res = await f(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body),
-      signal: AbortSignal.timeout(30_000),
-    });
-  } catch {
-    throw new SttError("stt_failed", 502);
+  let lastErr: SttError = new SttError("stt_failed", 502);
+
+  for (const model of chain) {
+    // Flash models can skip "thinking" (writing down speech needs none, and it saves seconds), but how to say so
+    // differs between models: some reject thinkingBudget 0 with a 400, which the app showed as "bad audio"
+    // (2026-12-11). So: try it, and on a 400 about thinking, the same request without it.
+    for (const thinkingOff of /flash/.test(model) ? [true, false] : [false]) {
+      const body = {
+        systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+        contents: [{
+          role: "user",
+          parts: [
+            { inlineData: { mimeType: "audio/wav", data: wav.toString("base64") } },
+            { text: `${LANG_RULES[lang]} If there is no speech, or it can't be understood, return an empty transcript.` },
+          ],
+        }],
+        generationConfig: {
+          temperature: 0, maxOutputTokens: 600, responseMimeType: "application/json",
+          responseSchema: { type: "OBJECT", properties: { transcript: { type: "STRING" } }, required: ["transcript"] },
+          ...(thinkingOff ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        },
+      };
+      let res: Response;
+      try {
+        res = await f(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body),
+          signal: AbortSignal.timeout(30_000),
+        });
+      } catch {
+        lastErr = new SttError("stt_failed", 502);
+        break; // network or timeout: try the next model
+      }
+      if (res.ok) return readTranscript(res);
+      const detail = await res.text().catch(() => "");
+      const why = (() => { try { return String((JSON.parse(detail) as { error?: { message?: string } }).error?.message || ""); } catch { return detail; } })();
+      // Always log Google's own reason: "bad audio" alone hid the real cause.
+      console.warn(`[stt] ${model} ${res.status}: ${why.slice(0, 200)}`);
+      const kind = failureKind({ status: res.status, message: why });
+      if (kind === "thinking" && thinkingOff) continue; // the same model, without the thinking setting
+      if (res.status === 401 || res.status === 403) throw new SttError("stt_key", 503);
+      if (kind === "daily") { if (!opts.model) restModel(model, 60 * 60000, "used up its free daily limit"); lastErr = new SttError("stt_busy", 429); break; }
+      if (kind === "unavailable") { if (!opts.model) restModel(model, 6 * 60 * 60000, "isn't available to this key"); lastErr = new SttError("stt_failed", 502); break; }
+      if (res.status === 429) throw new SttError("stt_busy", 429); // the per-minute limit: the parent tries again shortly
+      if (res.status === 503) { lastErr = new SttError("stt_busy", 503); break; }
+      if (res.status === 400) throw new SttError("stt_bad_audio", 422);
+      lastErr = new SttError("stt_failed", 502);
+      break;
+    }
   }
-  if (res.status === 429) throw new SttError("stt_busy", 429);
-  if (res.status === 401 || res.status === 403) throw new SttError("stt_key", 503);
-  if (res.status === 400) throw new SttError("stt_bad_audio", 422);
-  if (!res.ok) throw new SttError("stt_failed", 502);
+  throw lastErr;
+}
+
+async function readTranscript(res: Response): Promise<string> {
   const j = (await res.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null;
   const raw = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "";
   let text = "";

@@ -62,6 +62,68 @@ export async function withRetry<T>(fn: () => Promise<T>, label = "llm"): Promise
 }
 
 /**
+ * Backup models (Gemini): free limits are PER MODEL (500 requests a day, 15 a minute, 2026-12), and on
+ * 2026-12-11 the main model ran out for the day and the whole live Sage stopped. When a model's daily limit is
+ * used up, the key can't use it (404), or it stays overloaded (503 after withRetry), the next one in
+ * GEMINI_FALLBACK_MODELS is used. Default: gemini-3.1-flash-lite (quick; tested for answers and speech-to-text),
+ * then gemini-3.5-flash (slower). A model that ran out is skipped for an hour, so it costs one request an hour
+ * to notice it's back (the daily limit resets at midnight Pacific time).
+ */
+const FALLBACK_DEFAULT = "gemini-3.1-flash-lite,gemini-3.5-flash";
+const resting = new Map<string, number>(); // model -> skip it until this time (ms)
+export const modelResting = (m: string) => (resting.get(m) ?? 0) > Date.now();
+export function restModel(m: string, ms: number, why: string) {
+  resting.set(m, Date.now() + ms);
+  console.warn(`[llm] ${m} ${why}: using a backup model for ${Math.round(ms / 60000)} min`);
+}
+export function fallbackModels(): string[] {
+  if (getProvider() !== "gemini") return [];
+  return (process.env.GEMINI_FALLBACK_MODELS ?? FALLBACK_DEFAULT).split(",").map((s) => s.trim()).filter(Boolean);
+}
+/** The models to try, in order: the configured one first, then the backups; ones resting are left out (unless all are). */
+export function modelChain(first: string, light = false): string[] {
+  const all = [...new Set([first, ...(light ? [chatModel(false)] : []), ...fallbackModels()])];
+  const awake = all.filter((m) => !modelResting(m));
+  return awake.length ? awake : all;
+}
+
+/** Why a model failed, as the chain needs it. */
+export function failureKind(e: unknown): "thinking" | "daily" | "unavailable" | "busy" | "other" {
+  const err = e as { status?: number; message?: string };
+  const msg = err.message || "";
+  if (err.status === 400 && /thinking|reasoning/i.test(msg)) return "thinking";
+  if (err.status === 429 && /per ?day|PerDay/i.test(msg)) return "daily";
+  if (err.status === 404) return "unavailable";
+  if (err.status === 503 || err.status === 429) return "busy";
+  return "other";
+}
+
+/**
+ * One model call with the backups (Gemini): make(model, effort) builds the request; effort=false leaves out the
+ * reasoning/thinking setting (some models reject a value others need: "Thinking level MINIMAL is not supported").
+ */
+export async function callModels<T>(first: string, light: boolean, label: string, make: (model: string, effort: boolean) => Promise<T>): Promise<T> {
+  let last: unknown;
+  for (const model of modelChain(first, light)) {
+    for (const effort of [true, false]) {
+      try {
+        return await withRetry(() => make(model, effort), label);
+      } catch (e) {
+        last = e;
+        const kind = failureKind(e);
+        if (kind === "thinking" && effort && getProvider() === "gemini") { console.warn(`[${label}] ${model} rejected the thinking setting; trying without it`); continue; }
+        if (getProvider() !== "gemini") throw e;
+        if (kind === "daily") { restModel(model, 60 * 60000, "used up its free daily limit"); break; }
+        if (kind === "unavailable") { restModel(model, 6 * 60 * 60000, "isn't available to this key"); break; }
+        if (kind === "busy") { restModel(model, 2 * 60000, "is overloaded"); break; }
+        throw e;
+      }
+    }
+  }
+  throw last;
+}
+
+/**
  * light = the cheap helper steps (planner, translation, moderation). Free Gemini limits are per model, so a
  * DIFFERENT light model (GEMINI_LIGHT_MODEL) doubles how many questions the app can take per minute.
  * Unset = the main model. Defaults: Flash-Lite, the free model that answered quickly in 2026-12 (Flash was
@@ -85,9 +147,9 @@ export function chatModel(light = false): string {
  * a 300-token planner budget can come back empty. GEMINI_REASONING_EFFORT (e.g. "none", "minimal", "low"; which
  * values a model accepts varies, `npm run gemini:check` finds one) turns it down. Without it we leave room instead.
  */
-function providerExtras(maxTokens: number): { max_tokens: number; reasoning_effort?: string } {
+function providerExtras(maxTokens: number, withEffort = true): { max_tokens: number; reasoning_effort?: string } {
   if (getProvider() !== "gemini") return { max_tokens: maxTokens };
-  const effort = process.env.GEMINI_REASONING_EFFORT?.trim();
+  const effort = withEffort ? process.env.GEMINI_REASONING_EFFORT?.trim() : undefined;
   if (effort) return { max_tokens: effort === "none" ? maxTokens : maxTokens + 1024, reasoning_effort: effort };
   return { max_tokens: maxTokens + 2048 };
 }
@@ -139,11 +201,11 @@ export async function visionJSON<T>(prompt: string, imageDataUrl: string, opts: 
     }
   }
   try {
-    const res = await withRetry(() => getClient().chat.completions.create({
-      model: visionModel(),
+    const res = await callModels(visionModel(), false, "vision", (model, effort) => getClient().chat.completions.create({
+      model,
       messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: imageDataUrl } }] }],
       temperature: 0,
-      ...providerExtras(opts.maxTokens ?? 500),
+      ...providerExtras(opts.maxTokens ?? 500, effort),
       response_format: { type: "json_object" },
     } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
     return parseLooseJSON<T>(stripThink(res.choices[0]?.message?.content || ""));
@@ -183,13 +245,12 @@ function prepareMessages(messages: Msg[], model: string): Msg[] {
 type ChatOpts = { temperature?: number; maxTokens?: number; light?: boolean };
 
 export async function chatJSON<T>(messages: Msg[], opts: ChatOpts = {}): Promise<T | null> {
-  const model = chatModel(opts.light);
   try {
-    const res = await withRetry(() => getClient().chat.completions.create({
+    const res = await callModels(chatModel(opts.light), !!opts.light, "chatJSON", (model, effort) => getClient().chat.completions.create({
       model,
       messages: prepareMessages(messages, model),
       temperature: opts.temperature ?? 0,
-      ...providerExtras(opts.maxTokens ?? 400),
+      ...providerExtras(opts.maxTokens ?? 400, effort),
       response_format: { type: "json_object" },
     } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
     const raw = stripThink(res.choices[0]?.message?.content || "");
@@ -201,12 +262,11 @@ export async function chatJSON<T>(messages: Msg[], opts: ChatOpts = {}): Promise
 }
 
 export async function chatText(messages: Msg[], opts: ChatOpts = {}): Promise<string> {
-  const model = chatModel(opts.light);
-  const res = await withRetry(() => getClient().chat.completions.create({
+  const res = await callModels(chatModel(opts.light), !!opts.light, "chatText", (model, effort) => getClient().chat.completions.create({
     model,
     messages: prepareMessages(messages, model),
     temperature: opts.temperature ?? 0.3,
-    ...providerExtras(opts.maxTokens ?? 700),
+    ...providerExtras(opts.maxTokens ?? 700, effort),
   } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
   return stripThink(res.choices[0]?.message?.content || "");
 }
@@ -217,15 +277,20 @@ const CONTINUE = "Your answer was cut off. Continue it from exactly where it sto
 const MAX_CONTINUATIONS = 2;
 
 export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGenerator<string> {
-  const model = chatModel(opts.light);
   const filter = new ThinkFilter();
-  const stream = await withRetry(() => getClient().chat.completions.create({
-    model,
-    messages: prepareMessages(messages, model),
-    temperature: opts.temperature ?? 0.3,
-    ...providerExtras(opts.maxTokens ?? 800),
-    stream: true,
-  } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming), "stream");
+  // The model and thinking setting that answered (a backup, if the main one ran out): the rest of a cut-off
+  // answer is asked from the same one.
+  let model = chatModel(opts.light), useEffort = true;
+  const stream = await callModels(model, !!opts.light, "stream", (m, effort) => {
+    model = m; useEffort = effort;
+    return getClient().chat.completions.create({
+      model: m,
+      messages: prepareMessages(messages, m),
+      temperature: opts.temperature ?? 0.3,
+      ...providerExtras(opts.maxTokens ?? 800, effort),
+      stream: true,
+    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming);
+  });
 
   let soFar = "", finish: string | null = null;
   for await (const chunk of stream) {
@@ -251,7 +316,7 @@ export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGe
           model,
           messages: prepareMessages([...messages, { role: "assistant", content: soFar }, { role: "user", content: CONTINUE }], model),
           temperature: opts.temperature ?? 0.3,
-          ...providerExtras(opts.maxTokens ?? 800),
+          ...providerExtras(opts.maxTokens ?? 800, useEffort),
         } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming), "rest");
         let more = stripThink(res.choices[0]?.message?.content || "");
         if (more) {
