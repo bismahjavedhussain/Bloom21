@@ -119,6 +119,19 @@ async function main() {
   asked.length = 0;
   await transcribeGemini(wav, "en", { fetchImpl: dailyOut, key: "k" });
   check("…and the next request goes straight to the backup (the main one rests for an hour)", asked[0] === "backup-flash-lite", asked.join(" → "));
+  // A model that rejects the request with some other 400 (the live gemini-3.5-flash-lite did, for clean audio):
+  // the backup is tried, and only if every model says 400 is it "bad audio".
+  Object.assign(process.env, { GEMINI_CHAT_MODEL: "picky-lite", GEMINI_FALLBACK_MODELS: "good-lite" });
+  const asked400: string[] = [];
+  const reject400 = (async (url: string | URL | Request) => {
+    asked400.push(String(url).match(/models\/([^:]+)/)?.[1] || "");
+    if (String(url).includes("picky-lite")) return new Response(JSON.stringify({ error: { message: "Request contains an invalid argument." } }), { status: 400 });
+    return new Response(JSON.stringify(reply("the backup wrote it down")), { status: 200 });
+  }) as typeof fetch;
+  check("a model answering 400 for clean audio → the backup model writes it down", (await transcribeGemini(wav, "en", { fetchImpl: reject400, key: "k" })) === "the backup wrote it down", asked400.join(" → "));
+  let allBad = "";
+  try { await transcribeGemini(wav, "en", { fetchImpl: fake(400, { error: { message: "Invalid audio" } }), key: "k" }); } catch (e) { allBad = e instanceof SttError ? `${e.code}:${e.detail}` : String(e); }
+  check("…and if every model says 400, it's 'bad audio', with Google's reason kept", allBad === "stt_bad_audio:Invalid audio", allBad);
   for (const [k, v] of [["LLM_PROVIDER", saved.p], ["GEMINI_CHAT_MODEL", saved.c], ["GEMINI_STT_MODEL", saved.s], ["GEMINI_FALLBACK_MODELS", saved.f]] as const) {
     if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }

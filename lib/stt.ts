@@ -11,7 +11,8 @@ export const STT_MIN_SECONDS = 0.3;
 export const STT_MAX_SECONDS = 40;
 
 export class SttError extends Error {
-  constructor(public code: "stt_unavailable" | "stt_busy" | "stt_key" | "stt_bad_audio" | "stt_failed", public status = 502) { super(code); }
+  /** detail = Google's own reason (shown in the API answer and the server log: "bad audio" alone once hid a model problem). */
+  constructor(public code: "stt_unavailable" | "stt_busy" | "stt_key" | "stt_bad_audio" | "stt_failed", public status = 502, public detail = "") { super(code); }
 }
 
 export function sttConfigured(): boolean {
@@ -90,10 +91,13 @@ export async function transcribeGemini(wav: Buffer, lang: "ur" | "en", opts: { f
       if (res.status === 401 || res.status === 403) throw new SttError("stt_key", 503);
       if (kind === "daily") { if (!opts.model) restModel(model, 60 * 60000, "used up its free daily limit"); lastErr = new SttError("stt_busy", 429); break; }
       if (kind === "unavailable") { if (!opts.model) restModel(model, 6 * 60 * 60000, "isn't available to this key"); lastErr = new SttError("stt_failed", 502); break; }
-      if (res.status === 429) throw new SttError("stt_busy", 429); // the per-minute limit: the parent tries again shortly
-      if (res.status === 503) { lastErr = new SttError("stt_busy", 503); break; }
-      if (res.status === 400) throw new SttError("stt_bad_audio", 422);
-      lastErr = new SttError("stt_failed", 502);
+      if (res.status === 429) throw new SttError("stt_busy", 429, why); // the per-minute limit: the parent tries again shortly
+      if (res.status === 503) { lastErr = new SttError("stt_busy", 503, why); break; }
+      // A 400 can be the model, not the audio: the live gemini-3.5-flash-lite rejected a clean Urdu recording that
+      // gemini-3.1-flash-lite wrote down word for word (2026-12-11). So try the next model; "bad audio" only if
+      // every model rejects it.
+      if (res.status === 400) { lastErr = new SttError("stt_bad_audio", 422, why); break; }
+      lastErr = new SttError("stt_failed", 502, why);
       break;
     }
   }

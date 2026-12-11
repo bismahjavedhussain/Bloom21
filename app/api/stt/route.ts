@@ -40,6 +40,7 @@ export async function POST(req: NextRequest) {
     return json({ text: await transcribeGemini(buf, lang) });
   } catch (e) {
     const err = e instanceof SttError ? e : new SttError("stt_failed");
-    return json({ code: err.code }, err.status);
+    // Google's reason, shortened (it never contains the key or the audio): lets a failure be diagnosed from the phone.
+    return json({ code: err.code, ...(err.detail ? { detail: err.detail.slice(0, 160) } : {}) }, err.status);
   }
 }
