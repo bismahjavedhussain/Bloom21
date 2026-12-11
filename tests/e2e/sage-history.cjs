@@ -120,7 +120,18 @@ const texts = (page, id) => page.$$eval(tid(id), (els) => els.map((e) => e.inner
     const listed = await P2.page.waitForSelector(`${tid("chat-item")}[data-conversation-id="${mine[1]?.id}"]`, { timeout: 20000 }).then(() => true).catch(() => false);
     r.check("Opening the app fresh starts a new chat, and the old one is in Chats", fresh && listed);
 
-    const errs = [P, Q, anon, P2].flatMap((x) => x.page.__errors);
+    // 8. The sign-in ended while Sage was open (signed out in another tab, or the account deleted on another phone).
+    //    Sage's chat answers signed-in accounts only (401), so the next question opens sign-in, which returns to Sage.
+    const P3 = await userPage(browser, DEMO.newMother, { width: 390, height: 844 });
+    await P3.page.goto(`${BASE}/sage`, { waitUntil: "networkidle2", timeout: 120000 });
+    await sleep(1500);
+    await P3.page.evaluate(() => fetch("/api/auth/logout", { method: "POST" }));
+    await ask(P3.page, `${MARK} What is tummy time?`);
+    const toJoin = await P3.page.waitForFunction(() => location.pathname === "/join", { polling: 300, timeout: 30000 }).then(() => true).catch(() => false);
+    const nextPath = (() => { try { return new URL(P3.page.url()).searchParams.get("next"); } catch { return null; } })();
+    r.check("If the sign-in has ended, asking Sage opens sign-in, set to come back to Sage", toJoin && nextPath === "/sage", P3.page.url().replace(BASE, ""));
+
+    const errs = [P, Q, anon, P2, P3].flatMap((x) => x.page.__errors);
     r.check("No page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
   } finally {
     const del = await prisma.conversation.deleteMany({ where: { userId: fatima.id, createdAt: { gte: started } } });

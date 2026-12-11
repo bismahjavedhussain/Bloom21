@@ -22,6 +22,13 @@ async function* limitReached(lang: Lang, n: number) {
 }
 
 export async function POST(req: NextRequest) {
+  // Signed-in accounts only (2026-12-11). Sage runs on free AI limits that every family shares, and each family's
+  // daily allowance is counted per account (lib/fairuse.ts): an unsigned request would use up the shared limits and
+  // count towards no one. The app's own screens call this only when signed in; emergency help never needs it (the
+  // public SOS page and the danger-sign rules work on the phone, without the AI).
+  const user = await getSessionUser();
+  if (!user) return new Response(JSON.stringify({ code: "signin", error: "Please sign in to ask Sage." }), { status: 401, headers: { "Content-Type": "application/json" } });
+
   const body = await req.json().catch(() => ({}));
   // Optional photo: JPEG/PNG/WebP data URL, at most ~3 MB. Analysed in memory and never stored.
   const image: string | null =
@@ -32,14 +39,13 @@ export async function POST(req: NextRequest) {
   const message: string = ((body.message || "").toString().trim() || (image ? "Please look at this photo of my child. What should I check?" : ""));
   if (!message) return new Response(JSON.stringify({ error: "empty message" }), { status: 400 });
 
-  const user = await getSessionUser();
   let childId: string | null = body.childId || null;
-  if (user && childId) {
+  if (childId) {
     // Only allow children this user can see.
     const allowed = await childrenForUser(user);
     if (!allowed.some((c) => c.id === childId)) childId = null;
-  } else if (!user) childId = null;
-  if (user && !childId && user.role === "parent") {
+  }
+  if (!childId && user.role === "parent") {
     const kids = await childrenForUser(user);
     childId = kids[0]?.id || null;
   }
@@ -47,10 +53,11 @@ export async function POST(req: NextRequest) {
   let conversationId: string | null = body.conversationId || null;
   if (conversationId) {
     const conv = await prisma.conversation.findUnique({ where: { id: conversationId } });
-    if (!conv || (conv.userId && conv.userId !== user?.id)) conversationId = null;
+    // Only the asker's own conversation can be continued (older unsigned ones, with no owner, can't be picked up).
+    if (!conv || conv.userId !== user.id) conversationId = null;
   }
   if (!conversationId) {
-    const conv = await prisma.conversation.create({ data: { userId: user?.id || null, childId } });
+    const conv = await prisma.conversation.create({ data: { userId: user.id, childId } });
     conversationId = conv.id;
   }
   const prior = await prisma.message.findMany({ where: { conversationId }, orderBy: { createdAt: "asc" }, take: 20 });
@@ -60,7 +67,7 @@ export async function POST(req: NextRequest) {
   // Danger signs and a parent in crisis always get their (fixed, AI-free) replies.
   const limit = dailyLimit();
   const urgent = triageRules(message).level === "emergency" || isParentCrisis(message);
-  const held = !!limit && !!user && heldBack({ limit, asked: await questionsToday(user.id), role: user.role, urgent });
+  const held = !!limit && heldBack({ limit, asked: await questionsToday(user.id), role: user.role, urgent });
 
   const userMsg = await prisma.message.create({ data: { conversationId, role: "user", content: image ? `${message}\n[📷 photo attached — not stored]` : message } });
 
@@ -68,7 +75,7 @@ export async function POST(req: NextRequest) {
   // of these, null means "answer in the question's own language". An Urdu family can switch on "Translate to
   // English" in Sage: the answer is then written in Urdu with its English translation (user, 2026-12-11).
   const primary = (parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : body.langs)
-    ?? parseLangs(req.cookies.get(LANG_COOKIE)?.value) ?? parseLangs(user?.language))?.[0];
+    ?? parseLangs(req.cookies.get(LANG_COOKIE)?.value) ?? parseLangs(user.language))?.[0];
   const langs: Lang[] | null = primary ? (primary === "ur" && body.translateEn === true ? ["ur", "en"] : [primary]) : null;
 
   const encoder = new TextEncoder();
@@ -94,11 +101,11 @@ export async function POST(req: NextRequest) {
       const events = held
         ? limitReached(langs?.[0] ?? (/[؀-ۿ]/.test(message) ? "ur" : "en"), limit!)
         : runAssistant({
-          message, history, childId, userId: user?.id, userCity: user?.city, voice: !!body.voice, image,
+          message, history, childId, userId: user.id, userCity: user.city, voice: !!body.voice, image,
           lang: (["ur", "roman", "en"].includes(body.lang) ? body.lang : null) as Lang | null,
           langs,
           // A child's reports are private to their parents: staff asking about a child never get them.
-          withReports: user?.role === "parent" && !!childId,
+          withReports: user.role === "parent" && !!childId,
           // The screen the Sage helper was opened from (only a known screen name is accepted).
           page: isAppPage(body.page) ? body.page : null,
           // The "right now" moment from Sage's welcome (only a known id is accepted).
