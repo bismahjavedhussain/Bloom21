@@ -62,9 +62,9 @@ const PAGES: Record<AppPage, string> = {
   ].join("\n"),
   settings: [
     `THIS SCREEN: ${L(C.settings)}.`,
-    `${L(T.profile)}: name and city (the city is used to suggest the nearest hospitals). ${L(T.languages)}: pick one or more languages and their order with ${L(T.changeLanguages)}; every screen then shows those languages.`,
+    `${L(T.profile)}: name, city (used to suggest the nearest hospitals) and, for families, the child's sex and birth month, which make the ${L(T.communityTag)} shown next to their name in the community (for example "Mother · Boy, 2 years"; never the date). ${L(T.languages)}: English or Urdu, changed with ${L(T.changeLanguages)}; every screen then shows that language.`,
     `${L(T.display)}: ${L(T.theme)} (${L(T.themeSystem)}, ${L(T.themeLight)}, ${L(T.themeDark)}) and ${L(T.textSize)}; both change at once.`,
-    `${L(T.voiceCheck)} tests how well the phone writes down spoken Urdu. ${L(C.signOut)} at the bottom: use it on a shared phone; the child's record stays safe.`,
+    `${L(C.signOut)} at the bottom: use it on a shared phone; the child's record stays safe.`,
   ].join("\n"),
   other: "THIS SCREEN: a Bloom 21 screen not described in detail here.",
 };

@@ -15,9 +15,9 @@ export const install = {
     ur: "براؤزر کے اپنے بٹن استعمال کریں، اس صفحے سے باہر۔ یہ صفحہ خود یہ کام نہیں کر سکتا۔",
   },
   iosStep1: {
-    en: "In Safari's bar at the bottom of the screen, tap Share (a square with an arrow pointing up). Don't see it? Tap ••• first, then Share.",
-    roman: "Screen ke neeche Safari ki patti mein Share dabayein (chokor jis se teer oopar jata hai). Nazar nahi aata? Pehle ••• dabayein, phir Share.",
-    ur: "اسکرین کے نیچے سفاری کی پٹی میں شیئر دبائیں (چوکور جس سے تیر اوپر جاتا ہے)۔ نظر نہیں آتا؟ پہلے ••• دبائیں، پھر شیئر۔",
+    en: "In Safari, tap Share at the bottom (the square with an up arrow). Don't see it? Tap ••• first.",
+    roman: "Safari mein neeche Share dabayein (chokor jis se teer oopar jata hai). Nazar nahi aata? Pehle ••• dabayein.",
+    ur: "سفاری میں نیچے شیئر دبائیں (چوکور جس سے تیر اوپر جاتا ہے)۔ نظر نہیں آتا؟ پہلے ••• دبائیں۔",
   },
   iosChromeStep1: {
     en: "In Chrome, tap Share (a square with an arrow pointing up) at the top, in the address bar.",
@@ -30,9 +30,9 @@ export const install = {
     ur: "فہرست میں نیچے جائیں، “Add to Home Screen” دبائیں، پھر “Add”۔",
   },
   iosInApp: {
-    en: "Opened from WhatsApp or another app? First open this page in Safari (the compass button), then follow the steps.",
-    roman: "WhatsApp ya kisi aur app se khola hai? Pehle yeh safha Safari mein kholein (compass wala button), phir yeh qadam uthayein.",
-    ur: "واٹس ایپ یا کسی اور ایپ سے کھولا ہے؟ پہلے یہ صفحہ سفاری میں کھولیں (قطب نما والا بٹن)، پھر یہ قدم اٹھائیں۔",
+    en: "Opened from WhatsApp or another app? Open this page in Safari first (the compass button).",
+    roman: "WhatsApp ya kisi aur app se khola hai? Pehle yeh safha Safari mein kholein (compass wala button).",
+    ur: "واٹس ایپ یا کسی اور ایپ سے کھولا ہے؟ پہلے یہ صفحہ سفاری میں کھولیں (قطب نما والا بٹن)۔",
   },
   androidSteps: {
     en: "In Chrome, tap the ⋮ menu at the top, then “Install app” or “Add to Home screen”.",

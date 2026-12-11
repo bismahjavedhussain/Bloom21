@@ -5,6 +5,7 @@ import { normalizePhone, createSession } from "@/lib/auth";
 import { cityInfo } from "@/lib/geo";
 import { parseLangs } from "@/lib/i18n";
 import { MAX_PIN_FAILS, PIN_LOCK_MINUTES, PIN_RE, hashPin, isDemoFamily, staffPasswordOk, verifyPin } from "@/lib/pin";
+import { parseBornMonth } from "@/lib/community-tag";
 
 export const runtime = "nodejs";
 
@@ -71,8 +72,13 @@ export async function POST(req: NextRequest) {
   const city = cityRaw ? cityInfo(cityRaw)?.name ?? cityRaw : null;
   const langs = parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : body.langs || body.language);
 
+  // The child's sex and birth month: the family's community tag (lib/community-tag.ts). Not asked of health workers.
+  const childSex = body.childSex === "male" || body.childSex === "female" ? body.childSex : null;
+  const childBorn = parseBornMonth(body.childBorn);
+
   let user = await prisma.user.findUnique({ where: { phone } });
   if (!user && !name) return NextResponse.json({ needsProfile: true });
+  if (!user && relationship !== "health_worker" && (!childSex || !childBorn)) return fail("child_info", "Please choose your child's sex and birth month.", 400);
 
   // The PIN or staff password (lib/pin.ts). While codes are shown on screen, this is what protects an account.
   // Asked for after a correct code; until it's right the code stays valid (like needsProfile) and no session is made.
@@ -103,7 +109,8 @@ export async function POST(req: NextRequest) {
 
   const isNew = !user;
   if (!user) {
-    user = await prisma.user.create({ data: { phone, name, relationship, city, language: langs ? langs.join(",") : "ur", pinHash: setPin } });
+    const child = relationship === "health_worker" ? {} : { childSex, childBorn };
+    user = await prisma.user.create({ data: { phone, name, relationship, city, language: langs ? langs.join(",") : "ur", pinHash: setPin, ...child } });
   } else {
     // Fill only what's missing (never overwrite a name or city the family set before), and remember the latest languages.
     user = await prisma.user.update({
@@ -113,6 +120,8 @@ export async function POST(req: NextRequest) {
         ...(!user.name && name ? { name } : {}),
         ...(!user.city && city ? { city } : {}),
         ...(!user.relationship && relationship ? { relationship } : {}),
+        ...(!user.childSex && childSex ? { childSex } : {}),
+        ...(!user.childBorn && childBorn ? { childBorn } : {}),
         ...(setPin ? { pinHash: setPin } : {}),
         ...(user.pinFails || user.pinLockedUntil ? { pinFails: 0, pinLockedUntil: null } : {}),
       },

@@ -6,6 +6,7 @@ import { S } from "@/lib/i18n/strings";
 import { detectLang } from "@/lib/agent/lang";
 import { initials } from "@/lib/names";
 import type { PublicPost } from "@/lib/community";
+import { tagMsg } from "@/lib/community-tag";
 import { LangColumns, T, useTx } from "@/components/i18n/T";
 import { useLangs } from "@/components/i18n/LangProvider";
 import { KEYS } from "@/components/storage";
@@ -241,8 +242,14 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
                 {!mine && (startsRun ? <Avatar name={p.authorName} /> : <span className="w-8 shrink-0" aria-hidden="true" />)}
                 <div className={cx("flex min-w-0 max-w-[85%] flex-col", mine ? "items-end" : "items-start")}>
                   {startsRun && (
-                    <div className="mb-0.5 px-3 text-footnote font-semibold text-ink-2" data-testid="post-author">
-                      {mine ? <T s={S.common.you} /> : p.authorName}
+                    // The name and, like WhatsApp, the member's tag (lib/community-tag.ts): "Mother · Boy, 7 years"
+                    <div className={cx("mb-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-3 text-footnote font-semibold text-ink-2", mine && "justify-end")} data-testid="post-author">
+                      <span>{mine ? <T s={S.common.you} /> : p.authorName}</span>
+                      {!mine && p.tag && (
+                        <span className="rounded-full bg-sage-tint px-2 py-px text-caption font-semibold text-sage-ink" data-testid="post-tag">
+                          <T s={tagMsg(p.tag)} />
+                        </span>
+                      )}
                     </div>
                   )}
                   <div data-testid="bubble" className={cx("min-w-0 max-w-full rounded-[20px] px-3.5 py-2",

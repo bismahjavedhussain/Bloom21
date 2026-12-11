@@ -6,16 +6,16 @@ export const reports = {
   add: { en: "Add a report", roman: "Report shamil karein", ur: "رپورٹ شامل کریں" },
   introTitle: { en: "Keep every report in one place", roman: "Har report aik jagah rakhein", ur: "ہر رپورٹ ایک جگہ رکھیں" },
   introBody: {
-    en: "Take a photo of each test report, or upload the PDF the lab sent. Sage reads the results, you check them, and Sage keeps them in mind when you ask about {name}.",
-    roman: "Har test report ki photo lein, ya lab ki bheji hui PDF upload karein. Sage nataij parhti hai, aap unhein check karte hain, aur jab aap {name} ke baare mein poochein to Sage unhein yaad rakhti hai.",
-    ur: "ہر ٹیسٹ رپورٹ کی تصویر لیں، یا لیب کی بھیجی ہوئی پی ڈی ایف اپ لوڈ کریں۔ سیج نتائج پڑھتی ہے، آپ انہیں چیک کرتے ہیں، اور جب آپ {name} کے بارے میں پوچھیں تو سیج انہیں یاد رکھتی ہے۔",
+    en: "Add a photo or PDF of each report. You check the results; Sage keeps them in mind for {name}.",
+    roman: "Har report ki photo ya PDF shamil karein. Nataij aap check karte hain; Sage {name} ke liye unhein yaad rakhti hai.",
+    ur: "ہر رپورٹ کی تصویر یا پی ڈی ایف شامل کریں۔ نتائج آپ چیک کرتے ہیں؛ سیج {name} کے لیے انہیں یاد رکھتی ہے۔",
   },
   privateNote: { en: "Private: only {name}'s parents can see these reports.", roman: "Raaz: yeh reports sirf {name} ke walidain dekh sakte hain.", ur: "نجی: یہ رپورٹس صرف {name} کے والدین دیکھ سکتے ہیں۔" },
 
   // What Sage keeps in mind
   keyTitle: { en: "What Sage keeps in mind", roman: "Sage kya yaad rakhti hai", ur: "سیج کیا یاد رکھتی ہے" },
   keyBody: {
-    en: "Results the lab marked, or that are outside the range printed on the report. Sage does not judge results by itself.",
+    en: "Results the lab marked, or outside the range printed on the report. Sage never judges results itself.",
     roman: "Woh nataij jin par lab ne nishan lagaya, ya jo report par likhi hui had se bahar hain. Sage khud nataij ka faisla nahi karti.",
     ur: "وہ نتائج جن پر لیب نے نشان لگایا، یا جو رپورٹ پر لکھی ہوئی حد سے باہر ہیں۔ سیج خود نتائج کا فیصلہ نہیں کرتی۔",
   },
@@ -51,9 +51,9 @@ export const reports = {
   },
   readFailed: { en: "Sage couldn't read this report. You can type the results yourself.", roman: "Sage yeh report nahi parh saki. Aap nataij khud likh sakte hain.", ur: "سیج یہ رپورٹ نہیں پڑھ سکی۔ آپ نتائج خود لکھ سکتے ہیں۔" },
   scannedPdf: {
-    en: "Sage found no text and no readable picture of a page in this PDF. Add a photo or screenshot of the page instead, or type the results.",
-    roman: "Sage ko is PDF mein na likhai mili na kisi safhe ki parhne layak tasveer. Is ke bajaye safhe ki photo ya screenshot shamil karein, ya nataij khud likhein.",
-    ur: "سیج کو اس پی ڈی ایف میں نہ لکھائی ملی نہ کسی صفحے کی پڑھنے کے قابل تصویر۔ اس کے بجائے صفحے کی تصویر یا اسکرین شاٹ شامل کریں، یا نتائج خود لکھیں۔",
+    en: "Sage couldn't read this PDF. Add a photo or screenshot of the page instead, or type the results.",
+    roman: "Sage yeh PDF nahi parh saki. Is ke bajaye safhe ki photo ya screenshot shamil karein, ya nataij khud likhein.",
+    ur: "سیج یہ پی ڈی ایف نہیں پڑھ سکی۔ اس کے بجائے صفحے کی تصویر یا اسکرین شاٹ شامل کریں، یا نتائج خود لکھیں۔",
   },
   readingPage: { en: "Reading page {n} of {total}…", roman: "{total} mein se safha {n} parh rahi hai…", ur: "{total} میں سے صفحہ {n} پڑھ رہی ہے…" },
   firstPagesOnly: {
@@ -95,9 +95,9 @@ export const reports = {
   // Review
   reviewTitle: { en: "Check the results", roman: "Nataij check karein", ur: "نتائج چیک کریں" },
   reviewIntro: {
-    en: "Compare each value with the paper and fix anything Sage read wrong. Sage only uses what you save here.",
-    roman: "Har value ko kaghaz se milayein aur jo Sage ne ghalat parha ho usay theek karein. Sage sirf wohi istemal karti hai jo aap yahan mehfooz karein.",
-    ur: "ہر ویلیو کو کاغذ سے ملائیں اور جو سیج نے غلط پڑھا ہو اسے ٹھیک کریں۔ سیج صرف وہی استعمال کرتی ہے جو آپ یہاں محفوظ کریں۔",
+    en: "Check each value against the paper and fix any mistakes. Sage only uses what you save.",
+    roman: "Har value kaghaz se milayein aur ghalti theek karein. Sage sirf wohi istemal karti hai jo aap mehfooz karein.",
+    ur: "ہر ویلیو کاغذ سے ملائیں اور غلطی ٹھیک کریں۔ سیج صرف وہی استعمال کرتی ہے جو آپ محفوظ کریں۔",
   },
   fieldTitle: { en: "Report name", roman: "Report ka naam", ur: "رپورٹ کا نام" },
   fieldDate: { en: "Date of the test", roman: "Test ki tareekh", ur: "ٹیسٹ کی تاریخ" },
@@ -145,9 +145,9 @@ export const reports = {
   // Urgent results (fixed text, never AI)
   alertTodayTitle: { en: "See a doctor today", roman: "Aaj hi doctor ko dikhayein", ur: "آج ہی ڈاکٹر کو دکھائیں" },
   alertToday: {
-    en: "{tests}: far outside the usual range. Please call or visit your child's doctor today and take this report. If your child seems unwell, go to the hospital emergency now (Rescue 1122).",
-    roman: "{tests}: aam had se bohat bahar. Aaj hi apne bachay ke doctor ko call karein ya unke paas jayein aur yeh report saath le jayein. Agar bacha bimaar lage to abhi hospital emergency jayein (Rescue 1122).",
-    ur: "{tests}: عام حد سے بہت باہر۔ آج ہی اپنے بچے کے ڈاکٹر کو کال کریں یا ان کے پاس جائیں اور یہ رپورٹ ساتھ لے جائیں۔ اگر بچہ بیمار لگے تو ابھی ہسپتال ایمرجنسی جائیں (ریسکیو 1122)۔",
+    en: "{tests}: far outside the usual range. See your child's doctor today and take this report. If your child seems unwell, go to the emergency now (1122).",
+    roman: "{tests}: aam had se bohat bahar. Aaj hi bachay ke doctor ko dikhayein aur yeh report saath le jayein. Bacha bimaar lage to abhi emergency jayein (1122).",
+    ur: "{tests}: عام حد سے بہت باہر۔ آج ہی بچے کے ڈاکٹر کو دکھائیں اور یہ رپورٹ ساتھ لے جائیں۔ بچہ بیمار لگے تو ابھی ایمرجنسی جائیں (1122)۔",
   },
   alertSoonTitle: { en: "Show the doctor soon", roman: "Jald doctor ko dikhayein", ur: "جلد ڈاکٹر کو دکھائیں" },
   alertSoon: {

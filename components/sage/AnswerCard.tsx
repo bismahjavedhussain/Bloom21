@@ -82,7 +82,8 @@ export function AnswerCard({ m, speaking, onListen, onShare }: {
           </div>
         </div>
       )}
-      {meta?.triage.level === "urgent" && !hasEmergency && (
+      {/* A warning sign's own fixed text already opens the answer (when to go now, a doctor today): no second banner */}
+      {meta?.triage.level === "urgent" && !hasEmergency && !meta.warning && (
         <div className="flex items-start gap-2.5 rounded-2xl border border-warn/40 bg-warn-tint p-3 text-subhead">
           <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
           <div className="min-w-0 flex-1"><T s={G.urgent} variant="block" /></div>

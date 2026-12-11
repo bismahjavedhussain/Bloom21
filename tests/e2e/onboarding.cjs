@@ -89,6 +89,13 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await page.type(tid("join-phone"), "0321 555 0202"); // with spaces, as people type it
     await page.$eval("[role='radiogroup'] [role='radio']", (b) => b.click()); // first relationship: mother
     await click(page, "join-consent");
+    // The child's sex and birth month are required: the family's community tag (lib/community-tag.ts)
+    await click(page, "join-submit");
+    const childAsked = await page.waitForFunction(() => /Choose boy or girl/.test(document.body.innerText) && /month and year your child was born/.test(document.body.innerText), { polling: 300, timeout: 8000 }).then(() => true).catch(() => false);
+    r.check("Sign-up needs the child's sex and birth month (the community tag) before a code is sent", childAsked && pathOf(page) === "/join" && !(await page.$(tid("join-code"))));
+    await click(page, "join-child-male");
+    await page.select(tid("join-child-month"), "03");
+    await page.select(tid("join-child-year"), "2024");
     await click(page, "join-submit");
     const code = await enterCode(page);
     r.check("A 6-digit code is sent (shown on screen in demo mode)", /^\d{6}$/.test(code || ""));
@@ -101,6 +108,7 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     r.check("Sage greets: 'Hi, I’m Sage' (in English only, no Roman Urdu)", welcome.includes("Hi, I’m Sage") && !welcome.includes("Salaam! Main Sage hoon"), welcome.replace(/\s+/g, " "));
     const u = await prisma.user.findUnique({ where: { phone: NEW_PHONE } });
     r.check("The account keeps the name, relationship and language", u?.name === NAME && u?.relationship === "mother" && u?.language === "en", u ? `${u.name}, ${u.relationship}, ${u.language}` : "no account");
+    r.check("…and the child's sex and birth month, for the community tag", u?.childSex === "male" && u?.childBorn === "2024-03", u ? `${u.childSex}, ${u.childBorn}` : "no account");
     const sess = (await page.cookies()).find((c) => c.name === "b21_session");
     r.check("The sign-in cookie lasts a year (so families don't sign in again and again)", !!sess && sess.expires * 1000 > Date.now() + 360 * DAY && sess.httpOnly, sess ? `${Math.round((sess.expires * 1000 - Date.now()) / DAY)} days` : "none");
 

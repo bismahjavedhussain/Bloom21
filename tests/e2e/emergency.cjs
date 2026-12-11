@@ -29,11 +29,20 @@ const tid = (id) => `[data-testid='${id}']`;
     await v.page.$eval(tid("describe-check"), (b) => b.click());
     const em = await v.page.waitForSelector(tid("describe-emergency"), { timeout: 3000 }).then((e) => e.evaluate((x) => x.innerText)).catch(() => "");
     r.check("Offline, describing blue lips and fast breathing gives the emergency instructions at once", /1122/.test(em), em.replace(/\s+/g, " ").slice(0, 90));
-    await v.page.$eval(tid("describe-input"), (e) => { const s = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set || Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; s.call(e, ""); e.dispatchEvent(new Event("input", { bubbles: true })); });
-    await v.page.type(tid("describe-input"), "he has a small rash on his arm");
-    await v.page.$eval(tid("describe-check"), (b) => b.click());
+    const describe = async (text) => {
+      await v.page.$eval(tid("describe-input"), (e) => { const s = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set || Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; s.call(e, ""); e.dispatchEvent(new Event("input", { bubbles: true })); });
+      await v.page.type(tid("describe-input"), text);
+      await v.page.$eval(tid("describe-check"), (b) => b.click());
+    };
+    await describe("he has a small rash on his arm");
     const nm = await v.page.waitForSelector(tid("describe-nomatch"), { timeout: 3000 }).then((e) => e.evaluate((x) => x.innerText)).catch(() => "");
     r.check("Something that matches no danger sign is never called fine (it says so, and still offers 1122)", /does not mean your child is fine/i.test(nm) && /1122/.test(nm), nm.replace(/\s+/g, " ").slice(0, 90));
+    r.check("…and it points back to the danger signs on the page", !!(await v.page.$(`${tid("describe-see-signs")}[href="#signs-title"]`)) && !!(await v.page.$("#signs-title")));
+    // A sign that needs a doctor today (lib/agent/warnings.ts, 2026-12-11): shivering got only "no match" before
+    await describe("he is shivering");
+    const wn = await v.page.waitForSelector(tid("describe-warning"), { timeout: 3000 }).then((e) => e.evaluate((x) => x.innerText)).catch(() => "");
+    const wnCall = !!(await v.page.$(`${tid("describe-warning")} a[href="tel:1122"]`));
+    r.check("Shivering gets fixed advice, offline too: check for fever, a fit or not, a doctor today, and a 1122 button", /38/.test(wn) && /\bfit\b/i.test(wn) && /doctor today/i.test(wn) && wnCall, wn.replace(/\s+/g, " ").slice(0, 90));
     await v.page.setOfflineMode(false);
     r.check("A breathing check is one tap away", !!(await v.page.$(`${tid("emergency-breathing")}[href='/breathing']`)));
 

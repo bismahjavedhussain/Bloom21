@@ -1,4 +1,7 @@
-import { CircleUserRound, Globe, Info, LayoutDashboard, LifeBuoy, Languages, LogOut, MapPin, Mic, Palette, Phone, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
+import { CircleUserRound, Globe, Info, LayoutDashboard, Languages, LogOut, MapPin, Palette, Phone, Settings as SettingsIcon, ShieldCheck, Tag, UserRound } from "lucide-react";
+import { prisma } from "@/lib/db";
+import { postInclude } from "@/lib/community";
+import { communityTag, tagMsg } from "@/lib/community-tag";
 import { DeleteAccountRow } from "@/components/settings/DeleteAccount";
 import { InstallApp } from "@/components/InstallApp";
 import { requireUser } from "@/lib/auth";
@@ -18,7 +21,15 @@ const maskPhone = (p: string) => `${p.slice(0, 4)} ••• ${p.slice(-4)}`;
 
 export default async function Settings() {
   const user = await requireUser("/settings");
-  const [langs, theme, size] = await Promise.all([getLangs(), getTheme(), getTextSize()]);
+  const [langs, theme, size, tagUser] = await Promise.all([getLangs(), getTheme(), getTextSize(),
+    prisma.user.findUnique({ where: { id: user.id }, select: postInclude.user.select })]);
+  const tag = communityTag(tagUser);
+  // The sheet starts from what the tag shows: the family's own answers, else the child they registered.
+  const reg = tagUser?.guardianOf?.[0]?.child;
+  const regBorn = reg ? `${reg.dateOfBirth.getUTCFullYear()}-${String(reg.dateOfBirth.getUTCMonth() + 1).padStart(2, "0")}` : "";
+  const childFields = user.role === "parent" && user.relationship !== "health_worker"
+    ? { sex: user.childSex || (reg?.sex === "male" || reg?.sex === "female" ? reg.sex : ""), born: user.childBorn || regBorn }
+    : null;
   const cities = [...new Set(CITIES.map((c) => c.name))].sort();
   return (
     <div>
@@ -28,7 +39,12 @@ export default async function Settings() {
           <ListRow icon={<IconChip hue="sky"><UserRound size={17} /></IconChip>} title={<T s={ST.name} />} accessory={<span className="text-ink-2">{user.name || <T s={ST.notSet} />}</span>} />
           <ListRow icon={<IconChip hue="teal"><Phone size={17} /></IconChip>} title={<T s={ST.mobile} />} accessory={<span className="text-ink-2" dir="ltr">{maskPhone(user.phone)}</span>} />
           <ListRow icon={<IconChip hue="mint"><MapPin size={17} /></IconChip>} title={<T s={ST.city} />} accessory={<span className="text-ink-2">{user.city || <T s={ST.notSet} />}</span>} />
-          <div className="flex justify-end px-4 py-2"><ProfileEditor name={user.name || ""} city={user.city || ""} cities={cities} /></div>
+          {/* What other members see next to this person's name in the community (lib/community-tag.ts) */}
+          <ListRow icon={<IconChip hue="rose"><Tag size={17} /></IconChip>} title={<T s={ST.communityTag} />} testId="community-tag"
+            accessory={<span className="text-ink-2">{tag ? <T s={tagMsg(tag)} /> : <T s={ST.notSet} />}</span>} />
+          <div className="flex justify-end px-4 py-2">
+            <ProfileEditor name={user.name || ""} city={user.city || ""} cities={cities} child={childFields} />
+          </div>
         </List>
 
         <List header={<T s={ST.languages} />} footer={<T s={ST.languagesHint} />} icon={<Languages size={18} />} hue="indigo">
@@ -52,11 +68,8 @@ export default async function Settings() {
         {/* Shows itself only when the app isn't installed yet (and the phone can install it) */}
         <InstallApp variant="inline" />
 
-        <List header={<T s={ST.help} />} icon={<LifeBuoy size={18} />} hue="violet">
-          <ListRow icon={<IconChip hue="violet"><Mic size={18} /></IconChip>} title={<T s={ST.voiceCheck} />} href="/voice-check" />
-        </List>
-
-        <List header={<T s={ST.about} />} footer={<T s={S.common.needsReview} />} icon={<Info size={18} />} hue="amber">
+        {/* The developer page /voice-check (Urdu speech test) is no longer listed here: still reachable by its address. */}
+        <List header={<T s={ST.about} />} icon={<Info size={18} />} hue="amber">
           <ListRow icon={<IconChip hue="amber"><Globe size={18} /></IconChip>} title={<T s={same("Bloom 21")} />} subtitle={<T s={S.common.tagline} variant="stack" />} />
           <div className="px-4 py-3 text-subhead text-ink-2"><T s={S.common.disclaimer} variant="stack" /></div>
           <ListRow icon={<IconChip hue="amber"><ShieldCheck size={18} /></IconChip>} title={<T s={S.legal.privacyLink} />} href="/privacy" testId="privacy-link" />

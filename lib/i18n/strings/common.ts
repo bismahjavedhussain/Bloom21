@@ -49,20 +49,21 @@ export const common = {
   },
   offlineTitle: { en: "You're offline", roman: "Aap offline hain", ur: "آپ آف لائن ہیں" },
   offlineBody: {
-    en: "Danger signs, the 1122 button, the breathing count and Sage's emergency check still work. Questions and results are saved and sent when you're back online.",
-    roman: "Khatre ki alamaat, 1122 ka button, saans ki ginti aur Sage ki emergency jaanch ab bhi kaam karti hain. Sawal aur nateeje mehfooz hain aur internet aate hi bhej diye jayenge.",
-    ur: "خطرے کی علامات، 1122 کا بٹن، سانس کی گنتی اور سیج کی ایمرجنسی جانچ اب بھی کام کرتی ہیں۔ سوال اور نتیجے محفوظ ہیں اور انٹرنیٹ آتے ہی بھیج دیے جائیں گے۔",
+    en: "Emergency help and the breathing count still work. Questions are sent when you're back online.",
+    roman: "Emergency madad aur saans ki ginti ab bhi kaam karti hai. Sawal internet aate hi bhej diye jayenge.",
+    ur: "ایمرجنسی مدد اور سانس کی گنتی اب بھی کام کرتی ہے۔ سوال انٹرنیٹ آتے ہی بھیج دیے جائیں گے۔",
   },
   disclaimer: {
     en: "Bloom 21 gives information from trusted medical sources. It is not a doctor. In an emergency call 1122.",
     roman: "Bloom 21 bharosemand tibbi zaraye se maloomat deta hai. Yeh doctor nahi hai. Emergency mein 1122 par call karein.",
     ur: "بلوم 21 قابلِ اعتماد طبی ذرائع سے معلومات دیتا ہے۔ یہ ڈاکٹر نہیں ہے۔ ایمرجنسی میں 1122 پر کال کریں۔",
   },
-  needsReview: {
-    en: "Urdu and Roman Urdu text is awaiting review by a native speaker and a doctor.",
-    roman: "Urdu aur Roman Urdu ki ibarat ka abhi kisi ahl-e-zaban aur doctor se jaiza baqi hai.",
-    ur: "اردو اور رومن اردو عبارت کا ابھی کسی اہلِ زبان اور ڈاکٹر سے جائزہ باقی ہے۔",
-  },
+  // A missing page and a screen that failed (app/not-found.tsx, app/error.tsx)
+  notFoundTitle: { en: "We can't find that page", roman: "Yeh safha nahi mila", ur: "یہ صفحہ نہیں ملا" },
+  notFoundBody: { en: "It may have moved. Go back to Sage, or get emergency help.", roman: "Shayad yeh hat gaya hai. Sage par wapas jayein, ya emergency madad lein.", ur: "شاید یہ ہٹ گیا ہے۔ سیج پر واپس جائیں، یا ایمرجنسی مدد لیں۔" },
+  errorTitle: { en: "Something went wrong", roman: "Kuch ghalat ho gaya", ur: "کچھ غلط ہو گیا" },
+  errorBody: { en: "Please try again. In an emergency, call 1122.", roman: "Dobara koshish karein. Emergency mein 1122 par call karein.", ur: "دوبارہ کوشش کریں۔ ایمرجنسی میں 1122 پر کال کریں۔" },
+  goToSage: { en: "Go to Sage", roman: "Sage par jayein", ur: "سیج پر جائیں" },
   // ---- the header (warm redesign v3): language toggle, quick settings
   language: { en: "Language", roman: "Zabaan", ur: "زبان" },
   langEn: { en: "English", roman: "English", ur: "انگریزی" },

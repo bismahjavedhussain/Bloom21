@@ -8,6 +8,7 @@ export const settings = {
   mobile: { en: "Mobile", roman: "Mobile", ur: "موبائل" },
   city: { en: "City", roman: "Shehar", ur: "شہر" },
   notSet: { en: "Not set", roman: "Nahi likha", ur: "درج نہیں" },
+  communityTag: { en: "Community tag", roman: "Community tag", ur: "کمیونٹی ٹیگ" },
   saveProfile: { en: "Save profile", roman: "Profile mehfooz karein", ur: "پروفائل محفوظ کریں" },
   languages: { en: "Language", roman: "Zaban", ur: "زبان" },
   languagesHint: {
@@ -35,8 +36,6 @@ export const settings = {
   textSample: { en: "This is how text will look.", roman: "Text aisa nazar aayega.", ur: "متن ایسا نظر آئے گا۔" },
   staff: { en: "For health workers", roman: "Health workers ke liye", ur: "ہیلتھ ورکرز کے لیے" },
   registry: { en: "Registry dashboard", roman: "Registry dashboard", ur: "رجسٹری ڈیش بورڈ" },
-  help: { en: "Help and testing", roman: "Madad aur testing", ur: "مدد اور ٹیسٹنگ" },
-  voiceCheck: { en: "Test voice typing in Urdu", roman: "Urdu mein bol kar likhne ka test", ur: "اردو میں بول کر لکھنے کا ٹیسٹ" },
   about: { en: "About Bloom 21", roman: "Bloom 21 ke baare mein", ur: "بلوم 21 کے بارے میں" },
   signOutHint: {
     en: "Sign out if this phone is shared. Your child's record stays safe.",

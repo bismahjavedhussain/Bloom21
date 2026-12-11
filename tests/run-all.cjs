@@ -18,6 +18,8 @@ const SUITES = [
   ["Report rules: flags, urgent results, Sage's summary (unit)", "npx", ["tsx", "scripts/test-reports.ts"]],
   ["Sage helper questions, app guide, speech-to-text (unit)", "npx", ["tsx", "scripts/test-helper-stt.ts"]],
   ["Parent in crisis: fixed support reply, new breathing rules (unit)", "npx", ["tsx", "scripts/test-parent-support.ts"]],
+  ["Signs that need a doctor today, e.g. shivering (unit)", "npx", ["tsx", "scripts/test-warnings.ts"]],
+  ["Community tags: 'Mother · Boy, 7 years' (unit)", "npx", ["tsx", "scripts/test-community-tag.ts"]],
   ["Danger-sign rules on all test questions", "npx", ["tsx", "--env-file=.env", "scripts/eval.ts", "--triage-only"]],
   ["Location & hospital suggestions", "npx", ["tsx", "--env-file=.env", "scripts/test-location.ts", "--full"]],
   ["Onboarding & remembered sign-in", "node", ["tests/e2e/onboarding.cjs"]],

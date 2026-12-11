@@ -1,13 +1,14 @@
 /**
  * Claude Code SessionStart hook (startup | resume | clear | compact).
- * Re-orients Claude on the Bloom 21 project (formerly Umeed; the folder is still umeed/) after a compaction or restart. It prints:
+ * Re-orients Claude on the Bloom 21 project (formerly Umeed; folder Bloom21/, named umeed/ until the owner renames it)
+ * after a compaction or restart. It works from either folder name (paths come from this file's own place). It prints:
  *   - after a compaction or a resume: a MANDATORY first step, Read the whole CLAUDE.md before anything else
  *     (user, 2026-12-11: "auto-read it after every time this chat gets compacted"; the copy in context can be
  *     older than the file, so it is read every time, not only when it seems missing),
  *   - section 1 "Where we left off" from CLAUDE.md, and when the file was last saved,
  *   - live state: which app ports are listening, and whether Ollama is reachable.
  * It always exits 0 and never throws, so a broken hook can never block a session.
- * Configured in d:\DownSyndrome Project\.claude\settings.json and umeed\.claude\settings.json.
+ * Configured in d:\DownSyndrome Project\.claude\settings.json and the project folder's .claude\settings.json.
  * Manual test:  echo '{"source":"compact"}' | node scripts/claude-context.cjs
  */
 const fs = require("node:fs");
@@ -16,6 +17,7 @@ const net = require("node:net");
 const http = require("node:http");
 
 const FILE = path.resolve(__dirname, "..", "CLAUDE.md");
+const FOLDER = path.basename(path.resolve(__dirname, "..")); // "Bloom21" (or "umeed" before the rename)
 
 function readStdin() {
   return new Promise((resolve) => {
@@ -83,7 +85,7 @@ async function main() {
       mustRead
         ? `MANDATORY FIRST STEP (the conversation was just ${source === "compact" ? "compacted" : "resumed"}): use the Read tool on ${FILE} and read the WHOLE file (all of sections 1-12) before any other tool call or reply, even if a copy of it seems to be in your context: the file may be newer. Then continue the task.`
         : "If its FULL text (sections 2-12: rules, how to run, file map, tests, gotchas, plans) is NOT already visible in your context, Read that file completely before doing anything else.",
-      `Project memory file: ${FILE} (${md.length} chars, last saved ${saved}). It loads automatically through d:\\DownSyndrome Project\\CLAUDE.md -> @umeed/CLAUDE.md.`,
+      `Project memory file: ${FILE} (${md.length} chars, last saved ${saved}). It loads automatically through d:\\DownSyndrome Project\\CLAUDE.md -> @${FOLDER}/CLAUDE.md.`,
       "Keep it current: update section 1 and the changelog (section 12) at the end of every task.",
     );
     // md.length counts UTF-16 units, the same way Claude Code measures the file for its 40k warning.

@@ -38,7 +38,8 @@ export default async function EmergencyPage() {
         <section className="card overflow-hidden" aria-labelledby="signs-title">
           <header className="flex items-start gap-3 px-4 pb-2.5 pt-4 sm:px-5">
             <HueChip hue="alert" className="mt-0.5"><Siren size={18} /></HueChip>
-            <h2 id="signs-title" className="min-w-0 flex-1 text-title-3"><T s={E.signsTitle} variant="stack" /></h2>
+            {/* scroll-mt: "See the danger signs" (EmergencyCheck) jumps here, clear of the sticky header */}
+            <h2 id="signs-title" className="min-w-0 flex-1 scroll-mt-28 text-title-3"><T s={E.signsTitle} variant="stack" /></h2>
           </header>
           <ul className="divide-y divide-line border-t border-line">
             {SIGNS.map(([Icon, s], i) => (

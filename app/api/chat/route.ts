@@ -9,14 +9,18 @@ import { LANG_COOKIE, fmt, parseLangs } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { triageRules } from "@/lib/agent/triage";
 import { isParentCrisis } from "@/lib/agent/parentSupport";
+import { warningSigns, WARNING_TEXT, type WarningSign } from "@/lib/agent/warnings";
 import { dailyLimit, heldBack, questionsToday } from "@/lib/fairuse";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** The fixed "Sage can answer again tomorrow" reply (fair use, lib/fairuse.ts): no AI, streamed like an answer. */
-async function* limitReached(lang: Lang, n: number) {
-  const text = fmt(S.sage.dailyLimit, { n })[lang];
+/**
+ * The fixed "Sage can answer again tomorrow" reply (fair use, lib/fairuse.ts): no AI, streamed like an answer. A sign
+ * that needs a doctor today (lib/agent/warnings.ts, e.g. shivering) still gets its fixed text first.
+ */
+async function* limitReached(lang: Lang, n: number, warning: WarningSign | null) {
+  const text = (warning ? WARNING_TEXT[warning][lang] + "\n\n" : "") + fmt(S.sage.dailyLimit, { n })[lang];
   yield { type: "token" as const, text };
   yield { type: "done" as const, text, texts: { [lang]: text } as Partial<Record<Lang, string>>, tookMs: 0 };
 }
@@ -99,7 +103,7 @@ export async function POST(req: NextRequest) {
       let text = "";
       let texts: Partial<Record<Lang, string>> | null = null;
       const events = held
-        ? limitReached(langs?.[0] ?? (/[؀-ۿ]/.test(message) ? "ur" : "en"), limit!)
+        ? limitReached(langs?.[0] ?? (/[؀-ۿ]/.test(message) ? "ur" : "en"), limit!, warningSigns(message).signs[0] ?? null)
         : runAssistant({
           message, history, childId, userId: user.id, userCity: user.city, voice: !!body.voice, image,
           lang: (["ur", "roman", "en"].includes(body.lang) ? body.lang : null) as Lang | null,

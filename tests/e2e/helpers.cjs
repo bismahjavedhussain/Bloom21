@@ -82,7 +82,7 @@ function staffPassword() {
   try { return (fs.readFileSync(path.join(__dirname, "..", "..", ".env"), "utf8").match(/^STAFF_PASSWORD=(.*)$/m) || [])[1]?.trim() || ""; } catch { return ""; }
 }
 
-async function signIn(page, phone, profile = { name: "E2E Parent", relationship: "mother" }) {
+async function signIn(page, phone, profile = { name: "E2E Parent", relationship: "mother", childSex: "female", childBorn: "2025-06" }) {
   await page.goto(`${BASE}/join`, { waitUntil: "networkidle0", timeout: 120000 });
   const res = await page.evaluate(async (ph, prof, testPin, staffPw) => {
     const otp = (body) => fetch("/api/auth/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());

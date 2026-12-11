@@ -3,16 +3,26 @@ import { prisma } from "@/lib/db";
 import { getSessionUser, LEGACY_SESSION_COOKIE, SESSION_COOKIE } from "@/lib/auth";
 import { deleteAccount } from "@/lib/account";
 import { cityInfo } from "@/lib/geo";
+import { parseBornMonth } from "@/lib/community-tag";
 
 export const runtime = "nodejs";
 const RELATIONSHIPS = ["mother", "father", "grandparent", "other", "health_worker"];
 
-/** PATCH {name?, city?, relationship?}: the signed-in user's own profile. Roles can't be changed here. */
+/**
+ * PATCH {name?, city?, relationship?, childSex?, childBorn?}: the signed-in user's own profile. Roles can't be changed
+ * here. childSex/childBorn are the community tag (lib/community-tag.ts): "male" | "female", and "YYYY-MM".
+ */
 export async function PATCH(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "signed_out", error: "Please sign in" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
-  const data: { name?: string; city?: string | null; relationship?: string | null } = {};
+  const data: { name?: string; city?: string | null; relationship?: string | null; childSex?: string | null; childBorn?: string | null } = {};
+  if (body.childSex !== undefined) data.childSex = body.childSex === "male" || body.childSex === "female" ? body.childSex : null;
+  if (body.childBorn !== undefined) {
+    const born = parseBornMonth(body.childBorn);
+    if (body.childBorn && !born) return NextResponse.json({ code: "bad_born", error: "Birth month must be YYYY-MM, not in the future" }, { status: 400 });
+    data.childBorn = born;
+  }
   if (body.name !== undefined) {
     const name = String(body.name).replace(/\s+/g, " ").trim().slice(0, 80);
     if (!name) return NextResponse.json({ code: "bad_name", error: "Name required" }, { status: 400 });

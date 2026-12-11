@@ -70,6 +70,14 @@ const postIdOf = (page, text) => page.evaluate((t) => [...document.querySelector
     r.check("A's own message is shown on the right side", side.mineFlag === "true" && side.mineRight === true, JSON.stringify(side));
     r.check("Other people's messages are on the left", side.otherFlag === null && side.otherLeft === true);
 
+    // 3b. Member tags next to names, like WhatsApp (lib/community-tag.ts): relationship, child's sex and rough age.
+    //     Ayesha and Fatima signed up before tags: theirs come from the child each registered (Ali 7, Hamza 3 weeks).
+    const tagsSeenBy = (p) => p.$$eval("[data-testid=post-tag]", (els) => els.map((e) => e.innerText.trim()));
+    const tagsB = await tagsSeenBy(B.page), tagsA = await tagsSeenBy(A.page);
+    r.check("Each message shows the sender's tag: Ayesha is 'Mother · Boy, 7 years'", tagsB.some((t) => /^Mother · Boy, \d+ years$/.test(t)), [...new Set(tagsB)].join(" | "));
+    r.check("…and Fatima, whose baby is weeks old, 'Mother · Boy, newborn' (no exact age)", tagsA.some((t) => t === "Mother · Boy, newborn"), [...new Set(tagsA)].join(" | "));
+    r.check("…but not on one's own messages", (await A.page.$$("[data-mine=true] [data-testid=post-tag]")).length === 0);
+
     // 4. Late joiner catches up on the history
     const C = await userPage(browser, DEMO.healthWorker);
     await openGroup(C.page, "newborn");

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { moderate, noteJSON } from "@/lib/moderation";
-import { publicPost, voiceMeta } from "@/lib/community";
+import { publicPost, postInclude } from "@/lib/community";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,8 +19,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ grou
   if (afterDate && isNaN(afterDate.getTime())) return NextResponse.json({ error: "Bad date", code: "bad_after" }, { status: 400 });
   // With ?after= return the next messages in order; without it, the LATEST 200 (oldest → newest).
   const posts = afterDate
-    ? await prisma.post.findMany({ where: { groupId, status: { not: "hidden" }, createdAt: { gt: afterDate } }, orderBy: { createdAt: "asc" }, take: 200, include: voiceMeta })
-    : (await prisma.post.findMany({ where: { groupId, status: { not: "hidden" } }, orderBy: { createdAt: "desc" }, take: 200, include: voiceMeta })).reverse();
+    ? await prisma.post.findMany({ where: { groupId, status: { not: "hidden" }, createdAt: { gt: afterDate } }, orderBy: { createdAt: "asc" }, take: 200, include: postInclude })
+    : (await prisma.post.findMany({ where: { groupId, status: { not: "hidden" } }, orderBy: { createdAt: "desc" }, take: 200, include: postInclude })).reverse();
   return NextResponse.json(posts.map(publicPost));
 }
 
@@ -39,6 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gro
       groupId, userId: user.id, authorName: user.name || "Parent", content: mod.maskedContent, status: mod.status,
       modReason: mod.reason, modNote: noteJSON(mod.note),
     },
+    include: postInclude,
   });
   return NextResponse.json({ post: publicPost(post), moderation: { status: mod.status, reason: mod.reason } });
 }

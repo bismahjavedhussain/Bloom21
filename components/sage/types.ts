@@ -10,6 +10,8 @@ export interface Meta {
   /** The parent's question in Urdu script, when they typed Roman Urdu (their bubble then shows it). */
   question?: string;
   triage: { level: "emergency" | "urgent" | "none"; matched: string[]; source: string };
+  /** A sign that needs a doctor today (lib/agent/warnings.ts): its fixed text opens the answer. */
+  warning?: string | null;
   specialists: Facility[];
   specialty: string | null;
   specialtyLabel: Msg | null;

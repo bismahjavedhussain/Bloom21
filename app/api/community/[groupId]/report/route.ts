@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
-import { publicPost, voiceMeta, REPORT_NOTE } from "@/lib/community";
+import { publicPost, postInclude, REPORT_NOTE } from "@/lib/community";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gro
       modReason: alreadyReported ? post.modReason : post.modReason ? `${post.modReason}; reported by a member` : "reported by a member",
       modNote: post.modNote ?? JSON.stringify(REPORT_NOTE),
     },
-    include: voiceMeta,
+    include: postInclude,
   });
   return NextResponse.json({ ok: true, post: publicPost(updated) });
 }

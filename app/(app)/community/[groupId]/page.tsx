@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { publicPost, voiceMeta } from "@/lib/community";
+import { publicPost, postInclude } from "@/lib/community";
 import { S } from "@/lib/i18n/strings";
 import { PageHeader } from "@/components/ui/PageHeader";
 import GroupChat from "@/components/community/GroupChat";
@@ -15,7 +15,7 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   const group = await prisma.group.findUnique({ where: { id: groupId } });
   if (!group) notFound();
   // Latest 200 messages, shown oldest → newest (like WhatsApp). Taking the FIRST 200 would hide new messages in busy groups.
-  const posts = (await prisma.post.findMany({ where: { groupId, status: { not: "hidden" } }, orderBy: { createdAt: "desc" }, take: 200, include: voiceMeta })).reverse();
+  const posts = (await prisma.post.findMany({ where: { groupId, status: { not: "hidden" } }, orderBy: { createdAt: "desc" }, take: 200, include: postInclude })).reverse();
   const text = groupText(group);
   return (
     <div>
