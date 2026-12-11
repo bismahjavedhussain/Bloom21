@@ -262,6 +262,9 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 :focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 6px; }
+/* Sage's composer field: the long pill around it shows focus (a sage border and ring), so no box inside the pill. */
+.composer-field:focus-visible { outline: none; }
+.composer-pill:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 28%, transparent), var(--shadow-card); }
 .lucide { stroke-width: 1.75; flex-shrink: 0; }
 button, a, [role="button"] { cursor: pointer; }
 button:disabled { cursor: default; }
@@ -412,7 +415,6 @@ button:disabled { cursor: default; }
 .thought-in { animation: thought-in 0.34s var(--ease) both; transform-origin: 90% 100%; }
 [dir="rtl"] .thought-in { transform-origin: 10% 100%; }
 /* The big voice button: soft rings while it listens. */
-.speak-on { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sage) 20%, transparent), 0 0 0 13px color-mix(in srgb, var(--sage) 8%, transparent); }
 
 /* Old control classes, restyled to the new system. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; border-radius: 999px; font-weight: 700; padding: 0.6rem 1.1rem; transition: opacity 0.15s var(--ease), transform 0.15s var(--ease); }

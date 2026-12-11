@@ -23,7 +23,7 @@ import { ShareSheet, type ShareSection } from "@/components/share/ShareSheet";
 import { InstallApp } from "@/components/InstallApp";
 import { AnswerCard } from "./AnswerCard";
 import { ChatHistory, ChatHistoryPanel } from "./ChatHistory";
-import { MicStatus, SpeakButton } from "./MicControls";
+import { MicButton, MicStatus } from "./MicControls";
 import { streamAnswer } from "./stream";
 import type { ChatMsg, Meta, SageMsg } from "./types";
 
@@ -365,6 +365,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
   const nameMsg: Msg = child?.name ? same(child.name) : G.myBaby;
   const suggestions = SUGGEST[moment ?? "none"];
   const main = LANG_META[primary];
+  const showSend = !!(input.trim() || image) && voice.phase === "idle";
   return (
     <div className="flex min-h-[calc(100dvh-12rem)] flex-col">
       {openErr && <p role="alert" className="mb-3 rounded-2xl bg-alert-tint p-3 text-subhead text-alert-ink"><T s={openErr} /></p>}
@@ -468,8 +469,12 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
         </section>
       )}
 
-      {/* Composer: sits just above the tab bar, on a frosted band (nothing behind it shows through its text) */}
-      <div className="material sticky z-20 -mx-4 border-t border-line px-4 pb-2 pt-2.5" style={{ bottom: "var(--tabbar-h, 0px)" }}>
+      {/* Composer (user, 2026-12-11: "long, at the bottom, like ChatGPT and Claude; the mic is just an icon"): one
+          long pill just above the tab bar: camera, the text, the mic's language, then the mic, which becomes Send
+          once there is something to send. The band behind it is solid and fades in at the top, so the suggestions
+          scrolling under it never show through its text. */}
+      <div className="sticky z-20 -mx-4 px-3 pb-1.5 pt-5" data-testid="sage-composer"
+        style={{ bottom: "var(--tabbar-h, 0px)", background: "linear-gradient(to bottom, transparent, var(--bg) 18px)" }}>
         {image && (
           <div className="card mb-2 flex items-center gap-3 p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -486,44 +491,45 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
             setImageErr(false);
             try { setImage(await resizeImage(f)); } catch { setImageErr(true); }
           }} />
-        <p className="mb-2 px-2 text-center text-caption text-ink-2 text-balance" data-testid="sage-disclaimer"><T s={G.sageDisclaimer} /></p>
-        <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex items-end gap-3">
-          {/* One clear voice control, big and away from Send (Send sits at the far end of the field and only
-              appears once there is something to send), so a parent holding a baby can't send by mistake. */}
-          <SpeakButton v={voice} disabled={busy} />
-          <div className="flex min-h-14 min-w-0 flex-1 items-end gap-0.5 rounded-[28px] border-[1.5px] border-line bg-surface p-1.5 shadow-[var(--shadow-card)] transition-colors duration-300 focus-within:border-sage">
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label={tx(G.attachPhoto)} data-testid="sage-photo"
-              className="press grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-grouped disabled:opacity-40">
-              <Camera size={21} aria-hidden="true" />
-            </button>
-            <textarea ref={areaRef} value={input} onChange={(e) => { setInput(e.target.value); if (voice.problem) voice.clearProblem(); }} rows={1} data-testid="sage-input"
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
-              dir={isUrdu(input) ? "rtl" : "auto"} aria-label={tx(G.placeholder)} placeholder={tx(G.placeholder, " / ")}
-              className={cx("min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 leading-snug text-ink outline-none placeholder:text-ink-2/80", isUrdu(input) && "font-urdu")} />
-            {(input.trim() || image) && (
-              <button type="submit" disabled={busy || answering} aria-label={tx(G.send)} data-testid="sage-send"
-                className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-seg-on text-on-seg [animation:fade-in_.25s_var(--ease-out)] disabled:opacity-30">
-                <ArrowUp size={21} strokeWidth={2.3} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </form>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1 text-footnote">
-          {/* The microphone's language, as text only (one mic icon on screen: the Speak button). */}
-          <span className="font-semibold text-ink-2"><T s={G.voiceShort} /></span>
-          <span role="group" aria-label={tx(G.voiceShort)} className="inline-flex rounded-full border border-line bg-grouped p-0.5">
+        <form onSubmit={(e) => { e.preventDefault(); send(input); }}
+          className="composer-pill flex min-h-14 items-end gap-1 rounded-[28px] border-[1.5px] border-line bg-surface p-1.5 shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-300 focus-within:border-sage">
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label={tx(G.attachPhoto)} data-testid="sage-photo"
+            className="press grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-grouped disabled:opacity-40">
+            <Camera size={21} aria-hidden="true" />
+          </button>
+          <textarea ref={areaRef} value={input} onChange={(e) => { setInput(e.target.value); if (voice.problem) voice.clearProblem(); }} rows={1} data-testid="sage-input"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
+            dir={isUrdu(input) ? "rtl" : "auto"} aria-label={tx(G.placeholder)} placeholder={G.placeholder[primary]} /* one language: two wrap the long pill onto two lines */
+            className={cx("composer-field min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 leading-snug text-ink outline-none placeholder:text-ink-2/80", isUrdu(input) && "font-urdu")} />
+          {/* The microphone's language: a small two-part switch next to the mic it belongs to (hidden with the mic
+              when Send takes its place, so typed text gets the room). */}
+          {!showSend && <span role="group" aria-label={tx(G.voiceShort)} className="mb-1 inline-flex shrink-0 rounded-full bg-grouped p-0.5 text-caption">
             <button type="button" onClick={() => setMicLang("ur")} aria-pressed={micLang === "ur"} aria-label={tx(G.micUrdu)} data-testid="mic-ur"
-              className={cx("press min-h-9 rounded-full px-3 font-bold", micLang === "ur" ? "seg-on" : "text-ink-2")}>
+              className={cx("press min-h-8 rounded-full px-2 font-bold", micLang === "ur" ? "seg-on" : "text-ink-2")}>
               <span lang="ur" style={{ fontFamily: "var(--font-urdu)" }}>اردو</span>
             </button>
             <button type="button" onClick={() => setMicLang("en")} aria-pressed={micLang === "en"} aria-label={tx(G.micEnglish)} data-testid="mic-en"
-              className={cx("press min-h-9 rounded-full px-3 font-bold", micLang === "en" ? "seg-on" : "text-ink-2")}>
-              <span lang="en">English</span>
+              className={cx("press min-h-8 rounded-full px-2 font-bold", micLang === "en" ? "seg-on" : "text-ink-2")}>
+              <span lang="en">EN</span>
             </button>
-          </span>
-          {!aloud && <span className="ms-auto inline-flex items-center gap-1 text-ink-2" data-testid="aloud-off"><VolumeX size={13} aria-hidden="true" /><T s={S.common.readAloudOff} /></span>}
+          </span>}
+          {/* The mic, or Send once there is something to send. Never Send while the mic is still listening (voice
+              typing fills the field as the parent speaks; they stop the mic first, then Send appears). */}
+          {showSend ? (
+            <button type="submit" disabled={busy || answering} aria-label={tx(G.send)} data-testid="sage-send"
+              className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-seg-on text-on-seg [animation:fade-in_.25s_var(--ease-out)] disabled:opacity-30">
+              <ArrowUp size={21} strokeWidth={2.3} aria-hidden="true" />
+            </button>
+          ) : (
+            <MicButton v={voice} disabled={busy} size={40} solid />
+          )}
+        </form>
+        {/* What the mic is doing or why it can't, and read-aloud off: only when there is something to say */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-footnote empty:hidden [&:not(:empty)]:mt-1.5">
+          {!aloud && <span className="inline-flex items-center gap-1 text-ink-2" data-testid="aloud-off"><VolumeX size={13} aria-hidden="true" /><T s={S.common.readAloudOff} /></span>}
           <MicStatus v={voice} micLang={micLang} />
         </div>
+        <p className="mt-1 px-2 text-center text-caption text-ink-2 text-balance" data-testid="sage-disclaimer"><T s={G.sageDisclaimer} /></p>
       </div>
 
       {shareMsg && <ShareSheet open onClose={() => setShareMsg(null)} sections={answerSections(shareMsg, child)} />}
