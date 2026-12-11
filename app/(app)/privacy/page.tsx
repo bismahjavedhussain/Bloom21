@@ -48,7 +48,7 @@ export default function PrivacyPage() {
             ? <p className="text-subhead font-bold" dir="ltr"><a href={`mailto:${email}`} className="text-tint underline" data-testid="privacy-email">{email}</a></p>
             : <T s={L.contactFallback} variant="block" className="text-subhead font-bold" />}
         </Section>
-        <p className="px-1 text-footnote text-ink-2"><T s={L.englishRules} /> <T s={S.common.needsReview} /></p>
+        <p className="px-1 text-footnote text-ink-2"><T s={L.englishRules} /></p>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
-import { publicPost, voiceMeta } from "@/lib/community";
+import { publicPost, postInclude } from "@/lib/community";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ grou
       controller.enqueue(enc.encode(`retry: 3000\n\n`));
       timer = setInterval(async () => {
         try {
-          const posts = await prisma.post.findMany({ where: { groupId, createdAt: { gt: since }, status: { not: "hidden" } }, orderBy: { createdAt: "asc" }, include: voiceMeta });
+          const posts = await prisma.post.findMany({ where: { groupId, createdAt: { gt: since }, status: { not: "hidden" } }, orderBy: { createdAt: "asc" }, include: postInclude });
           for (const p of posts) {
             since = p.createdAt;
             controller.enqueue(enc.encode(`data: ${JSON.stringify(publicPost(p))}\n\n`));

@@ -18,6 +18,7 @@ import { isNetworkError, isOffline, newId } from "@/components/outbox";
 import { KEYS } from "@/components/storage";
 import { speakBack } from "@/components/settings/prefs";
 import { isParentCrisis, parentSupportMessage } from "@/lib/agent/parentSupport";
+import { warningSigns, WARNING_TEXT } from "@/lib/agent/warnings";
 import { MOMENT_IDS, type MomentId } from "@/lib/agent/moments";
 import { ShareSheet, type ShareSection } from "@/components/share/ShareSheet";
 import { InstallApp } from "@/components/InstallApp";
@@ -291,7 +292,8 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
 
   /**
    * No internet: danger signs are still recognised on the phone (fixed rules, no AI), and so is a parent in crisis
-   * (fixed support text, lib/agent/parentSupport.ts); anything else is saved for later.
+   * (fixed support text, lib/agent/parentSupport.ts); anything else is saved for later. A sign that needs a doctor
+   * today (lib/agent/warnings.ts, e.g. shivering) gets its fixed text at once, and the question is saved too.
    */
   function answerOffline(q: string, aid: string, say: boolean, hadPhoto: boolean, cid: string) {
     const tri = q ? triageRules(q, childOptions.find((c) => c.id === cid)?.ageMonths ?? null) : null;
@@ -303,7 +305,9 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
       if (say) enqueueSpeech(emergency[speakLang] || emergency[primary]!, speakLang);
       return; // fully answered on the phone: nothing to send later
     }
-    update(aid, (m) => ({ ...m, pending: false, queued: true, texts: fromEntries(langs, (l) => offlineNote(l, tri?.level === "urgent", hadPhoto)), pendingLangs: [], failedLangs: [] }));
+    const warn = q && !crisis ? warningSigns(q).signs[0] : undefined;
+    update(aid, (m) => ({ ...m, pending: false, queued: true, texts: fromEntries(langs, (l) => (warn ? WARNING_TEXT[warn][l] + "\n\n" : "") + offlineNote(l, tri?.level === "urgent" || !!warn, hadPhoto)), pendingLangs: [], failedLangs: [] }));
+    if (say && warn) enqueueSpeech(WARNING_TEXT[warn][speakLang], speakLang);
     if (q) setQueue((xs) => [...xs, { q, aid, at: Date.now(), childId: cid }]);
   }
 

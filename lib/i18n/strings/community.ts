@@ -4,9 +4,9 @@ import type { Msg } from "../index";
 export const community = {
   title: { en: "Community", roman: "Community", ur: "کمیونٹی" },
   subtitle: {
-    en: "Families who understand. Parents of older children help new parents. Every message is checked for harmful advice and personal details.",
-    roman: "Woh khandan jo samajhte hain. Bare bachon ke walidain naye walidain ki madad karte hain. Har paigham nuqsandeh mashwaron aur zaati maloomat ke liye check hota hai.",
-    ur: "وہ خاندان جو سمجھتے ہیں۔ بڑے بچوں کے والدین نئے والدین کی مدد کرتے ہیں۔ ہر پیغام نقصان دہ مشوروں اور ذاتی معلومات کے لیے چیک ہوتا ہے۔",
+    en: "Parents who've been there, helping new parents. Every message is checked for safety.",
+    roman: "Tajurbakaar walidain naye walidain ki madad karte hain. Har paigham hifazat ke liye check hota hai.",
+    ur: "تجربہ کار والدین نئے والدین کی مدد کرتے ہیں۔ ہر پیغام حفاظت کے لیے چیک ہوتا ہے۔",
   },
   byAge: { en: "By child's age", roman: "Bachay ki umar ke hisaab se", ur: "بچے کی عمر کے لحاظ سے" },
   circles: { en: "Support circles", roman: "Support groups", ur: "سپورٹ گروپ" },
@@ -26,7 +26,7 @@ export const community = {
   voiceFlagged: { en: "Your voice message was posted with a safety note from Bloom 21. A moderator will review it.", roman: "Aap ka awaaz ka paigham Bloom 21 ke hifazati note ke saath post hua. Moderator isay dekhega.", ur: "آپ کا آواز کا پیغام بلوم 21 کے حفاظتی نوٹ کے ساتھ پوسٹ ہوا۔ ماڈریٹر اسے دیکھے گا۔" },
   offlinePost: { en: "You're offline. Your message is still in the box: tap Send again when you're back online.", roman: "Aap offline hain. Aap ka paigham box mein mehfooz hai: internet aane par dobara Send dabayein.", ur: "آپ آف لائن ہیں۔ آپ کا پیغام باکس میں محفوظ ہے: انٹرنیٹ آنے پر دوبارہ بھیجیں دبائیں۔" },
   offlineVoice: { en: "You're offline. Your voice message is kept here: tap Send when you're back online.", roman: "Aap offline hain. Aap ka awaaz ka paigham yahin mehfooz hai: internet aane par Send dabayein.", ur: "آپ آف لائن ہیں۔ آپ کا آواز کا پیغام یہیں محفوظ ہے: انٹرنیٹ آنے پر بھیجیں دبائیں۔" },
-  serverVoice: { en: "Could not reach the server. Your voice message is kept here. Tap Send to try again.", roman: "Server se rabta nahi hua. Aap ka awaaz ka paigham yahin mehfooz hai. Dobara Send dabayein.", ur: "سرور سے رابطہ نہیں ہوا۔ آپ کا آواز کا پیغام یہیں محفوظ ہے۔ دوبارہ بھیجیں دبائیں۔" },
+  serverVoice: { en: "No connection. Your voice message is kept here: tap Send to try again.", roman: "Rabta nahi ho saka. Aap ka awaaz ka paigham yahin mehfooz hai: dobara Send dabayein.", ur: "رابطہ نہیں ہو سکا۔ آپ کا آواز کا پیغام یہیں محفوظ ہے: دوبارہ بھیجیں دبائیں۔" },
   couldNotPost: { en: "Could not post. Please try again.", roman: "Post nahi ho saka. Dobara koshish karein.", ur: "پوسٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
   report: { en: "Report", roman: "Shikayat", ur: "شکایت" },
   reportThis: { en: "Report this message", roman: "Is paigham ki shikayat karein", ur: "اس پیغام کی شکایت کریں" },
@@ -80,8 +80,17 @@ export const community = {
   errNotFound: { en: "This message is no longer available.", roman: "Yeh paigham ab mojood nahi.", ur: "یہ پیغام اب موجود نہیں۔" },
   errOwn: { en: "You can't report your own message.", roman: "Aap apne paigham ki shikayat nahi kar sakte.", ur: "آپ اپنے پیغام کی شکایت نہیں کر سکتے۔" },
   errTranslateLimit: { en: "Too many translations for now. Please wait a few minutes.", roman: "Abhi bohat tarjume ho gaye. Kuch minute intezar karein.", ur: "ابھی بہت ترجمے ہو گئے۔ چند منٹ انتظار کریں۔" },
-  errServer: { en: "Could not reach the server. Please check the connection and try again.", roman: "Server se rabta nahi hua. Internet check kar ke dobara koshish karein.", ur: "سرور سے رابطہ نہیں ہوا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔" },
+  errServer: { en: "No connection. Please check your internet and try again.", roman: "Rabta nahi ho saka. Internet check kar ke dobara koshish karein.", ur: "رابطہ نہیں ہو سکا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔" },
   signInAgain: { en: "Please sign in again.", roman: "Dobara sign in karein.", ur: "دوبارہ لاگ ان کریں۔" },
+  // Member tags next to each name (lib/community-tag.ts), e.g. "Mother · Boy, 7 years".
+  tagChild: { en: "{sex}, {age}", roman: "{sex}, {age}", ur: "{sex}، {age}" },
+  tagNewborn: { en: "newborn", roman: "nomolood", ur: "نومولود" },
+  tagMonth: { en: "1 month", roman: "1 mahina", ur: "1 مہینہ" },
+  tagMonths: { en: "{n} months", roman: "{n} mahine", ur: "{n} مہینے" },
+  tagYears: { en: "{n} years", roman: "{n} saal", ur: "{n} سال" },
+  tagFamily: { en: "Family", roman: "Khandan", ur: "خاندان" },
+  tagTeam: { en: "Bloom 21 team", roman: "Bloom 21 team", ur: "بلوم 21 ٹیم" },
+  tagWorker: { en: "Health worker", roman: "Health worker", ur: "ہیلتھ ورکر" },
 } satisfies Record<string, Msg>;
 
 /** Group names and descriptions by group id (the DB keeps English and Urdu names; these add Roman Urdu and full descriptions). */

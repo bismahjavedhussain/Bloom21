@@ -98,6 +98,17 @@ const text = (page) => page.evaluate(() => document.body.innerText);
       await sleep(500);
     }
     r.check("Ticking a checkup saves it", before.status === "pending" && after.status === "done");
+    // Little steps at home (user, 2026-12-11): Try today → Done today → Done ✓; a further tap doesn't undo it, and it
+    // stays done today after the page is opened again (a second tap used to undo it)
+    const step = await p.$eval(`${tid("home-steps")} [data-testid^="step-"]`, (b) => b.dataset.testid);
+    const stepState = () => p.$eval(tid(step), (b) => `${b.dataset.state}:${b.innerText.trim()}`);
+    const states = [await stepState()];
+    for (let i = 0; i < 3; i++) { await p.$eval(tid(step), (b) => b.click()); await sleep(300); states.push(await stepState()); }
+    r.check("A home step goes Try today → Done today → Done, and another tap doesn't undo it",
+      states[0] === "idle:Try today" && states[1] === "trying:Done today" && /^done:Done/.test(states[2]) && states[3] === states[2], states.join(" → "));
+    await p.reload({ waitUntil: "networkidle0" });
+    await sleep(800);
+    r.check("…and it is still done after opening the page again", /^done:/.test(await stepState()));
     await p.click(tid("seg-breathing"));
     await p.waitForSelector(tid("breathing-history"), { timeout: 20000 });
     r.check("The Breathing section opens from the profile (and has its own address)", p.url().includes("tab=breathing") && (await text(p)).includes("No breathing checks yet"));

@@ -1,12 +1,28 @@
 /** Shared community helpers: the public post shape (used by the page, GET, POST and the live stream) and voice-note rules. */
 import { MOD_NOTES, noteMsg } from "@/lib/moderation-notes";
+import { communityTag, type TagUser } from "@/lib/community-tag";
 
 /** Prisma `include` that adds voice-note metadata to a post, never the audio bytes. */
 export const voiceMeta = { voice: { select: { id: true, durationSec: true, transcribed: true } } } as const;
 
+/**
+ * Everything a post shows: voice-note metadata and what its author's community tag is made of (lib/community-tag.ts;
+ * publicPost turns it into the tag, so the birth month itself never leaves the server).
+ */
+export const postInclude = {
+  ...voiceMeta,
+  user: {
+    select: {
+      role: true, relationship: true, childSex: true, childBorn: true,
+      guardianOf: { select: { relationship: true, child: { select: { dateOfBirth: true, sex: true } } }, orderBy: { createdAt: "asc" }, take: 1 },
+    },
+  },
+} as const;
+
 type PostRow = {
   id: string; authorName: string; content: string; status: string; modNote: string | null; createdAt: Date; isBot: boolean; userId: string | null;
   voice?: { id: string; durationSec: number; transcribed: boolean } | null;
+  user?: TagUser | null;
 };
 
 export type PublicPost = ReturnType<typeof publicPost>;
@@ -19,6 +35,8 @@ export function publicPost(p: PostRow) {
     id: p.id, authorName: p.authorName, content: hidden ? "" : p.content, status: p.status, note,
     createdAt: p.createdAt.toISOString(), isBot: p.isBot, userId: p.userId,
     voice: p.voice && !hidden ? { id: p.voice.id, durationSec: p.voice.durationSec, transcribed: p.voice.transcribed } : null,
+    // "Mother · Boy, 7 years": relationship, sex and a rough age only (see lib/community-tag.ts)
+    tag: p.isBot ? null : communityTag(p.user),
   };
 }
 

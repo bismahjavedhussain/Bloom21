@@ -31,17 +31,21 @@ export const emergency = {
   },
   describeTitle: { en: "Not sure? Describe what you see", roman: "Yaqeen nahi? Jo dekh rahe hain likhein", ur: "یقین نہیں؟ جو دیکھ رہے ہیں لکھیں" },
   describeHint: {
-    en: "Bloom 21 checks it against known danger signs on this phone. It works without internet and without an account.",
-    roman: "Bloom 21 isay is phone par khatre ki maloom alamaat se milata hai. Yeh internet aur account ke baghair bhi kaam karta hai.",
-    ur: "بلوم 21 اسے اسی فون پر خطرے کی معلوم علامات سے ملاتا ہے۔ یہ انٹرنیٹ اور اکاؤنٹ کے بغیر بھی کام کرتا ہے۔",
+    en: "Checked on this phone against the danger signs. Works offline, no account needed.",
+    roman: "Is phone par khatre ki alamaat se milaya jata hai. Internet aur account ke baghair bhi.",
+    ur: "اسی فون پر خطرے کی علامات سے ملایا جاتا ہے۔ انٹرنیٹ اور اکاؤنٹ کے بغیر بھی۔",
   },
   describePlaceholder: { en: "e.g. his lips look blue and he breathes fast", roman: "jaise: bachay ke hont neelay hain aur saans tez hai", ur: "جیسے: بچے کے ہونٹ نیلے ہیں اور سانس تیز ہے" },
   check: { en: "Check", roman: "Check karein", ur: "چیک کریں" },
+  // Nothing matched: point back to the danger signs at the top of the page (not "nothing found" alone; 2026-12-11).
   noMatch: {
-    en: "This doesn't match a danger sign Bloom 21 knows. That does not mean your child is fine. If you are worried, call 1122 or go to the hospital.",
-    roman: "Yeh Bloom 21 ki maloom khatre ki alamaat se nahi milta. Iska matlab yeh nahi ke bacha theek hai. Agar fikar hai to 1122 par call karein ya hospital jayein.",
-    ur: "یہ بلوم 21 کی معلوم خطرے کی علامات سے نہیں ملتا۔ اس کا مطلب یہ نہیں کہ بچہ ٹھیک ہے۔ اگر فکر ہے تو 1122 پر کال کریں یا ہسپتال جائیں۔",
+    en: "No danger sign found, but that does not mean your child is fine. Check the signs above: if you see one, go to the hospital now or call 1122. Still worried? See a doctor today.",
+    roman: "Khatre ki koi alamat nahi mili, lekin iska matlab yeh nahi ke bacha theek hai. Upar di gayi alamaat dekhein: koi bhi ho to abhi hospital jayein ya 1122 par call karein. Phir bhi fikar ho? Aaj hi doctor ko dikhayein.",
+    ur: "خطرے کی کوئی علامت نہیں ملی، لیکن اس کا مطلب یہ نہیں کہ بچہ ٹھیک ہے۔ اوپر دی گئی علامات دیکھیں: کوئی بھی ہو تو ابھی ہسپتال جائیں یا 1122 پر کال کریں۔ پھر بھی فکر ہو؟ آج ہی ڈاکٹر کو دکھائیں۔",
   },
+  seeSigns: { en: "See the danger signs", roman: "Khatre ki alamaat dekhein", ur: "خطرے کی علامات دیکھیں" },
+  // A sign that needs a doctor today (lib/agent/warnings.ts): its fixed text follows this title.
+  warnTitle: { en: "Check now, and see a doctor today", roman: "Abhi yeh dekhein, aur aaj hi doctor ko dikhayein", ur: "ابھی یہ دیکھیں، اور آج ہی ڈاکٹر کو دکھائیں" },
   askSage: { en: "Ask Sage for guidance", roman: "Sage se rehnumai lein", ur: "سیج سے رہنمائی لیں" },
   breathingTitle: { en: "Count your baby's breathing", roman: "Bachay ki saans ginein", ur: "بچے کی سانس گنیں" },
   breathingBody: {

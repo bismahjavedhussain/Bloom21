@@ -90,7 +90,7 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
           <div className="space-y-3">
             <ChildShare data={shareData} />
             {/* Four sections as soft chips in one scrolling row; the open one is sage with its leaf icon. */}
-            <nav aria-label={tx(C.sections, langs)} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" data-testid="child-sections">
+            <nav aria-label={tx(C.sections, langs)} className="chip-row -mx-4 -my-2 flex gap-2 overflow-x-auto px-4 pt-2 pb-3 [scrollbar-width:none]" data-testid="child-sections">
               {TABS.map(({ key, label, icon: Icon, hue }) => {
                 const on = key === tab;
                 return (
@@ -223,10 +223,11 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
 
         {tab === "appointments" && (
           <section className="card max-w-[760px] space-y-3 overflow-hidden pb-4" data-testid="appointments" aria-labelledby="appts-h">
-            <header className="flex flex-wrap items-center gap-3 px-4 pt-4 sm:px-5">
+            {/* The header is the title alone: the long "Find a doctor and save the date" button sat beside it and
+                covered it on phones (2026-12-11), so it is the section's own full-width button, under the list. */}
+            <header className="flex items-center gap-3 px-4 pt-4">
               <HueChip hue="amber"><CalendarDays size={18} /></HueChip>
               <h2 id="appts-h" className="min-w-0 flex-1 text-headline"><T s={C.segAppointments} /></h2>
-              <ButtonLink href={`/doctors?child=${child.id}`} variant="tinted" size="sm" icon={<CalendarDays size={16} aria-hidden="true" />}><T s={C.findAndSave} /></ButtonLink>
             </header>
             {child.appointments.length === 0 && (
               <div className="card-2 mx-4 flex items-center gap-3 p-3.5 text-subhead text-ink-body sm:mx-5">
@@ -258,6 +259,11 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
                 </ul>
               </div>
             ))}
+            <div className="px-4">
+              <ButtonLink href={`/doctors?child=${child.id}`} variant="tinted" full icon={<CalendarDays size={18} aria-hidden="true" />} data-testid="appointments-find">
+                <T s={C.findAndSave} variant="stack" />
+              </ButtonLink>
+            </div>
           </section>
         )}
       </div>

@@ -8,9 +8,9 @@ export const sage = {
     ur: "سیج، بلوم 21 کے سفر میں آپ کا ساتھی۔",
   },
   welcomeBody: {
-    en: "Ask anything about your child: feeding, breathing, development, checkups, or how you're feeling. Answers come from trusted medical sources, and danger signs are checked first.",
-    roman: "Apne bachay ke baare mein kuch bhi poochein: doodh, saans, nashonuma, checkup, ya aap kaisa mehsoos kar rahe hain. Jawab bharosemand tibbi zaraye se aate hain, aur pehle khatre ki alamaat check hoti hain.",
-    ur: "اپنے بچے کے بارے میں کچھ بھی پوچھیں: دودھ، سانس، نشوونما، چیک اپ، یا آپ کیسا محسوس کر رہے ہیں۔ جواب قابلِ اعتماد طبی ذرائع سے آتے ہیں، اور پہلے خطرے کی علامات چیک ہوتی ہیں۔",
+    en: "Ask anything about your child, or about how you're feeling. Answers come from trusted medical sources.",
+    roman: "Apne bachay ke baare mein, ya apne dil ka haal, kuch bhi poochein. Jawab bharosemand tibbi zaraye se aate hain.",
+    ur: "اپنے بچے کے بارے میں، یا اپنے دل کا حال، کچھ بھی پوچھیں۔ جواب قابلِ اعتماد طبی ذرائع سے آتے ہیں۔",
   },
   aboutChild: { en: "About", roman: "Kis ke baare mein", ur: "کس کے بارے میں" },
   noChild: { en: "My child (not registered)", roman: "Mera bacha (registered nahi)", ur: "میرا بچہ (رجسٹرڈ نہیں)" },
@@ -34,15 +34,15 @@ export const sage = {
   // Why voice typing didn't work. Voice typing is the browser's own speech service (Google's in Chrome, Apple's
   // on iPhone); each error code it reports gets a plain answer (components/voice.ts micProblem).
   micBrowser: {
-    en: "{browser} can't turn speech into text. Voice typing, in Urdu too, works in Google Chrome on a computer or an Android phone. You can also type your question.",
-    roman: "{browser} awaaz ko likhai mein nahi badal sakta. Bol kar likhna, Urdu mein bhi, computer ya Android phone par Google Chrome mein chalta hai. Aap sawal type bhi kar sakte hain.",
-    ur: "{browser} آواز کو لکھائی میں نہیں بدل سکتا۔ بول کر لکھنا، اردو میں بھی، کمپیوٹر یا اینڈرائیڈ فون پر گوگل کروم میں چلتا ہے۔ آپ سوال ٹائپ بھی کر سکتے ہیں۔",
+    en: "{browser} can't type what you say. Use Google Chrome for voice typing, or type your question.",
+    roman: "{browser} mein bol kar likhna nahi chalta. Google Chrome istemal karein, ya sawal type karein.",
+    ur: "{browser} میں بول کر لکھنا نہیں چلتا۔ گوگل کروم استعمال کریں، یا سوال ٹائپ کریں۔",
   },
   // Edge's speech service rejects Urdu at once (it reports a "network" error within 2 s; tested 2026-12-10).
   micNoUrdu: {
-    en: "{browser} can't do voice typing in Urdu. To speak Urdu, open Bloom 21 in Google Chrome. You can also type your question.",
-    roman: "{browser} mein Urdu bol kar likhna nahi chalta. Urdu bolne ke liye Bloom 21 ko Google Chrome mein kholein. Aap sawal type bhi kar sakte hain.",
-    ur: "{browser} میں اردو بول کر لکھنا نہیں چلتا۔ اردو بولنے کے لیے بلوم 21 کو گوگل کروم میں کھولیں۔ آپ سوال ٹائپ بھی کر سکتے ہیں۔",
+    en: "{browser} can't do voice typing in Urdu. Use Google Chrome, or type your question.",
+    roman: "{browser} mein Urdu bol kar likhna nahi chalta. Google Chrome istemal karein, ya sawal type karein.",
+    ur: "{browser} میں اردو بول کر لکھنا نہیں چلتا۔ گوگل کروم استعمال کریں، یا سوال ٹائپ کریں۔",
   },
   // Shown before the parent even tries, in browsers whose voice typing is known to fail.
   micHint: {
@@ -51,14 +51,14 @@ export const sage = {
     ur: "{browser} میں اکثر بول کر لکھنا نہیں چلتا۔ سوال بول کر پوچھنے کے لیے بلوم 21 کو گوگل کروم میں کھولیں۔",
   },
   micBlocked: {
-    en: "The microphone is blocked for this site. Allow it from the icon at the left end of the address bar, then tap the mic again.",
-    roman: "Is site ke liye microphone band hai. Address bar ke baayein taraf wale nishan se ijazat dein, phir dobara mic dabayein.",
-    ur: "اس سائٹ کے لیے مائیکروفون بند ہے۔ ایڈریس بار کے بائیں طرف والے نشان سے اجازت دیں، پھر دوبارہ مائیک دبائیں۔",
+    en: "The microphone is blocked. Allow it from the icon beside the web address, then tap the mic again.",
+    roman: "Microphone band hai. Web address ke saath wale nishan se ijazat dein, phir dobara mic dabayein.",
+    ur: "مائیکروفون بند ہے۔ ویب ایڈریس کے ساتھ والے نشان سے اجازت دیں، پھر دوبارہ مائیک دبائیں۔",
   },
   micInsecure: {
-    en: "Voice typing needs a secure link (one that starts with https). Open Bloom 21 from its https address, or type your question.",
-    roman: "Bol kar likhne ke liye mehfooz link chahiye (jo https se shuru ho). Bloom 21 ko us ke https wale pate se kholein, ya sawal type karein.",
-    ur: "بول کر لکھنے کے لیے محفوظ لنک چاہیے (جو https سے شروع ہو)۔ بلوم 21 کو اس کے https والے پتے سے کھولیں، یا سوال ٹائپ کریں۔",
+    en: "Voice typing needs Bloom 21's secure (https) address. Open it from there, or type your question.",
+    roman: "Bol kar likhne ke liye Bloom 21 ka mehfooz (https) pata chahiye. Wahan se kholein, ya sawal type karein.",
+    ur: "بول کر لکھنے کے لیے بلوم 21 کا محفوظ (https) پتا چاہیے۔ وہاں سے کھولیں، یا سوال ٹائپ کریں۔",
   },
   micNotFound: { en: "No microphone was found. Check that one is connected, then try again.", roman: "Koi microphone nahi mila. Check karein ke laga hua hai, phir dobara koshish karein.", ur: "کوئی مائیکروفون نہیں ملا۔ چیک کریں کہ لگا ہوا ہے، پھر دوبارہ کوشش کریں۔" },
   micNoSpeech: { en: "Sage didn't hear anything. Tap the mic and speak a little closer.", roman: "Sage ko kuch sunai nahi diya. Mic dabayein aur thora qareeb se bolein.", ur: "سیج کو کچھ سنائی نہیں دیا۔ مائیک دبائیں اور تھوڑا قریب سے بولیں۔" },
@@ -102,9 +102,9 @@ export const sage = {
   writing: { en: "Writing the answer…", roman: "Jawab likh rahi hai…", ur: "جواب لکھ رہی ہے…" },
   translating: { en: "Translating…", roman: "Tarjuma ho raha hai…", ur: "ترجمہ ہو رہا ہے…" },
   translationFailed: {
-    en: "This translation didn't pass Bloom 21's checks, so it isn't shown. Please read the answer in your other language.",
-    roman: "Yeh tarjuma Bloom 21 ki jaanch mein pass nahi hua, is liye nahi dikhaya gaya. Jawab doosri zaban mein parhein.",
-    ur: "یہ ترجمہ بلوم 21 کی جانچ میں پاس نہیں ہوا، اس لیے نہیں دکھایا گیا۔ جواب دوسری زبان میں پڑھیں۔",
+    en: "This translation didn't pass our checks, so it isn't shown.",
+    roman: "Yeh tarjuma hamari jaanch mein pass nahi hua, is liye nahi dikhaya gaya.",
+    ur: "یہ ترجمہ ہماری جانچ میں پاس نہیں ہوا، اس لیے نہیں دکھایا گیا۔",
   },
   listen: { en: "Listen", roman: "Sunein", ur: "سنیں" },
   stop: { en: "Stop", roman: "Rokein", ur: "روکیں" },
@@ -112,9 +112,9 @@ export const sage = {
   findDoctor: { en: "Find this doctor near you", roman: "Apne qareeb yeh doctor dhoondein", ur: "اپنے قریب یہ ڈاکٹر ڈھونڈیں" },
   callbackSent: { en: "A health worker has been asked to call you back.", roman: "Health worker ko aap ko call karne ka keh diya gaya hai.", ur: "ہیلتھ ورکر کو آپ کو کال کرنے کا کہہ دیا گیا ہے۔" },
   urgent: {
-    en: "This could need a doctor soon. If the child has trouble breathing, blue lips, fits, or is very hard to wake, go to emergency now (1122).",
-    roman: "Iske liye jald doctor ki zaroorat ho sakti hai. Agar bachay ko saans mein mushkil ho, hont neelay hon, jhatke lagein ya woh mushkil se jaage, to abhi emergency jayein (1122).",
-    ur: "اس کے لیے جلد ڈاکٹر کی ضرورت ہو سکتی ہے۔ اگر بچے کو سانس میں مشکل ہو، ہونٹ نیلے ہوں، جھٹکے لگیں یا وہ مشکل سے جاگے تو ابھی ایمرجنسی جائیں (1122)۔",
+    en: "See a doctor soon. Trouble breathing, blue lips, fits or very hard to wake: go to emergency now (1122).",
+    roman: "Jald doctor ko dikhayein. Saans mein mushkil, neelay hont, jhatke ya mushkil se jaagna: abhi emergency jayein (1122).",
+    ur: "جلد ڈاکٹر کو دکھائیں۔ سانس میں مشکل، نیلے ہونٹ، جھٹکے یا مشکل سے جاگنا: ابھی ایمرجنسی جائیں (1122)۔",
   },
   errorAnswer: { en: "Sorry, Sage had a problem answering. If this is urgent, call 1122.", roman: "Maazrat, Sage ko jawab dene mein masla hua. Agar fori baat hai to 1122 par call karein.", ur: "معذرت، سیج کو جواب دینے میں مسئلہ ہوا۔ اگر فوری بات ہے تو 1122 پر کال کریں۔" },
   waiting: { en: "Waiting for internet", roman: "Internet ka intezar", ur: "انٹرنیٹ کا انتظار" },
@@ -151,9 +151,9 @@ export const sage = {
   // ---- warm redesign v3: the welcome, "right now" moments, suggestions, the composer
   hi: { en: "Hi, I’m Sage", roman: "Salaam! Main Sage hoon", ur: "سلام! میں سیج ہوں" },
   heroSub: {
-    en: "Your companion on the Bloom 21 journey. Ask me anything about caring for {name}, day or night.",
-    roman: "Bloom 21 ke safar mein aap ki saathi. {name} ki dekhbhaal ke baare mein, din ho ya raat, mujh se kuch bhi poochiye.",
-    ur: "بلوم 21 کے سفر میں آپ کی ساتھی۔ {name} کی دیکھ بھال کے بارے میں، دن ہو یا رات، مجھ سے کچھ بھی پوچھیے۔",
+    en: "Ask me anything about caring for {name}, day or night.",
+    roman: "{name} ki dekhbhaal ke baare mein, din ho ya raat, mujh se kuch bhi poochiye.",
+    ur: "{name} کی دیکھ بھال کے بارے میں، دن ہو یا رات، مجھ سے کچھ بھی پوچھیے۔",
   },
   myBaby: { en: "my baby", roman: "mere bachay", ur: "میرے بچے" },
   yourChild: { en: "your child", roman: "apne bachay", ur: "اپنے بچے" },
@@ -191,14 +191,14 @@ export const sage = {
   nSources: { en: "{n} sources", roman: "{n} hawale", ur: "{n} حوالے" },
   // Free plan (fair use): a family's daily Sage questions, and every free AI model busy for the day. Fixed text, no AI.
   dailyLimit: {
-    en: "You've asked Sage {n} questions today, the most on the free plan. Sage can answer again tomorrow. Emergency help and the breathing check always work: tap SOS, or call 1122.",
-    roman: "Aap aaj Sage se {n} sawal pooch chuke hain, jo free plan mein sab se zyada hain. Sage kal phir jawab de sakega. Emergency madad aur saans ki jaanch hamesha chalti hai: SOS dabayein, ya 1122 par call karein.",
-    ur: "آپ آج سیج سے {n} سوال پوچھ چکے ہیں، جو مفت پلان میں سب سے زیادہ ہیں۔ سیج کل پھر جواب دے سکے گا۔ ایمرجنسی مدد اور سانس کی جانچ ہمیشہ چلتی ہے: فوری مدد دبائیں، یا 1122 پر کال کریں۔",
+    en: "You've used today's {n} questions. Sage can answer again tomorrow. For an emergency, tap SOS or call 1122.",
+    roman: "Aaj ke {n} sawal poore ho gaye. Kal phir jawab milenge. Emergency mein SOS dabayein ya 1122 par call karein.",
+    ur: "آج کے {n} سوال پورے ہو گئے۔ کل پھر جواب ملیں گے۔ ایمرجنسی میں فوری مدد دبائیں یا 1122 پر کال کریں۔",
   },
   restingAll: {
-    en: "Sage is resting for a little while on the free plan. Please ask again in about an hour. Emergency help always works: tap SOS, or call 1122.",
-    roman: "Sage free plan par thori der aaram kar raha hai. Taqreeban ek ghante baad dobara poochein. Emergency madad hamesha chalti hai: SOS dabayein, ya 1122 par call karein.",
-    ur: "سیج مفت پلان پر تھوڑی دیر آرام کر رہا ہے۔ تقریباً ایک گھنٹے بعد دوبارہ پوچھیں۔ ایمرجنسی مدد ہمیشہ چلتی ہے: فوری مدد دبائیں، یا 1122 پر کال کریں۔",
+    en: "Sage is busy right now. Please ask again in about an hour. For an emergency, tap SOS or call 1122.",
+    roman: "Sage abhi masroof hai. Taqreeban ek ghante baad dobara poochein. Emergency mein SOS dabayein ya 1122 par call karein.",
+    ur: "سیج ابھی مصروف ہے۔ تقریباً ایک گھنٹے بعد دوبارہ پوچھیں۔ ایمرجنسی میں فوری مدد دبائیں یا 1122 پر کال کریں۔",
   },
   // "Translate to English" switch in Sage, for Urdu families (each answer also in English, under the Urdu)
   translateEn: { en: "Translate to English", roman: "English mein tarjuma", ur: "انگریزی میں ترجمہ" },

@@ -17,6 +17,10 @@ model User {
   prefersVoice  Boolean   @default(false)
   city          String?
   relationship  String? // mother | father | grandparent | other | health_worker (self-described; staff roles come only from admins)
+  // The community tag (lib/community-tag.ts), asked at sign-up: the child's sex (male | female) and birth month
+  // ("YYYY-MM"). Other members see the relationship, the sex and a rough age only, never the birth month.
+  childSex      String?
+  childBorn     String?
   reportsConsentAt DateTime? // when the parent agreed to keep their child's reports in Bloom 21
   // Sign-in PIN (lib/pin.ts): while sign-in codes are shown on screen, this is what protects a family's account.
   // Only a scrypt hash is stored. Staff accounts use STAFF_PASSWORD instead.

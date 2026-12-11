@@ -6,7 +6,7 @@ import type { Msg } from "../index";
  * verified directory (data/facilities.json); nothing here names a hospital, a phone number or a doctor.
  */
 export const doctors = {
-  subtitle: { en: "Find the right specialist near you, call them, and keep your appointment dates here.", roman: "Apne qareeb sahih specialist dhoondein, unhein call karein, aur appointment ki tareekhein yahan rakhein.", ur: "اپنے قریب صحیح ماہر ڈاکٹر ڈھونڈیں، انہیں کال کریں، اور اپوائنٹمنٹ کی تاریخیں یہاں رکھیں۔" },
+  subtitle: { en: "Find the right specialist near you, and keep your appointment dates here.", roman: "Apne qareeb sahih specialist dhoondein, aur appointment ki tareekhein yahan rakhein.", ur: "اپنے قریب صحیح ماہر ڈاکٹر ڈھونڈیں، اور اپوائنٹمنٹ کی تاریخیں یہاں رکھیں۔" },
   needTitle: { en: "What do you need?", roman: "Aap ko kya chahiye?", ur: "آپ کو کیا چاہیے؟" },
   whereTitle: { en: "Where?", roman: "Kahan?", ur: "کہاں؟" },
   useLocation: { en: "Use my location", roman: "Meri location istemal karein", ur: "میری جگہ استعمال کریں" },
@@ -25,19 +25,19 @@ export const doctors = {
   canRefer: { en: "Can see your child and refer you", roman: "Bachay ko dekh kar aage bhej sakte hain", ur: "بچے کو دیکھ کر آگے بھیج سکتے ہیں" },
   fromWebsite: { en: "From the hospital's website (in English):", roman: "Hospital ki website se (English mein):", ur: "ہسپتال کی ویب سائٹ سے (انگریزی میں):" },
   noneOffer: {
-    en: "No hospital in our list offers {need} yet. These child doctors are nearest; they can see your child and refer you.",
-    roman: "Hamari list mein abhi koi hospital {need} nahi deta. Yeh qareeb tareen bachon ke doctor hain; woh bachay ko dekh kar aage bhej sakte hain.",
-    ur: "ہماری فہرست میں ابھی کوئی ہسپتال {need} کی سہولت نہیں دیتا۔ یہ قریب ترین بچوں کے ڈاکٹر ہیں؛ وہ بچے کو دیکھ کر آگے بھیج سکتے ہیں۔",
+    en: "No listed hospital offers {need} yet. These nearby child doctors can see your child and refer you.",
+    roman: "Abhi koi listed hospital {need} nahi deta. Yeh qareebi bachon ke doctor bachay ko dekh kar aage bhej sakte hain.",
+    ur: "ابھی کوئی درج ہسپتال {need} کی سہولت نہیں دیتا۔ یہ قریبی بچوں کے ڈاکٹر بچے کو دیکھ کر آگے بھیج سکتے ہیں۔",
   },
   listNote: {
-    en: "Only hospitals whose contact details we checked on their own website are listed. Call before you go: timings change.",
-    roman: "Sirf woh hospital list hain jin ka rabta hum ne un ki apni website se check kiya. Jaane se pehle call kar lein: waqt badalte rehte hain.",
-    ur: "صرف وہ ہسپتال درج ہیں جن کا رابطہ ہم نے ان کی اپنی ویب سائٹ سے چیک کیا۔ جانے سے پہلے کال کر لیں: اوقات بدلتے رہتے ہیں۔",
+    en: "Contact details are checked on each hospital's own website. Call before you go: timings change.",
+    roman: "Rabta har hospital ki apni website se check kiya gaya hai. Jaane se pehle call kar lein: waqt badalte rehte hain.",
+    ur: "رابطہ ہر ہسپتال کی اپنی ویب سائٹ سے چیک کیا گیا ہے۔ جانے سے پہلے کال کر لیں: اوقات بدلتے رہتے ہیں۔",
   },
   emergencyNote: {
-    en: "Trouble breathing, blue lips, a fit or a very sleepy baby: don't wait for an appointment. Go to the hospital emergency now or call 1122.",
-    roman: "Saans mein mushkil, neelay hont, daura ya bohat sust bacha: appointment ka intezar na karein. Foran hospital ki emergency jayein ya 1122 par call karein.",
-    ur: "سانس میں مشکل، نیلے ہونٹ، دورہ یا بہت سست بچہ: اپوائنٹمنٹ کا انتظار نہ کریں۔ فوراً ہسپتال کی ایمرجنسی جائیں یا 1122 پر کال کریں۔",
+    en: "Trouble breathing, blue lips, a fit or a very sleepy baby? Don't wait: go to the emergency now or call 1122.",
+    roman: "Saans mein mushkil, neelay hont, daura ya bohat sust bacha? Intezar na karein: foran emergency jayein ya 1122 par call karein.",
+    ur: "سانس میں مشکل، نیلے ہونٹ، دورہ یا بہت سست بچہ؟ انتظار نہ کریں: فوراً ایمرجنسی جائیں یا 1122 پر کال کریں۔",
   },
   saveAppt: { en: "Save appointment", roman: "Appointment save karein", ur: "اپوائنٹمنٹ محفوظ کریں" },
 
@@ -76,12 +76,12 @@ export const doctors = {
   // How to get an appointment (general guide)
   guideTitle: { en: "How to get an appointment", roman: "Appointment kaise lein", ur: "اپوائنٹمنٹ کیسے لیں" },
   guideIntro: {
-    en: "Start with the children's (paediatrics) OPD of a government or children's hospital. The child doctor examines your child and refers you to a specialist, such as the heart doctor.",
-    roman: "Sarkari ya bachon ke hospital ki bachon wali (paediatrics) OPD se shuru karein. Bachon ka doctor bachay ko dekh kar specialist, maslan dil ke doctor, ke paas bhejta hai.",
-    ur: "سرکاری یا بچوں کے ہسپتال کی بچوں والی (پیڈیاٹرکس) او پی ڈی سے شروع کریں۔ بچوں کا ڈاکٹر بچے کو دیکھ کر ماہر ڈاکٹر، مثلاً دل کے ڈاکٹر، کے پاس بھیجتا ہے۔",
+    en: "Start at the children's OPD of a government or children's hospital. The child doctor will refer you to a specialist.",
+    roman: "Sarkari ya bachon ke hospital ki bachon wali OPD se shuru karein. Bachon ka doctor aap ko specialist ke paas bhejega.",
+    ur: "سرکاری یا بچوں کے ہسپتال کی بچوں والی او پی ڈی سے شروع کریں۔ بچوں کا ڈاکٹر آپ کو ماہر ڈاکٹر کے پاس بھیجے گا۔",
   },
   step1: { en: "Go early in the morning. Morning OPD often starts around 8 am and queues form early.", roman: "Subah jaldi jayein. Subah ki OPD aksar 8 baje ke qareeb shuru hoti hai aur line jaldi lag jaati hai.", ur: "صبح جلدی جائیں۔ صبح کی او پی ڈی اکثر 8 بجے کے قریب شروع ہوتی ہے اور لائن جلدی لگ جاتی ہے۔" },
-  step2: { en: "Get an OPD slip (parchi) or token at the registration counter. In government hospitals it is free or costs very little.", roman: "Registration counter se OPD ki parchi ya token lein. Sarkari hospital mein yeh muft ya bohat sasti hoti hai.", ur: "رجسٹریشن کاؤنٹر سے او پی ڈی کی پرچی یا ٹوکن لیں۔ سرکاری ہسپتال میں یہ مفت یا بہت سستی ہوتی ہے۔" },
+  step2: { en: "Get an OPD slip (parchi) at the registration counter. It's free or cheap in government hospitals.", roman: "Registration counter se OPD ki parchi lein. Sarkari hospital mein yeh muft ya sasti hoti hai.", ur: "رجسٹریشن کاؤنٹر سے او پی ڈی کی پرچی لیں۔ سرکاری ہسپتال میں یہ مفت یا سستی ہوتی ہے۔" },
   step3: { en: "Wait for your number at the right clinic. Ask a guard or the information desk which room.", roman: "Sahih clinic ke bahar apni baari ka intezar karein. Guard ya information desk se kamre ka poochein.", ur: "صحیح کلینک کے باہر اپنی باری کا انتظار کریں۔ گارڈ یا معلومات کے کاؤنٹر سے کمرے کا پوچھیں۔" },
   step4: { en: "Keep the parchi and all papers safe: you need them for tests, medicines and the next visit.", roman: "Parchi aur saare kaghaz sambhal kar rakhein: test, dawai aur agli dafa ke liye zaroorat hogi.", ur: "پرچی اور سارے کاغذ سنبھال کر رکھیں: ٹیسٹ، دوا اور اگلی بار کے لیے ضرورت ہوگی۔" },
   step5: { en: "Ask when to come back and which day the specialist clinic runs. Then save the date here.", roman: "Poochein ke dobara kab aana hai aur specialist clinic kis din hota hai. Phir tareekh yahan save kar lein.", ur: "پوچھیں کہ دوبارہ کب آنا ہے اور ماہر ڈاکٹر کا کلینک کس دن ہوتا ہے۔ پھر تاریخ یہاں محفوظ کر لیں۔" },

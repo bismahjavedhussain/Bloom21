@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { moderate, noteJSON } from "@/lib/moderation";
-import { publicPost, sniffAudio, voiceMeta, VOICE_LIMITS } from "@/lib/community";
+import { publicPost, postInclude, sniffAudio, VOICE_LIMITS } from "@/lib/community";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gro
       groupId, userId: user.id, authorName: user.name || "Parent", content, status, modReason: reason, modNote,
       voice: { create: { mime, bytes, sizeBytes: bytes.length, durationSec: Math.round(durationSec * 10) / 10, transcribed: !!transcript } },
     },
-    include: voiceMeta,
+    include: postInclude,
   });
   return NextResponse.json({ post: publicPost(post), moderation: { status, reason } });
 }

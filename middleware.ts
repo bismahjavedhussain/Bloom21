@@ -6,12 +6,13 @@ import { NextResponse, type NextRequest } from "next/server";
  *   no session              → /join     (sign up / sign in)
  *   "/"                     → /sage, or the first gate that applies
  * Public, always reachable without an account and offline: /emergency, /breathing, /voice-check, /welcome, /join.
- * Also public (Google Play links to them): /privacy and /delete-account.
+ * Also public (Google Play links to them): /privacy and /delete-account. And /opengraph-image, the picture of a shared
+ * link's card (app/opengraph-image.tsx): WhatsApp and others fetch it without any cookies.
  * Static files (anything with a dot: sw.js, offline.html, manifest, icons), /api and /_next never pass through here,
  * so the service worker and the offline page can never be redirected.
  * Sliding sign-in: once a day the session cookie is re-issued with a fresh one-year lifetime.
  */
-const PUBLIC = ["/emergency", "/breathing", "/voice-check", "/welcome", "/join", "/privacy", "/delete-account"];
+const PUBLIC = ["/emergency", "/breathing", "/voice-check", "/welcome", "/join", "/privacy", "/delete-account", "/opengraph-image"];
 const ONE_YEAR = 365 * 86400;
 
 export function middleware(req: NextRequest) {

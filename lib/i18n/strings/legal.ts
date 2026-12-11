@@ -15,9 +15,10 @@ export const legal = {
     ur: "بلوم 21 پاکستان میں ڈاؤن سنڈروم والے بچوں کے خاندانوں کی مدد کرتا ہے۔ اس صفحے پر لکھا ہے کہ ایپ کون سی معلومات رکھتی ہے، کیوں، اور کون دیکھتا ہے، اور آپ اسے کیسے مٹا سکتے ہیں۔",
   },
   demoNote: {
-    en: "This is a test version. Sign-in codes are shown on screen, so please use the demo accounts and don't enter a real family's details.",
-    roman: "Yeh test version hai. Sign-in code screen par nazar aata hai, is liye demo accounts istemal karein aur kisi asli khandan ki maloomat na likhein.",
-    ur: "یہ ٹیسٹ ورژن ہے۔ سائن اِن کوڈ اسکرین پر نظر آتا ہے، اس لیے ڈیمو اکاؤنٹس استعمال کریں اور کسی اصل خاندان کی معلومات نہ لکھیں۔",
+    // While sign-in codes appear on screen (SHOW_DEV_OTP): said plainly, with what keeps the account safe.
+    en: "For now, your sign-in code appears on screen instead of by text message. Your PIN keeps your account safe, so keep it private.",
+    roman: "Abhi sign-in code text message ke bajaye screen par nazar aata hai. Aap ka PIN aap ke account ko mehfooz rakhta hai, is liye isay kisi ko na batayein.",
+    ur: "ابھی سائن اِن کوڈ ٹیکسٹ میسج کے بجائے اسکرین پر نظر آتا ہے۔ آپ کا پن آپ کے اکاؤنٹ کو محفوظ رکھتا ہے، اس لیے اسے کسی کو نہ بتائیں۔",
   },
 
   collectH: { en: "What the app keeps", roman: "App kya rakhti hai", ur: "ایپ کیا رکھتی ہے" },
@@ -97,9 +98,9 @@ export const legal = {
   },
   securityH: { en: "Keeping it safe", roman: "Hifazat", ur: "حفاظت" },
   securityBody: {
-    en: "The connection is encrypted (https), signing in needs a code sent to your mobile, and each person sees only what their role allows. On a shared phone, sign out in Settings when you're done. No system is perfectly secure; tell us at once if you think something is wrong.",
-    roman: "Connection encrypted hai (https), sign in ke liye aap ke mobile par bheja gaya code chahiye, aur har shakhs sirf wohi dekhta hai jis ki us ke kirdar mein ijazat hai. Mushtarka phone par kaam khatam kar ke Settings mein sign out karein. Koi nizam mukammal mehfooz nahi hota; agar kuch ghalat lage to foran humein batayein.",
-    ur: "کنکشن انکرپٹڈ ہے (https)، سائن اِن کے لیے آپ کے موبائل پر بھیجا گیا کوڈ چاہیے، اور ہر شخص صرف وہی دیکھتا ہے جس کی اس کے کردار میں اجازت ہے۔ مشترکہ فون پر کام ختم کر کے ترتیبات میں سائن آؤٹ کریں۔ کوئی نظام مکمل محفوظ نہیں ہوتا؛ اگر کچھ غلط لگے تو فوراً ہمیں بتائیں۔",
+    en: "The connection is encrypted (https), signing in needs a one-time code and your PIN (staff: a staff password), and each person sees only what their role allows. On a shared phone, sign out in Settings when you're done. No system is perfectly secure; tell us at once if you think something is wrong.",
+    roman: "Connection encrypted hai (https), sign in ke liye ek baar ka code aur aap ka PIN chahiye (staff: staff password), aur har shakhs sirf wohi dekhta hai jis ki us ke kirdar mein ijazat hai. Mushtarka phone par kaam khatam kar ke Settings mein sign out karein. Koi nizam mukammal mehfooz nahi hota; agar kuch ghalat lage to foran humein batayein.",
+    ur: "کنکشن انکرپٹڈ ہے (https)، سائن اِن کے لیے ایک بار کا کوڈ اور آپ کا پن چاہیے (عملہ: اسٹاف پاس ورڈ)، اور ہر شخص صرف وہی دیکھتا ہے جس کی اس کے کردار میں اجازت ہے۔ مشترکہ فون پر کام ختم کر کے ترتیبات میں سائن آؤٹ کریں۔ کوئی نظام مکمل محفوظ نہیں ہوتا؛ اگر کچھ غلط لگے تو فوراً ہمیں بتائیں۔",
   },
   changesH: { en: "Changes and contact", roman: "Tabdeeliyan aur raabta", ur: "تبدیلیاں اور رابطہ" },
   changesBody: {

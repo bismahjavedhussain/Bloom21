@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { TextField, Field, inputClass } from "@/components/ui/TextField";
 import { currentTheme, setTextSize, setTheme } from "./prefs";
+import { ChildTagFields } from "@/components/onboarding/ChildTagFields";
 
 const ST = S.settings;
 
@@ -44,12 +45,18 @@ export function DisplayControls({ theme, size }: { theme: Theme; size: TextSize 
   );
 }
 
-export function ProfileEditor({ name, city, cities }: { name: string; city: string; cities: string[] }) {
+/**
+ * The profile sheet: name, city and, for families, their child (the community tag, lib/community-tag.ts). `child` is
+ * null for staff and health workers, who aren't asked about a child.
+ */
+export function ProfileEditor({ name, city, cities, child }: { name: string; city: string; cities: string[]; child: { sex: string; born: string } | null }) {
   const tx = useTx();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [n, setN] = useState(name);
   const [c, setC] = useState(city);
+  const [sex, setSex] = useState(child?.sex ?? "");
+  const [born, setBorn] = useState(child?.born ?? "");
   const [err, setErr] = useState(false);
   const [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent) {
@@ -57,7 +64,8 @@ export function ProfileEditor({ name, city, cities }: { name: string; city: stri
     if (!n.trim()) { setErr(true); return; }
     setBusy(true);
     try {
-      const r = await fetch("/api/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: n, city: c }) });
+      const body = { name: n, city: c, ...(child ? { ...(sex ? { childSex: sex } : {}), ...(born ? { childBorn: born } : {}) } : {}) };
+      const r = await fetch("/api/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       // Redraw this page with the new name and city, without reloading the whole app.
       if (r.ok) { setOpen(false); router.refresh(); }
     } finally { setBusy(false); }
@@ -72,7 +80,8 @@ export function ProfileEditor({ name, city, cities }: { name: string; city: stri
             <input id="settings-city" list="settings-cities" value={c} onChange={(e) => setC(e.target.value)} className={inputClass()} />
             <datalist id="settings-cities">{cities.map((x) => <option key={x} value={x} />)}</datalist>
           </Field>
-          <Button type="submit" full size="lg" disabled={busy}><T s={ST.saveProfile} /></Button>
+          {child && <ChildTagFields idPrefix="settings" sex={sex} born={born} onSex={setSex} onBorn={setBorn} />}
+          <Button type="submit" full size="lg" disabled={busy} data-testid="save-profile"><T s={ST.saveProfile} /></Button>
         </form>
       </Sheet>
     </>

@@ -91,7 +91,8 @@ export function DoctorFinder({ facilities, cities, initialNeed, initialCity, kid
 
           <Panel id="need-title" icon={<Search size={18} />} hue="sky" title={<T s={D.needTitle} />}>
             {/* Phones: one swipeable row (labels stacked per language); wider screens: wrapped. Each need has its own colour and icon. */}
-            <div ref={chipRow} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="radiogroup" aria-label={tx(D.needTitle)}>
+            {/* chip-row: the chosen chip's ring and shadow fit inside the padding (a scroller clips what's outside it) */}
+            <div ref={chipRow} className="chip-row -mx-4 -mb-2 -mt-1 flex gap-2 overflow-x-auto px-4 pb-3 pt-2 [scrollbar-width:none]" role="radiogroup" aria-label={tx(D.needTitle)}>
               {chips.map(({ id, label, icon: Icon, hue }) => {
                 const on = need === id;
                 return (

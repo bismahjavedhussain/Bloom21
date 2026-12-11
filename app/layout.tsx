@@ -13,9 +13,15 @@ const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito", display: 
 const naskh = Noto_Naskh_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-naskh", display: "swap" });
 const nastaliq = Noto_Nastaliq_Urdu({ subsets: ["arabic"], weight: ["400", "600", "700"], variable: "--font-nastaliq", display: "swap" });
 
+// The link card WhatsApp and others show for a shared link: app/opengraph-image.tsx, with this title and text.
+// SITE_URL: the public address (a custom domain later); absolute links in the card are built from it.
+const DESCRIPTION = "Support for families of children with Down syndrome in Pakistan: answers in Urdu and English, a parent community, checkup plans and doctors near you.";
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL || "https://bloom21.onrender.com"),
   title: "Bloom 21",
-  description: "Bloom 21: Sage, an Urdu and English AI companion, a parent community, the child registry and care plan, and the nearest doctors, for families of children with Down syndrome in Pakistan.",
+  description: DESCRIPTION,
+  openGraph: { type: "website", siteName: "Bloom 21", title: "Bloom 21", description: DESCRIPTION, locale: "en_PK", alternateLocale: ["ur_PK"] },
+  twitter: { card: "summary_large_image", title: "Bloom 21", description: DESCRIPTION },
   manifest: "/manifest.webmanifest",
   applicationName: "Bloom 21",
   appleWebApp: { capable: true, title: "Bloom 21", statusBarStyle: "default" },

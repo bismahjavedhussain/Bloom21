@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { Field, TextField, inputClass } from "@/components/ui/TextField";
 import { cx } from "@/components/ui/cx";
+import { parseBornMonth } from "@/lib/community-tag";
+import { ChildTagFields } from "./ChildTagFields";
 
 const O = S.onboarding;
 const RELS: { value: string; label: Msg }[] = [
@@ -19,7 +21,7 @@ const RELS: { value: string; label: Msg }[] = [
 ];
 const API_ERRORS: Record<string, Msg> = {
   bad_phone: O.errPhone, wrong_code: O.errWrongCode, expired: O.errExpired, burned: O.errTooMany, too_many: O.errTooMany,
-  staff_not_set_up: O.errStaffNotSetUp, bad_pin: O.errPinFormat,
+  staff_not_set_up: O.errStaffNotSetUp, bad_pin: O.errPinFormat, child_info: O.errChildBorn,
 };
 /** An error from the server, with its numbers filled in (tries left, minutes locked). */
 const apiError = (j: { code?: string; left?: number; minutes?: number }): Msg =>
@@ -43,6 +45,10 @@ export function JoinForm({ next, cities, devMode }: { next: string | null; citie
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [rel, setRel] = useState("mother");
+  // The child (community tag, lib/community-tag.ts): asked of every family, not of health workers.
+  const [childSex, setChildSex] = useState("");
+  const [childBorn, setChildBorn] = useState("");
+  const asksChild = rel !== "health_worker";
   const [city, setCity] = useState("");
   const [consent, setConsent] = useState(false);
   const [code, setCode] = useState("");
@@ -67,6 +73,8 @@ export function JoinForm({ next, cities, devMode }: { next: string | null; citie
     const e: Record<string, Msg | null> = {
       phone: validPhone(phone) ? null : O.errPhone,
       name: mode === "new" && !name.trim() ? O.errName : null,
+      childSex: mode === "new" && asksChild && !childSex ? O.errChildSex : null,
+      childBorn: mode === "new" && asksChild && !parseBornMonth(childBorn) ? O.errChildBorn : null,
       consent: mode === "new" && !consent ? O.errConsent : null,
     };
     setErrs(e);
@@ -99,7 +107,7 @@ export function JoinForm({ next, cities, devMode }: { next: string | null; citie
     } catch { setFormErr(S.common.serverDown); } finally { setBusy(false); }
   }
 
-  const profile = () => (mode === "new" || needsProfile ? { name, relationship: rel, city } : {});
+  const profile = () => (mode === "new" || needsProfile ? { name, relationship: rel, city, ...(asksChild ? { childSex, childBorn } : {}) } : {});
   function askPin(m: "enter" | "create" | "staff") {
     setPinMode(m); setPin(""); setPin2(""); setErrs({}); setStep("pin");
   }
@@ -162,6 +170,11 @@ export function JoinForm({ next, cities, devMode }: { next: string | null; citie
                 </div>
                 {rel === "health_worker" && <p className="text-footnote text-ink-2"><T s={O.workerNote} /></p>}
               </Field>
+              {asksChild && (
+                <ChildTagFields sex={childSex} born={childBorn} sexError={errs.childSex} bornError={errs.childBorn}
+                  onSex={(v) => { setChildSex(v); setErrs((e) => ({ ...e, childSex: null })); }}
+                  onBorn={(v) => { setChildBorn(v); setErrs((e) => ({ ...e, childBorn: null })); }} />
+              )}
               <Field label={<span><T s={O.city} /> <span className="font-normal text-ink-2">(<T s={S.common.optional} />)</span></span>} hint={<T s={O.cityHint} />} htmlFor="join-city">
                 <input id="join-city" list="b21-cities" value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" className={inputClass()} />
                 <datalist id="b21-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
