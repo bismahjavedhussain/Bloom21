@@ -1,0 +1,97 @@
+import type { Msg } from "../index";
+
+/**
+ * The Doctors tab: a self-service finder (no booking through the app), saved appointment dates, and the
+ * general guide from knowledge/en/pakistan-getting-appointment.md. Hospital details come only from the
+ * verified directory (data/facilities.json); nothing here names a hospital, a phone number or a doctor.
+ */
+export const doctors = {
+  subtitle: { en: "Find the right specialist near you, call them, and keep your appointment dates here.", roman: "Apne qareeb sahih specialist dhoondein, unhein call karein, aur appointment ki tareekhein yahan rakhein.", ur: "اپنے قریب صحیح ماہر ڈاکٹر ڈھونڈیں، انہیں کال کریں، اور اپوائنٹمنٹ کی تاریخیں یہاں رکھیں۔" },
+  needTitle: { en: "What do you need?", roman: "Aap ko kya chahiye?", ur: "آپ کو کیا چاہیے؟" },
+  whereTitle: { en: "Where?", roman: "Kahan?", ur: "کہاں؟" },
+  useLocation: { en: "Use my location", roman: "Meri location istemal karein", ur: "میری جگہ استعمال کریں" },
+  locating: { en: "Finding you…", roman: "Location dhoond rahe hain…", ur: "جگہ ڈھونڈ رہے ہیں…" },
+  locationDenied: { en: "Location is off. Choose your city instead.", roman: "Location band hai. Apna shehar chunein.", ur: "لوکیشن بند ہے۔ اپنا شہر چنیں۔" },
+  locationPrivate: { en: "Your location stays on this phone.", roman: "Aap ki location isi phone par rehti hai.", ur: "آپ کی جگہ اسی فون پر رہتی ہے۔" },
+  nearYou: { en: "Near you (around {city})", roman: "Aap ke qareeb ({city} ke aas paas)", ur: "آپ کے قریب ({city} کے آس پاس)" },
+  chooseCity: { en: "Choose a city", roman: "Shehar chunein", ur: "شہر چنیں" },
+  results: { en: "Nearest matches", roman: "Qareeb tareen options", ur: "قریب ترین مقامات" },
+  pickCity: { en: "Choose a city or use your location to see the nearest hospitals.", roman: "Qareeb tareen hospital dekhne ke liye shehar chunein ya apni location istemal karein.", ur: "قریب ترین ہسپتال دیکھنے کے لیے شہر چنیں یا اپنی جگہ استعمال کریں۔" },
+  aboutKm: { en: "about {n} km", roman: "taqreeban {n} km", ur: "تقریباً {n} کلومیٹر" },
+  sameCity: { en: "In your city", roman: "Aap ke shehar mein", ur: "آپ کے شہر میں" },
+  typePublic: { en: "Government", roman: "Sarkari", ur: "سرکاری" },
+  typePrivate: { en: "Private", roman: "Private", ur: "پرائیویٹ" },
+  typeCharity: { en: "Charity", roman: "Falahi", ur: "فلاحی" },
+  canRefer: { en: "Can see your child and refer you", roman: "Bachay ko dekh kar aage bhej sakte hain", ur: "بچے کو دیکھ کر آگے بھیج سکتے ہیں" },
+  fromWebsite: { en: "From the hospital's website (in English):", roman: "Hospital ki website se (English mein):", ur: "ہسپتال کی ویب سائٹ سے (انگریزی میں):" },
+  noneOffer: {
+    en: "No hospital in our list offers {need} yet. These child doctors are nearest; they can see your child and refer you.",
+    roman: "Hamari list mein abhi koi hospital {need} nahi deta. Yeh qareeb tareen bachon ke doctor hain; woh bachay ko dekh kar aage bhej sakte hain.",
+    ur: "ہماری فہرست میں ابھی کوئی ہسپتال {need} کی سہولت نہیں دیتا۔ یہ قریب ترین بچوں کے ڈاکٹر ہیں؛ وہ بچے کو دیکھ کر آگے بھیج سکتے ہیں۔",
+  },
+  listNote: {
+    en: "Only hospitals whose contact details we checked on their own website are listed. Call before you go: timings change.",
+    roman: "Sirf woh hospital list hain jin ka rabta hum ne un ki apni website se check kiya. Jaane se pehle call kar lein: waqt badalte rehte hain.",
+    ur: "صرف وہ ہسپتال درج ہیں جن کا رابطہ ہم نے ان کی اپنی ویب سائٹ سے چیک کیا۔ جانے سے پہلے کال کر لیں: اوقات بدلتے رہتے ہیں۔",
+  },
+  emergencyNote: {
+    en: "Trouble breathing, blue lips, a fit or a very sleepy baby: don't wait for an appointment. Go to the hospital emergency now or call 1122.",
+    roman: "Saans mein mushkil, neelay hont, daura ya bohat sust bacha: appointment ka intezar na karein. Foran hospital ki emergency jayein ya 1122 par call karein.",
+    ur: "سانس میں مشکل، نیلے ہونٹ، دورہ یا بہت سست بچہ: اپوائنٹمنٹ کا انتظار نہ کریں۔ فوراً ہسپتال کی ایمرجنسی جائیں یا 1122 پر کال کریں۔",
+  },
+  saveAppt: { en: "Save appointment", roman: "Appointment save karein", ur: "اپوائنٹمنٹ محفوظ کریں" },
+
+  // Appointments
+  yourAppts: { en: "Your appointments", roman: "Aap ki appointments", ur: "آپ کی اپوائنٹمنٹس" },
+  noAppts: {
+    en: "No appointments yet. After you book one by phone or at the OPD, save the date here so you don't forget.",
+    roman: "Abhi koi appointment nahi. Phone ya OPD se appointment lene ke baad tareekh yahan save kar lein taake bhool na jayein.",
+    ur: "ابھی کوئی اپوائنٹمنٹ نہیں۔ فون یا او پی ڈی سے اپوائنٹمنٹ لینے کے بعد تاریخ یہاں محفوظ کر لیں تاکہ بھول نہ جائیں۔",
+  },
+  addAppt: { en: "Add an appointment", roman: "Appointment shamil karein", ur: "اپوائنٹمنٹ شامل کریں" },
+  apptDate: { en: "Date", roman: "Tareekh", ur: "تاریخ" },
+  apptTime: { en: "Time", roman: "Waqt", ur: "وقت" },
+  apptPlace: { en: "Hospital or clinic", roman: "Hospital ya clinic", ur: "ہسپتال یا کلینک" },
+  apptSpecialty: { en: "Which doctor", roman: "Kaunsa doctor", ur: "کون سا ڈاکٹر" },
+  apptChild: { en: "For", roman: "Kis ke liye", ur: "کس کے لیے" },
+  apptNote: { en: "Note (room number, what to ask…)", roman: "Note (kamra number, kya poochna hai…)", ur: "نوٹ (کمرہ نمبر، کیا پوچھنا ہے…)" },
+  noChildLink: { en: "Not linked to a child", roman: "Kisi bachay se nahi", ur: "کسی بچے سے نہیں" },
+  otherDoctor: { en: "Other doctor", roman: "Koi aur doctor", ur: "کوئی اور ڈاکٹر" },
+  apptSaved: { en: "Saved. You'll find it here and on your child's page.", roman: "Save ho gayi. Yeh yahan aur aap ke bachay ke page par milegi.", ur: "محفوظ ہو گئی۔ یہ یہاں اور آپ کے بچے کے صفحے پر ملے گی۔" },
+  addToCalendar: { en: "Add to calendar", roman: "Calendar mein dalein", ur: "کیلنڈر میں ڈالیں" },
+  markDone: { en: "Done", roman: "Ho gaya", ur: "ہو گیا" },
+  cancelAppt: { en: "Cancel it", roman: "Mansookh karein", ur: "منسوخ کریں" },
+  confirmDelete: { en: "Delete this appointment?", roman: "Yeh appointment mita dein?", ur: "یہ اپوائنٹمنٹ مٹا دیں؟" },
+  statusDone: { en: "Done", roman: "Ho gaya", ur: "ہو گیا" },
+  statusCancelled: { en: "Cancelled", roman: "Mansookh", ur: "منسوخ" },
+  apptToday: { en: "Your appointment is today", roman: "Aap ki appointment aaj hai", ur: "آپ کی اپوائنٹمنٹ آج ہے" },
+  apptTomorrow: { en: "Your appointment is tomorrow", roman: "Aap ki appointment kal hai", ur: "آپ کی اپوائنٹمنٹ کل ہے" },
+  bringReminder: { en: "Take the CNIC, the child's B-Form and all earlier reports.", roman: "Shanakhti card, bachay ka B-Form aur saari purani reports saath le jayein.", ur: "شناختی کارڈ، بچے کا ب فارم اور ساری پرانی رپورٹیں ساتھ لے جائیں۔" },
+  errDate: { en: "Choose the date of the appointment.", roman: "Appointment ki tareekh chunein.", ur: "اپوائنٹمنٹ کی تاریخ چنیں۔" },
+  errPlace: { en: "Write the hospital or clinic name.", roman: "Hospital ya clinic ka naam likhein.", ur: "ہسپتال یا کلینک کا نام لکھیں۔" },
+  errSave: { en: "Could not save. Please try again.", roman: "Save nahi ho saka. Dobara koshish karein.", ur: "محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
+  upcoming: { en: "Upcoming", roman: "Aane wali", ur: "آنے والی" },
+  past: { en: "Earlier", roman: "Pehle wali", ur: "پہلے والی" },
+
+  // How to get an appointment (general guide)
+  guideTitle: { en: "How to get an appointment", roman: "Appointment kaise lein", ur: "اپوائنٹمنٹ کیسے لیں" },
+  guideIntro: {
+    en: "Start with the children's (paediatrics) OPD of a government or children's hospital. The child doctor examines your child and refers you to a specialist, such as the heart doctor.",
+    roman: "Sarkari ya bachon ke hospital ki bachon wali (paediatrics) OPD se shuru karein. Bachon ka doctor bachay ko dekh kar specialist, maslan dil ke doctor, ke paas bhejta hai.",
+    ur: "سرکاری یا بچوں کے ہسپتال کی بچوں والی (پیڈیاٹرکس) او پی ڈی سے شروع کریں۔ بچوں کا ڈاکٹر بچے کو دیکھ کر ماہر ڈاکٹر، مثلاً دل کے ڈاکٹر، کے پاس بھیجتا ہے۔",
+  },
+  step1: { en: "Go early in the morning. Morning OPD often starts around 8 am and queues form early.", roman: "Subah jaldi jayein. Subah ki OPD aksar 8 baje ke qareeb shuru hoti hai aur line jaldi lag jaati hai.", ur: "صبح جلدی جائیں۔ صبح کی او پی ڈی اکثر 8 بجے کے قریب شروع ہوتی ہے اور لائن جلدی لگ جاتی ہے۔" },
+  step2: { en: "Get an OPD slip (parchi) or token at the registration counter. In government hospitals it is free or costs very little.", roman: "Registration counter se OPD ki parchi ya token lein. Sarkari hospital mein yeh muft ya bohat sasti hoti hai.", ur: "رجسٹریشن کاؤنٹر سے او پی ڈی کی پرچی یا ٹوکن لیں۔ سرکاری ہسپتال میں یہ مفت یا بہت سستی ہوتی ہے۔" },
+  step3: { en: "Wait for your number at the right clinic. Ask a guard or the information desk which room.", roman: "Sahih clinic ke bahar apni baari ka intezar karein. Guard ya information desk se kamre ka poochein.", ur: "صحیح کلینک کے باہر اپنی باری کا انتظار کریں۔ گارڈ یا معلومات کے کاؤنٹر سے کمرے کا پوچھیں۔" },
+  step4: { en: "Keep the parchi and all papers safe: you need them for tests, medicines and the next visit.", roman: "Parchi aur saare kaghaz sambhal kar rakhein: test, dawai aur agli dafa ke liye zaroorat hogi.", ur: "پرچی اور سارے کاغذ سنبھال کر رکھیں: ٹیسٹ، دوا اور اگلی بار کے لیے ضرورت ہوگی۔" },
+  step5: { en: "Ask when to come back and which day the specialist clinic runs. Then save the date here.", roman: "Poochein ke dobara kab aana hai aur specialist clinic kis din hota hai. Phir tareekh yahan save kar lein.", ur: "پوچھیں کہ دوبارہ کب آنا ہے اور ماہر ڈاکٹر کا کلینک کس دن ہوتا ہے۔ پھر تاریخ یہاں محفوظ کر لیں۔" },
+  bringTitle: { en: "What to bring", roman: "Kya le kar jayein", ur: "کیا لے کر جائیں" },
+  bring1: { en: "Mother's or father's CNIC (original and a photocopy)", roman: "Maa ya baap ka shanakhti card (asal aur photocopy)", ur: "ماں یا باپ کا شناختی کارڈ (اصل اور فوٹو کاپی)" },
+  bring2: { en: "The child's B-Form or birth certificate", roman: "Bachay ka B-Form ya paidaishi certificate", ur: "بچے کا ب فارم یا پیدائشی سرٹیفکیٹ" },
+  bring3: { en: "All earlier reports: discharge papers, echo, chromosome test, thyroid tests, prescriptions", roman: "Saari purani reports: discharge ke kaghaz, echo, chromosome test, thyroid test, nuskhe", ur: "ساری پرانی رپورٹیں: ڈسچارج کے کاغذ، ایکو، کروموسوم ٹیسٹ، تھائیرائیڈ ٹیسٹ، نسخے" },
+  bring4: { en: "The vaccination card", roman: "Teekon ka card", ur: "ٹیکوں کا کارڈ" },
+  bring5: { en: "A notebook with your questions, the child's weight and medicines", roman: "Aik copy jis mein aap ke sawal, bachay ka wazan aur dawaiyan likhi hon", ur: "ایک کاپی جس میں آپ کے سوال، بچے کا وزن اور دوائیں لکھی ہوں" },
+  bring6: { en: "Water, food, nappies and a shawl: waits can be long", roman: "Paani, khana, pampers aur chadar: intezar lamba ho sakta hai", ur: "پانی، کھانا، پیمپر اور چادر: انتظار لمبا ہو سکتا ہے" },
+  askDoctor: { en: "Ask the doctor: What is the problem? What should I do at home? When should I come back?", roman: "Doctor se poochein: Masla kya hai? Ghar par kya karoon? Dobara kab aaun?", ur: "ڈاکٹر سے پوچھیں: مسئلہ کیا ہے؟ گھر پر کیا کروں؟ دوبارہ کب آؤں؟" },
+  guideSource: { en: "From Bloom 21's guide “How to get a hospital appointment in Pakistan”. Each hospital's own rules differ.", roman: "Bloom 21 ki guide “Pakistan mein hospital appointment kaise lein” se. Har hospital ke apne qaide hote hain.", ur: "بلوم 21 کی رہنمائی «پاکستان میں ہسپتال میں ڈاکٹر کو کیسے دکھائیں» سے۔ ہر ہسپتال کے اپنے قاعدے ہوتے ہیں۔" },
+} satisfies Record<string, Msg>;

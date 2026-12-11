@@ -15,10 +15,17 @@ const eslintConfig = [
     ignores: [
       "node_modules/**",
       ".next/**",
+      ".next-prod/**", // production test build (npm run prod:test)
+      ".next-deploy/**", // local test of the deployment build (Postgres; docs/DEPLOY.md)
       "out/**",
       "build/**",
       "next-env.d.ts",
     ],
+  },
+  {
+    // End-to-end tests are plain Node CommonJS scripts.
+    files: ["tests/**/*.cjs", "scripts/**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
   },
 ];
 

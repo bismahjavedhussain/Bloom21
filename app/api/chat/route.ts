@@ -1,0 +1,108 @@
+import { NextRequest } from "next/server";
+import { prisma } from "@/lib/db";
+import { getSessionUser, childrenForUser } from "@/lib/auth";
+import { runAssistant } from "@/lib/agent/assistant";
+import { isAppPage } from "@/lib/agent/appHelp";
+import { isMoment } from "@/lib/agent/moments";
+import type { Lang } from "@/lib/agent/lang";
+import { LANG_COOKIE, parseLangs } from "@/lib/i18n";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({}));
+  // Optional photo: JPEG/PNG/WebP data URL, at most ~3 MB. Analysed in memory and never stored.
+  const image: string | null =
+    typeof body.image === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(body.image) && body.image.length <= 4_000_000
+      ? body.image
+      : null;
+  if (body.image && !image) return new Response(JSON.stringify({ error: "Photo must be a JPEG/PNG under 3 MB" }), { status: 400 });
+  const message: string = ((body.message || "").toString().trim() || (image ? "Please look at this photo of my child. What should I check?" : ""));
+  if (!message) return new Response(JSON.stringify({ error: "empty message" }), { status: 400 });
+
+  const user = await getSessionUser();
+  let childId: string | null = body.childId || null;
+  if (user && childId) {
+    // Only allow children this user can see.
+    const allowed = await childrenForUser(user);
+    if (!allowed.some((c) => c.id === childId)) childId = null;
+  } else if (!user) childId = null;
+  if (user && !childId && user.role === "parent") {
+    const kids = await childrenForUser(user);
+    childId = kids[0]?.id || null;
+  }
+
+  let conversationId: string | null = body.conversationId || null;
+  if (conversationId) {
+    const conv = await prisma.conversation.findUnique({ where: { id: conversationId } });
+    if (!conv || (conv.userId && conv.userId !== user?.id)) conversationId = null;
+  }
+  if (!conversationId) {
+    const conv = await prisma.conversation.create({ data: { userId: user?.id || null, childId } });
+    conversationId = conv.id;
+  }
+  const prior = await prisma.message.findMany({ where: { conversationId }, orderBy: { createdAt: "asc" }, take: 20 });
+  const history = prior.slice(-6).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+
+  await prisma.message.create({ data: { conversationId, role: "user", content: image ? `${message}\n[📷 photo attached — not stored]` : message } });
+
+  // The family's chosen languages: sent by the app, else the language cookie, else the profile. With none of these,
+  // null means "answer in the question's own language" (one generation, not three).
+  const langs: Lang[] | null = parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : body.langs)
+    ?? parseLangs(req.cookies.get(LANG_COOKIE)?.value) ?? parseLangs(user?.language);
+
+  const encoder = new TextEncoder();
+  const convId = conversationId;
+  // If the parent leaves (another tab, the phone locks), the answer is still finished and saved, so the chat history
+  // has it when they come back. Writing to a closed stream used to throw here and the answer was lost.
+  let gone = false;
+  const stream = new ReadableStream({
+    cancel() { gone = true; },
+    async start(controller) {
+      const send = (obj: unknown) => {
+        if (gone) return;
+        try { controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n")); } catch { gone = true; }
+      };
+      send({ type: "conversation", conversationId: convId });
+      let meta: unknown = null;
+      let emergency = "";
+      const emergencyByLang: Partial<Record<Lang, string>> = {};
+      const failedLangs: Lang[] = [];
+      let tookMs: number | undefined;
+      let text = "";
+      let texts: Partial<Record<Lang, string>> | null = null;
+      for await (const ev of runAssistant({
+        message, history, childId, userId: user?.id, userCity: user?.city, voice: !!body.voice, image,
+        lang: (["ur", "roman", "en"].includes(body.lang) ? body.lang : null) as Lang | null,
+        langs,
+        // A child's reports are private to their parents: staff asking about a child never get them.
+        withReports: user?.role === "parent" && !!childId,
+        // The screen the Sage helper was opened from (only a known screen name is accepted).
+        page: isAppPage(body.page) ? body.page : null,
+        // The "right now" moment from Sage's welcome (only a known id is accepted).
+        moment: isMoment(body.moment) ? body.moment : null,
+      })) {
+        if (ev.type === "meta") meta = ev;
+        if (ev.type === "emergency") { emergency = emergency || ev.text; emergencyByLang[ev.lang] = ev.text; }
+        if (ev.type === "lang_done" && !ev.ok) failedLangs.push(ev.lang);
+        if (ev.type === "done") { text = ev.text; texts = ev.texts; tookMs = ev.tookMs; }
+        send(ev);
+      }
+      const m = meta as { lang?: string; triage?: unknown; sources?: unknown; plan?: unknown; specialists?: unknown } | null;
+      // Everything the chat history needs to redraw this answer as it was shown (the planner's plan is left out).
+      const shown: Record<string, unknown> | null = meta ? { ...(meta as Record<string, unknown>) } : null;
+      if (shown) { delete shown.plan; delete shown.type; }
+      await prisma.message.create({
+        data: {
+          conversationId: convId, role: "assistant", content: [emergency, text].filter(Boolean).join("\n\n") || "(no answer)",
+          lang: m?.lang, triage: JSON.stringify(m?.triage ?? null), sources: JSON.stringify({ sources: m?.sources, specialists: m?.specialists }), plan: JSON.stringify(m?.plan ?? null),
+          texts: texts && Object.keys(texts).length > 1 ? JSON.stringify(texts) : null,
+          view: JSON.stringify({ texts: texts ?? (m?.lang ? { [m.lang]: text } : {}), emergency: emergencyByLang, meta: shown, tookMs, failedLangs }),
+        },
+      }).catch((e) => console.error("save msg", e));
+      if (!gone) { try { controller.close(); } catch { /* the parent already left */ } }
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache" } });
+}

@@ -1,0 +1,46 @@
+import type { Msg } from "../index";
+
+/** /settings */
+export const settings = {
+  title: { en: "Settings", roman: "Settings", ur: "ترتیبات" },
+  profile: { en: "Profile", roman: "Profile", ur: "پروفائل" },
+  name: { en: "Name", roman: "Naam", ur: "نام" },
+  mobile: { en: "Mobile", roman: "Mobile", ur: "موبائل" },
+  city: { en: "City", roman: "Shehar", ur: "شہر" },
+  notSet: { en: "Not set", roman: "Nahi likha", ur: "درج نہیں" },
+  saveProfile: { en: "Save profile", roman: "Profile mehfooz karein", ur: "پروفائل محفوظ کریں" },
+  languages: { en: "Languages", roman: "Zabanein", ur: "زبانیں" },
+  languagesHint: {
+    en: "Every screen appears in these languages, in this order. Pick one or more.",
+    roman: "Har screen inhi zabanon mein, isi tarteeb se nazar aayegi. Ek ya zyada chunein.",
+    ur: "ہر اسکرین انہی زبانوں میں، اسی ترتیب سے نظر آئے گی۔ ایک یا زیادہ چنیں۔",
+  },
+  changeLanguages: { en: "Change languages", roman: "Zabanein badlein", ur: "زبانیں بدلیں" },
+  display: { en: "Display", roman: "Display", ur: "ڈسپلے" },
+  theme: { en: "Appearance", roman: "Andaaz", ur: "انداز" },
+  themeSystem: { en: "Automatic", roman: "Khud-ba-khud", ur: "خودکار" },
+  themeLight: { en: "Light", roman: "Roshan", ur: "روشن" },
+  themeDark: { en: "Dark", roman: "Andhera", ur: "تاریک" },
+  themeNight: { en: "Night light", roman: "Raat ki roshni", ur: "رات کی روشنی" },
+  themeHint: {
+    en: "Night light uses warm, low-glare colours, gentler on tired eyes during night feeds.",
+    roman: "Raat ki roshni mein naram, garam rang hain, jo raat ko doodh pilate waqt thaki aankhon ke liye behtar hain.",
+    ur: "رات کی روشنی میں نرم، گرم رنگ ہیں جو رات کو دودھ پلاتے وقت تھکی آنکھوں کے لیے بہتر ہیں۔",
+  },
+  textSize: { en: "Text size", roman: "Huroof ka size", ur: "حروف کا سائز" },
+  sizeStandard: { en: "Standard", roman: "Aam", ur: "عام" },
+  sizeLarge: { en: "Large", roman: "Bara", ur: "بڑا" },
+  sizeLarger: { en: "Larger", roman: "Zyada bara", ur: "زیادہ بڑا" },
+  sizeLargest: { en: "Largest", roman: "Sab se bara", ur: "سب سے بڑا" },
+  textSample: { en: "This is how text will look.", roman: "Text aisa nazar aayega.", ur: "متن ایسا نظر آئے گا۔" },
+  staff: { en: "For health workers", roman: "Health workers ke liye", ur: "ہیلتھ ورکرز کے لیے" },
+  registry: { en: "Registry dashboard", roman: "Registry dashboard", ur: "رجسٹری ڈیش بورڈ" },
+  help: { en: "Help and testing", roman: "Madad aur testing", ur: "مدد اور ٹیسٹنگ" },
+  voiceCheck: { en: "Test voice typing in Urdu", roman: "Urdu mein bol kar likhne ka test", ur: "اردو میں بول کر لکھنے کا ٹیسٹ" },
+  about: { en: "About Bloom 21", roman: "Bloom 21 ke baare mein", ur: "بلوم 21 کے بارے میں" },
+  signOutHint: {
+    en: "Sign out if this phone is shared. Your child's record stays safe.",
+    roman: "Agar yeh phone saanjha hai to sign out karein. Bachay ka record mehfooz rahega.",
+    ur: "اگر یہ فون مشترکہ ہے تو لاگ آؤٹ کریں۔ بچے کا ریکارڈ محفوظ رہے گا۔",
+  },
+} satisfies Record<string, Msg>;

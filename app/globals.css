@@ -1,26 +1,440 @@
-@import "tailwindcss";
+/* Bloom 21 design tokens and base styles. Source of truth: design-system/bloom-21/MASTER.md ("Warm home companion v3").
+   Scan only the UI folders for class names. With automatic detection Tailwind watches the whole project,
+   so every SQLite write in prisma/ triggered a dev recompile and page refresh (which could wipe a result). */
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
 
+/* One phone-width layout at every screen size (user, 2026-12-11: "a comfortable mobile-first width… a focused
+   mobile home companion"). The app lives in a 480px frame, so Tailwind's screen breakpoints (sm/md/lg/xl) are
+   switched off: a frame that is never wider than a phone must never switch to a wide layout. The one wide-screen
+   layout left, the Sage chats panel beside the frame, uses `wide:` (1160px: room for the frame plus the panel). */
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-wide: 72.5rem;
+}
+
+/* ---------------------------------------------------------------- tokens (light: warm cream) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Fonts as plain CSS variables. (Declared only in @theme inline, Tailwind inlines them into its utilities and
+     never outputs the variables, so var(--font-urdu) was empty and Urdu fell back to the system font.) */
+  --font-sans: var(--font-nunito), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-urdu: var(--font-naskh), "Noto Naskh Arabic", var(--font-nastaliq), "Noto Nastaliq Urdu", serif;
+  --font-urdu-read: var(--font-nastaliq), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+  --frame-w: 480px;
+  --outer: #f1ebe2;       /* around the frame on wide screens */
+  --bg: #faf8f5;          /* warm cream */
+  --bg-top: #fbf9f6;
+  --surface: #ffffff;
+  --surface-2: #fbf8f3;
+  --grouped: #f4efe7;
+  --raised: #ece5da;
+  --ink: #1f3a5f;         /* navy, 10.8:1 on cream */
+  --ink-body: #253f63;
+  --ink-2: #5e6673;       /* 5.4:1 */
+  --line: #ece3d6;        /* hairlines: decorative only */
+  --line-strong: #d8ccbb;
+  --sky: #6fa8dc;         /* brand fill. Not a text colour; never with white text */
+  --sky-tint: #e6f0f9;
+  --tint: #2b6cb0;        /* links, focus: 5.1:1 */
+  --tint-press: #245c97;
+  --sun: #f6c85f;         /* accent fill, navy text only */
+  --sun-tint: #fcf1d6;
+  --sun-ink: #8a5a00;
+  --sage: #3e6b48;        /* warm sage: main actions, growth, the selected thing */
+  --sage-tint: #e7efe3;
+  --sage-ink: #2f5a39;
+  --on-sage: #ffffff;
+  --leaf: #6e9b6a;        /* botanical accents (decorative) */
+  --terra: #d98e73;       /* soft terracotta: illustrations and badge tints only, never a button or a warning */
+  --terra-tint: #f8e7df;
+  --terra-ink: #9c4a30;
+  --lilac-tint: #eee9f6;
+  --lilac-ink: #5e4b8b;
+  --alert: #c8473f;       /* urgent only, white text 4.74:1. Always with a label (SOS, 1122), never colour alone */
+  --alert-tint: #fce9e6;
+  --alert-ink: #a3342d;
+  --alert-line: #f0c3bc;
+  --ok: #3e6b48;
+  --ok-tint: #e7efe3;
+  --warn: #8a5a00;
+  --warn-tint: #fcf1d6;
+  /* Text that sits ON a fill. */
+  --on-sky: #1f3a5f;
+  --on-sun: #1f3a5f;
+  --on-alert: #ffffff;
+  --chart-1: #2b6cb0;
+  --scrim: rgba(31, 26, 20, 0.42);
+  --shadow-card: 0 1px 2px rgba(80, 56, 30, 0.05), 0 10px 28px -12px rgba(80, 56, 30, 0.2);
+  --shadow-sheet: 0 -10px 40px rgba(60, 42, 24, 0.18);
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1); /* calm, unhurried: 250–350 ms */
+  --grad-a: #4b7d57;      /* main action: a sage pill */
+  --grad-b: #3e6b48;
+  --on-primary: #ffffff;
+  --grad-primary: linear-gradient(180deg, var(--grad-a), var(--grad-b));
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0));
+  --ring-glow: 0 0 0 1.5px #3e6b48, 0 4px 14px rgba(62, 107, 72, 0.12);
+  --shadow-float: 0 0 0 1px rgba(80, 56, 30, 0.06), 0 18px 44px -14px rgba(80, 56, 30, 0.32);
+  --chip-mix: 13%;
+  --bubble: #e6f0f9;      /* the parent's own messages */
+  --bubble-ink: #1f3a5f;
+  --seg-on: #1f3a5f;      /* the chosen segment (language toggle, segmented controls): high contrast */
+  --on-seg: #ffffff;
+  --nav-pill: #e2eddc;    /* the open tab */
+  --nav-on: #2f5a39;
+  --hue-sky: #2b6cb0; --hue-teal: #0f7c70; --hue-mint: #3e6b48; --hue-lav: #5e4b8b; --hue-rose: #9c4a30;
+  --hue-amber: #8a5a00; --hue-indigo: #3b4fc4; --hue-lime: #4c7a12; --hue-cyan: #0e6f93; --hue-violet: #7a45c2;
+  --m-sage: rgba(169, 199, 161, 0.24); --m-sage-2: rgba(111, 168, 220, 0.1);
+  --m-community: rgba(246, 200, 95, 0.24); --m-community-2: rgba(217, 142, 115, 0.1);
+  --m-child: rgba(169, 199, 161, 0.26); --m-child-2: rgba(246, 200, 95, 0.1);
+  --m-doctors: rgba(111, 168, 220, 0.16); --m-doctors-2: rgba(169, 199, 161, 0.1);
+  --m-settings: rgba(94, 75, 139, 0.07); --m-emergency: rgba(242, 139, 130, 0.14);
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------- tokens (dark, v2: depth layers) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="night"]) {
+    --outer: #070d18;
+    --bg: #0a1220; --bg-top: #0f1b30; --surface: #132139; --surface-2: #192a45; --grouped: #1e3253; --raised: #263d63;
+    --ink: #eef3fa; --ink-body: #c8d5e7; --ink-2: #9fb2cc; --line: #2a3f60; --line-strong: #3d5a86;
+    --sky: #8dbde8; --sky-tint: #1c3759; --tint: #9ecbf2; --tint-press: #b5d7f5;
+    --sun: #f6c85f; --sun-tint: #33290f; --sun-ink: #f6c85f;
+    --sage: #8db28f; --sage-tint: #1c2e25; --sage-ink: #a9d4ad; --on-sage: #0a1220; --leaf: #86b583;
+    --terra: #e8a58c; --terra-tint: #3a241b; --terra-ink: #f0b9a3; --lilac-tint: #2a2540; --lilac-ink: #c9bcf5;
+    --alert: #f28b82; --alert-tint: #3d1a1b; --alert-ink: #ffb8b1; --alert-line: #6a2c2c;
+    --ok: #a9d4ad; --ok-tint: #1c2e25; --warn: #f3c46a; --warn-tint: #36290c;
+    --on-sky: #0a1220; --on-sun: #0a1220; --on-alert: #0a1220; --on-primary: #0a1220; --grad-a: #b4d4b0; --grad-b: #8db28f;
+    --scrim: rgba(2, 6, 14, 0.62);
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 30px rgba(0, 0, 0, 0.28);
+    --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(141, 189, 232, 0.16), 0 24px 60px rgba(0, 0, 0, 0.55);
+    --shadow-sheet: 0 -12px 48px rgba(0, 0, 0, 0.55);
+    --ring-glow: 0 0 0 1.5px rgba(141, 178, 143, 0.75), 0 6px 22px rgba(141, 178, 143, 0.2);
+    --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 42%);
+    --chart-1: #5aa2ea;
+    --chip-mix: 16%;
+    --bubble: #1c3759; --bubble-ink: #eef3fa; --seg-on: #eef3fa; --on-seg: #0a1220; --nav-pill: #1c2e25; --nav-on: #a9d4ad;
+    --hue-sky: #8dbde8; --hue-teal: #6dd3c7; --hue-mint: #a9d4ad; --hue-lav: #b8a8f8; --hue-rose: #f0b9a3;
+    --hue-amber: #f6c85f; --hue-indigo: #a3b6ff; --hue-lime: #b5dc7c; --hue-cyan: #7fd3f0; --hue-violet: #cba6f7;
+    --m-sage: rgba(134, 181, 131, 0.16); --m-sage-2: rgba(111, 168, 220, 0.1);
+    --m-community: rgba(246, 200, 95, 0.14); --m-community-2: rgba(240, 185, 163, 0.07);
+    --m-child: rgba(134, 181, 131, 0.16); --m-child-2: rgba(246, 200, 95, 0.06);
+    --m-doctors: rgba(109, 211, 199, 0.14); --m-doctors-2: rgba(111, 168, 220, 0.08);
+    --m-settings: rgba(163, 182, 255, 0.12); --m-emergency: rgba(242, 139, 130, 0.16);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --outer: #070d18;
+  --bg: #0a1220; --bg-top: #0f1b30; --surface: #132139; --surface-2: #192a45; --grouped: #1e3253; --raised: #263d63;
+  --ink: #eef3fa; --ink-body: #c8d5e7; --ink-2: #9fb2cc; --line: #2a3f60; --line-strong: #3d5a86;
+  --sky: #8dbde8; --sky-tint: #1c3759; --tint: #9ecbf2; --tint-press: #b5d7f5;
+  --sun: #f6c85f; --sun-tint: #33290f; --sun-ink: #f6c85f;
+  --sage: #8db28f; --sage-tint: #1c2e25; --sage-ink: #a9d4ad; --on-sage: #0a1220; --leaf: #86b583;
+  --terra: #e8a58c; --terra-tint: #3a241b; --terra-ink: #f0b9a3; --lilac-tint: #2a2540; --lilac-ink: #c9bcf5;
+  --alert: #f28b82; --alert-tint: #3d1a1b; --alert-ink: #ffb8b1; --alert-line: #6a2c2c;
+  --ok: #a9d4ad; --ok-tint: #1c2e25; --warn: #f3c46a; --warn-tint: #36290c;
+  --on-sky: #0a1220; --on-sun: #0a1220; --on-alert: #0a1220; --on-primary: #0a1220; --grad-a: #b4d4b0; --grad-b: #8db28f;
+  --scrim: rgba(2, 6, 14, 0.62);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 30px rgba(0, 0, 0, 0.28);
+  --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(141, 189, 232, 0.16), 0 24px 60px rgba(0, 0, 0, 0.55);
+  --shadow-sheet: 0 -12px 48px rgba(0, 0, 0, 0.55);
+  --ring-glow: 0 0 0 1.5px rgba(141, 178, 143, 0.75), 0 6px 22px rgba(141, 178, 143, 0.2);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 42%);
+  --chart-1: #5aa2ea;
+  --chip-mix: 16%;
+  --bubble: #1c3759; --bubble-ink: #eef3fa; --seg-on: #eef3fa; --on-seg: #0a1220; --nav-pill: #1c2e25; --nav-on: #a9d4ad;
+  --hue-sky: #8dbde8; --hue-teal: #6dd3c7; --hue-mint: #a9d4ad; --hue-lav: #b8a8f8; --hue-rose: #f0b9a3;
+  --hue-amber: #f6c85f; --hue-indigo: #a3b6ff; --hue-lime: #b5dc7c; --hue-cyan: #7fd3f0; --hue-violet: #cba6f7;
+  --m-sage: rgba(134, 181, 131, 0.16); --m-sage-2: rgba(111, 168, 220, 0.1);
+  --m-community: rgba(246, 200, 95, 0.14); --m-community-2: rgba(240, 185, 163, 0.07);
+  --m-child: rgba(134, 181, 131, 0.16); --m-child-2: rgba(246, 200, 95, 0.06);
+  --m-doctors: rgba(109, 211, 199, 0.14); --m-doctors-2: rgba(111, 168, 220, 0.08);
+  --m-settings: rgba(163, 182, 255, 0.12); --m-emergency: rgba(242, 139, 130, 0.16);
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- tokens (night light: warm, low glare) */
+/* For 3 a.m. feeds: warm browns instead of blue, no white, dimmed pictures. Text still passes AA (tested). */
+:root[data-theme="night"] {
+  --outer: #0c0907;
+  --bg: #15110d; --bg-top: #18130f; --surface: #211b16; --surface-2: #261f19; --grouped: #2a231c; --raised: #33291f;
+  --ink: #e6d6bf; --ink-body: #d8c7af; --ink-2: #a8957e; --line: #33291f; --line-strong: #4a3c2e;
+  --sky: #8fb0cc; --sky-tint: #1e2a33; --tint: #a9c4dc; --tint-press: #bfd3e6;
+  --sun: #e9c36f; --sun-tint: #33290f; --sun-ink: #e9c36f;
+  --sage: #8db28f; --sage-tint: #232c1f; --sage-ink: #a9c79f; --on-sage: #15110d; --leaf: #9dbb8f;
+  --terra: #e8a58c; --terra-tint: #352219; --terra-ink: #e8a58c; --lilac-tint: #2a2433; --lilac-ink: #c4b4e0;
+  --alert: #e0675b; --alert-tint: #3a1c18; --alert-ink: #f4a397; --alert-line: #5a2a24;
+  --ok: #a9c79f; --ok-tint: #232c1f; --warn: #e9c36f; --warn-tint: #30270f;
+  --on-sky: #15110d; --on-sun: #15110d; --on-alert: #15110d; --on-primary: #15110d; --grad-a: #a6c7a6; --grad-b: #8db28f;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 28px -14px rgba(0, 0, 0, 0.65);
+  --shadow-float: 0 0 0 1px rgba(240, 220, 190, 0.06), 0 24px 56px rgba(0, 0, 0, 0.6);
+  --shadow-sheet: 0 -12px 48px rgba(0, 0, 0, 0.6);
+  --ring-glow: 0 0 0 1.5px rgba(141, 178, 143, 0.65), 0 6px 20px rgba(141, 178, 143, 0.16);
+  --sheen: linear-gradient(180deg, rgba(255, 240, 220, 0.03), rgba(255, 240, 220, 0) 42%);
+  --chart-1: #9dbbd3;
+  --chip-mix: 16%;
+  --bubble: #26303a; --bubble-ink: #d8e3ec; --seg-on: #e6d6bf; --on-seg: #15110d; --nav-pill: #28311f; --nav-on: #cfe3c6;
+  --hue-sky: #9dbbd3; --hue-teal: #8fc7bd; --hue-mint: #a9c79f; --hue-lav: #c4b4e0; --hue-rose: #e8a58c;
+  --hue-amber: #e9c36f; --hue-indigo: #b3bde6; --hue-lime: #c2d39a; --hue-cyan: #9cc8d8; --hue-violet: #cdb6e6;
+  --m-sage: rgba(157, 187, 143, 0.08); --m-sage-2: rgba(233, 195, 111, 0.04);
+  --m-community: rgba(233, 195, 111, 0.07); --m-community-2: rgba(232, 165, 140, 0.04);
+  --m-child: rgba(157, 187, 143, 0.08); --m-child-2: rgba(233, 195, 111, 0.04);
+  --m-doctors: rgba(157, 187, 204, 0.06); --m-doctors-2: rgba(157, 187, 143, 0.04);
+  --m-settings: rgba(196, 180, 224, 0.05); --m-emergency: rgba(224, 103, 91, 0.08);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-grouped: var(--grouped);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-sky: var(--sky);
+  --color-sky-tint: var(--sky-tint);
+  --color-tint: var(--tint);
+  --color-chart-1: var(--chart-1);
+  --color-sun: var(--sun);
+  --color-sun-tint: var(--sun-tint);
+  --color-sun-ink: var(--sun-ink);
+  --color-sage: var(--sage);
+  --color-sage-tint: var(--sage-tint);
+  --color-sage-ink: var(--sage-ink);
+  --color-on-sage: var(--on-sage);
+  --color-leaf: var(--leaf);
+  --color-terra: var(--terra);
+  --color-terra-tint: var(--terra-tint);
+  --color-terra-ink: var(--terra-ink);
+  --color-lilac-tint: var(--lilac-tint);
+  --color-lilac-ink: var(--lilac-ink);
+  --color-alert: var(--alert);
+  --color-alert-tint: var(--alert-tint);
+  --color-alert-ink: var(--alert-ink);
+  --color-alert-line: var(--alert-line);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-on-sky: var(--on-sky);
+  --color-on-sun: var(--on-sun);
+  --color-on-alert: var(--on-alert);
+  --color-nested: var(--surface-2);
+  --color-raised: var(--raised);
+  --color-ink-body: var(--ink-body);
+  --color-line-strong: var(--line-strong);
+  --color-ok-tint: var(--ok-tint);
+  --color-seg-on: var(--seg-on);
+  --color-on-seg: var(--on-seg);
+  /* Old names, kept so screens not yet rebuilt still pick up the new palette. */
+  --color-surface-2: var(--grouped);
+  --color-brand: var(--tint);
+  --color-brand-2: var(--tint-press);
+  --color-brand-soft: var(--sky-tint);
+  --color-sun-soft: var(--sun-tint);
+  --color-danger: var(--alert);
+  --color-danger-soft: var(--alert-tint);
+  --color-amber: var(--warn);
+  --color-amber-soft: var(--warn-tint);
+  /* Nunito: rounded and warm, easy to read at every size. Urdu: Naskh for labels (clear when small), Nastaliq for
+     reading (the script Pakistani readers know best), each with the tall lines Urdu needs. */
+  --font-sans: var(--font-nunito), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-urdu: var(--font-naskh), "Noto Naskh Arabic", var(--font-nastaliq), "Noto Nastaliq Urdu", serif;
+  --font-urdu-read: var(--font-nastaliq), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ---------------------------------------------------------------- base */
+html {
+  font-size: calc(17px * var(--text-scale, 1)); /* 17px body; the text-size setting scales everything */
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
 }
-
+@media (min-width: 600px) { html { background: var(--outer); } }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background: transparent;
+  color: var(--ink);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 6px; }
+.lucide { stroke-width: 1.75; flex-shrink: 0; }
+button, a, [role="button"] { cursor: pointer; }
+button:disabled { cursor: default; }
+::selection { background: color-mix(in srgb, var(--sage) 22%, transparent); }
+
+/* Type scale */
+.text-large-title { font-size: 1.95rem; line-height: 1.15; font-weight: 800; letter-spacing: -0.015em; }
+.text-title-1 { font-size: 1.65rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
+.text-title-2 { font-size: 1.3rem; line-height: 1.25; font-weight: 800; }
+.text-title-3 { font-size: 1.18rem; line-height: 1.3; font-weight: 700; }
+.text-headline { font-size: 1rem; line-height: 1.35; font-weight: 700; }
+.text-subhead { font-size: 0.88rem; line-height: 1.45; }
+.text-footnote { font-size: 0.76rem; line-height: 1.45; }
+.text-caption { font-size: 0.71rem; line-height: 1.35; }
+
+/* ---------------------------------------------------------------- language text (components/i18n/T.tsx) */
+/* Urdu UI text (labels, buttons, tabs): Naskh. Urdu reading text (.read): Nastaliq with tall lines. */
+.font-urdu, .urdu, .urdu-inline { font-family: var(--font-urdu); line-height: 1.75; font-size: 1.02em; }
+.read .font-urdu, .font-urdu.read, .read .urdu, .read [lang="ur"], [lang="ur"].read, .font-urdu-read {
+  font-family: var(--font-urdu-read); line-height: 2.05; font-size: 1.04em;
+}
+.urdu { direction: rtl; }
+.urdu-inline { unicode-bidi: isolate; }
+.t-inline > [lang] { unicode-bidi: isolate; }
+.t-sep { color: var(--ink-2); opacity: 0.65; padding-inline: 0.05em; } /* real spaces sit on both sides */
+.t-stack { display: inline-flex; flex-direction: column; }
+/* Extra languages are smaller but keep the container's colour, so they stay as readable as the first line. */
+.t-stack > .t-2 { font-size: 0.86em; font-weight: 600; line-height: 1.35; }
+.t-stack > .t-2.font-urdu { line-height: 1.7; }
+.read .t-stack > .t-2.font-urdu, .t-stack.read > .t-2.font-urdu { line-height: 1.95; }
+.t-stack.t-even > .t-2 { font-size: 1em; font-weight: inherit; color: inherit; } /* tab labels: every language the same size */
+.t-stack.t-even > .font-urdu { line-height: 1.55; }
+.t-wrap { container-type: inline-size; }
+.t-block { display: grid; gap: 0.75rem; }
+@container (min-width: 560px) {
+  .t-block.t-cols-2 { grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .t-block.t-cols-3 { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+}
+.t-tag { display: block; font-family: var(--font-sans); font-size: 0.68rem; line-height: 1.3; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 0.15rem; }
+.text-pretty { text-wrap: pretty; }
+
+/* ---------------------------------------------------------------- the frame */
+/* The app column: phone width, centred, softly framed on wide screens (MASTER.md "Frame"). The section's glow
+   (data-mood) sits at its top. */
+.app-frame {
+  position: relative; width: 100%; max-width: var(--frame-w); margin-inline: auto; min-height: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(560px 360px at 0% -8%, var(--mood, transparent), transparent 72%),
+    radial-gradient(460px 320px at 100% -6%, var(--mood-2, transparent), transparent 72%);
+  background-repeat: no-repeat;
+  transition: background-color 0.3s var(--ease-out);
+}
+@media (min-width: 600px) {
+  .app-frame { box-shadow: 0 0 0 1px var(--line), 0 30px 80px -30px rgba(60, 42, 24, 0.28); }
+}
+[data-mood="sage"] { --mood: var(--m-sage); --mood-2: var(--m-sage-2); }
+[data-mood="community"] { --mood: var(--m-community); --mood-2: var(--m-community-2); }
+[data-mood="child"] { --mood: var(--m-child); --mood-2: var(--m-child-2); }
+[data-mood="doctors"] { --mood: var(--m-doctors); --mood-2: var(--m-doctors-2); }
+[data-mood="settings"] { --mood: var(--m-settings); }
+[data-mood="emergency"] { --mood: var(--m-emergency); }
+/* The header row (PageHeader): language toggle, SOS and the account button in one row when they fit; when the row
+   is too narrow (small phones, Urdu labels, a back link, large text), the toggle moves to its own row below,
+   full width. In rem, so the larger text sizes move it earlier. */
+.bar-wrap { container: bar / inline-size; }
+.lang-slot { display: flex; justify-content: center; }
+@container bar (max-width: 21rem) {
+  .lang-slot { order: 10; flex-basis: 100%; }
+  .lang-slot > [data-testid="lang-toggle"] { width: 100%; } .lang-slot > [data-testid="lang-toggle"] > button { flex: 1 1 0; }
+}
+@container bar (max-width: 23rem) {
+  .lang-slot:lang(ur), .has-back .lang-slot { order: 10; flex-basis: 100%; }
+  .lang-slot:lang(ur) > [data-testid="lang-toggle"], .has-back .lang-slot > [data-testid="lang-toggle"] { width: 100%; }
+  .lang-slot:lang(ur) > [data-testid="lang-toggle"] > button, .has-back .lang-slot > [data-testid="lang-toggle"] > button { flex: 1 1 0; }
+}
+@container bar (max-width: 26rem) {
+  .has-back .lang-slot:lang(ur) { order: 10; flex-basis: 100%; }
+  .has-back .lang-slot:lang(ur) > [data-testid="lang-toggle"] { width: 100%; } .has-back .lang-slot:lang(ur) > [data-testid="lang-toggle"] > button { flex: 1 1 0; }
+}
+/* Fixed things (tab bar, sheets, the helper) stay inside the frame: centred, at most the frame's width. */
+.frame-x { left: 50%; width: min(100%, var(--frame-w)); translate: -50% 0; }
+/* Botanical shapes around the frame on wide screens (decorative). */
+.outer-leaves { display: none; }
+@media (min-width: 900px) { .outer-leaves { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; color: var(--leaf); } }
+
+/* ---------------------------------------------------------------- materials, surfaces, controls */
+@layer base {
+  :where([dir="rtl"]) input[dir="ltr"] { text-align: right; }
+}
+.material {
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+}
+.card { background: var(--sheen), var(--surface); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-card); }
+.press { transition: opacity 0.15s var(--ease), transform 0.15s var(--ease), background-color 0.25s var(--ease-out), border-color 0.25s var(--ease-out), color 0.25s var(--ease-out); }
+.press:active:not(:disabled) { opacity: 0.75; transform: scale(0.98); }
+.icon-chip { display: grid; place-items: center; border-radius: 12px; width: 2rem; height: 2rem; flex-shrink: 0; }
+/* A card inside a card (answer boxes, nested lists). */
+.card-2 { background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; }
+/* Hue chip: a soft pastel badge with the icon in its hue (no outline). */
+.hue-chip {
+  display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 13px; color: var(--hue);
+  background: color-mix(in srgb, var(--hue) var(--chip-mix), var(--surface));
+}
+.hue-dot { display: grid; place-items: center; flex-shrink: 0; width: 1.75rem; height: 1.75rem; border-radius: 999px; color: var(--hue); background: color-mix(in srgb, var(--hue) calc(var(--chip-mix) + 4%), var(--surface)); }
+.hue-sky { --hue: var(--hue-sky); } .hue-teal { --hue: var(--hue-teal); } .hue-mint { --hue: var(--hue-mint); }
+.hue-lav { --hue: var(--hue-lav); } .hue-rose { --hue: var(--hue-rose); } .hue-amber { --hue: var(--hue-amber); }
+.hue-indigo { --hue: var(--hue-indigo); } .hue-lime { --hue: var(--hue-lime); } .hue-cyan { --hue: var(--hue-cyan); }
+.hue-violet { --hue: var(--hue-violet); }
+/* Coral, for urgent things only (the emergency screen, danger signs): never a decoration. */
+.hue-alert { --hue: var(--alert); }
+/* Main action: a sage pill. */
+.btn-grad {
+  background: var(--grad-primary); color: var(--on-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px -6px color-mix(in srgb, var(--sage) 55%, transparent);
+}
+/* Choices: a pill on the control layer; the chosen one turns sage with a soft ring. */
+.chip { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.chip:hover { background: var(--grouped); }
+.chip-on { background: var(--sage-tint); border-color: transparent; box-shadow: var(--ring-glow); color: var(--sage-ink); }
+.glow-on { box-shadow: var(--ring-glow); }
+/* The chosen segment of a segmented control or the language toggle: high contrast. */
+.seg-on { background: var(--seg-on); color: var(--on-seg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+/* Urgent only: the coral panel. */
+.alert-panel {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--alert) 22%, var(--surface)), color-mix(in srgb, var(--alert) 9%, var(--surface)));
+  border: 1px solid color-mix(in srgb, var(--alert) 38%, transparent); color: var(--alert-ink);
+}
+/* Steps: numbered discs on a thin rail. */
+.steps > li { position: relative; }
+.steps > li:not(:last-child)::after {
+  content: ""; position: absolute; inset-inline-start: calc(0.875rem - 1px); top: 2rem; bottom: -0.55rem; width: 2px; border-radius: 2px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sage) 35%, transparent), color-mix(in srgb, var(--sage) 8%, transparent));
+}
+.step-num { background: var(--sage-tint); color: var(--sage-ink); }
+.float-shadow { box-shadow: var(--shadow-float); }
+/* The parent's own messages: a calm sky bubble with navy text. */
+.bubble-me { background: var(--bubble); color: var(--bubble-ink); }
+/* Pictures (the Sage sprout, the garden): dimmed a little in night light. */
+.art { transition: filter 0.3s var(--ease-out); }
+:root[data-theme="night"] .art { filter: saturate(0.8) brightness(0.86); }
+/* The Sage helper: the orb breathes gently; its thought bubble rises out of it (reduced motion: both still). */
+.orb { background: var(--sage-tint); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sage) 14%, transparent), var(--shadow-float); animation: orb-breathe 3.6s ease-in-out infinite; }
+@keyframes orb-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes thought-in { from { opacity: 0; transform: translateY(8px) scale(0.94); } to { opacity: 1; transform: none; } }
+.thought-in { animation: thought-in 0.34s var(--ease) both; transform-origin: 90% 100%; }
+[dir="rtl"] .thought-in { transform-origin: 10% 100%; }
+/* The big voice button: soft rings while it listens. */
+.speak-on { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sage) 20%, transparent), 0 0 0 13px color-mix(in srgb, var(--sage) 8%, transparent); }
+
+/* Old control classes, restyled to the new system. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; border-radius: 999px; font-weight: 700; padding: 0.6rem 1.1rem; transition: opacity 0.15s var(--ease), transform 0.15s var(--ease); }
+.btn:active:not(:disabled) { opacity: 0.75; transform: scale(0.98); }
+.btn-primary { background: var(--grad-primary); color: var(--on-primary); }
+.btn-ghost { background: var(--grouped); color: var(--ink); }
+.input { width: 100%; min-height: 48px; background: var(--grouped); border: 1px solid transparent; border-radius: 16px; padding: 0.7rem 0.95rem; color: var(--ink); }
+.input::placeholder { color: var(--ink-2); opacity: 0.85; }
+.input:focus { outline: 2px solid var(--tint); outline-offset: 1px; background: var(--surface); }
+.label { font-size: 0.88rem; font-weight: 700; color: var(--ink); }
+
+/* ---------------------------------------------------------------- motion (calm: 250–350 ms, ease-out) */
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sage) 45%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
+.listening { animation: pulse-ring 1.4s infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
+.dot { animation: blink 1.2s infinite; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.32s var(--ease-out) both; }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

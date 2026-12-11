@@ -1,0 +1,978 @@
+[
+  {
+    "id": "faq-what-is-ds",
+    "question_en": "What is Down syndrome?",
+    "question_ur": "ڈاؤن سنڈروم کیا ہوتا ہے؟",
+    "question_roman": "down syndrome kya hota hai?",
+    "answer_en": "Down syndrome is a genetic condition. A baby is born with an extra copy of chromosome 21, which changes how the body and brain develop. It is not a disease that someone caught, and it is not a punishment. Every child with Down syndrome is different: each one learns, grows and has their own personality, and with good health check-ups and therapy most children do very well. Your next step: ask your child's doctor for a full newborn check-up, including a heart scan (echo), thyroid test and blood count.",
+    "answer_ur": "ڈاؤن سنڈروم ایک جینیاتی حالت ہے۔ بچہ اپنے جسم کے خلیوں میں کروموسوم 21 کی ایک اضافی کاپی کے ساتھ پیدا ہوتا ہے، جس کی وجہ سے جسم اور دماغ کی نشوونما پر اثر پڑتا ہے۔ یہ کوئی لگنے والی بیماری یا سزا نہیں ہے۔ ہر بچہ مختلف ہوتا ہے، ہر بچہ سیکھتا ہے، بڑا ہوتا ہے اور اس کی اپنی شخصیت ہوتی ہے، اور باقاعدہ چیک اپ اور تھراپی سے زیادہ تر بچے بہت اچھا کرتے ہیں۔ اگلا قدم: بچوں کے ڈاکٹر سے مکمل معائنہ کروائیں، جس میں دل کا ٹیسٹ (ایکو)، تھائیرائیڈ ٹیسٹ اور خون کا ٹیسٹ (سی بی سی) شامل ہو۔",
+    "urgency": "routine",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "CDC - About Down Syndrome",
+        "url": "https://www.cdc.gov/birth-defects/about/down-syndrome.html"
+      },
+      {
+        "title": "NHS - What is Down's syndrome",
+        "url": "https://www.nhs.uk/conditions/downs-syndrome/what-is-downs-syndrome/"
+      },
+      {
+        "title": "AAP 2022 - Health Care Information for Families of Children with Down Syndrome",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-whose-fault",
+    "question_en": "Whose fault is it that my baby has Down syndrome? Did I do something wrong in pregnancy?",
+    "question_ur": "میرے بچے کو ڈاؤن سنڈروم کس کی غلطی سے ہوا؟ کیا حمل میں مجھ سے کوئی غلطی ہوئی؟",
+    "question_roman": "mere bachay ko down syndrome kis ki ghalti se hua? kya pregnancy mein mujh se koi ghalti hui?",
+    "answer_en": "It is nobody's fault - not the mother's, not the father's, and not anything you ate, did or thought during pregnancy. The extra chromosome usually happens by chance when the egg or sperm is forming, before the pregnancy even begins. Food, work, travel, medicines, an eclipse, or the 'evil eye' do not cause it. Please do not let anyone blame you; you and your baby deserve support. Your next step: if relatives are blaming you, ask your doctor to explain this to them directly, or share this answer with them.",
+    "answer_ur": "یہ کسی کی غلطی نہیں ہے، نہ ماں کی، نہ باپ کی، اور نہ اس چیز کی جو آپ نے حمل کے دوران کھایا، کیا یا سوچا۔ اضافی کروموسوم عموماً اتفاقاً اس وقت بنتا ہے جب انڈا یا سپرم بن رہا ہوتا ہے، یعنی حمل شروع ہونے سے بھی پہلے۔ کھانا، کام، سفر، دوائیں، گرہن یا نظر لگنا اس کی وجہ نہیں ہیں۔ کسی کو اپنے اوپر الزام نہ لگانے دیں، آپ اور آپ کا بچہ سہارے کے حق دار ہیں۔ اگلا قدم: اگر رشتہ دار آپ کو قصوروار ٹھہرا رہے ہیں تو ڈاکٹر سے کہیں کہ وہ خود انہیں سمجھائیں، یا یہ جواب انہیں سنائیں۔",
+    "urgency": "routine",
+    "specialist": "genetics",
+    "sources": [
+      {
+        "title": "NHS - What is Down's syndrome",
+        "url": "https://www.nhs.uk/conditions/downs-syndrome/what-is-downs-syndrome/"
+      },
+      {
+        "title": "CDC - About Down Syndrome",
+        "url": "https://www.cdc.gov/birth-defects/about/down-syndrome.html"
+      }
+    ]
+  },
+  {
+    "id": "faq-next-baby",
+    "question_en": "Will my next baby also have Down syndrome?",
+    "question_ur": "کیا میرے اگلے بچے کو بھی ڈاؤن سنڈروم ہوگا؟",
+    "question_roman": "kya mera agla bacha bhi down syndrome wala hoga?",
+    "answer_en": "Usually the chance is low (for trisomy 21, about 1 in 100 until the mother is 40), but it depends on which type of Down syndrome your baby has. Most babies (about 95%) have 'trisomy 21', which happens by chance; a smaller number have a 'translocation' type, where a parent may carry a hidden chromosome change and the chance can be higher. The only way to know is your baby's chromosome test (karyotype) and, if needed, testing the parents. In a future pregnancy, screening and diagnostic tests are available. Your next step: ask for your baby's full karyotype report and a meeting with a genetics doctor or genetic counsellor before planning another pregnancy.",
+    "answer_ur": "عام طور پر یہ امکان کم ہوتا ہے (ٹرائیسومی 21 میں ماں کی 40 سال عمر تک تقریباً سو میں ایک)، لیکن یہ اس بات پر منحصر ہے کہ آپ کے بچے کو ڈاؤن سنڈروم کی کون سی قسم ہے۔ زیادہ تر بچوں (تقریباً 95 فیصد) میں ٹرائیسومی 21 ہوتی ہے جو اتفاقاً ہوتی ہے، جبکہ کچھ بچوں میں ٹرانسلوکیشن قسم ہوتی ہے جس میں ماں یا باپ میں چھپی ہوئی کروموسوم تبدیلی ہو سکتی ہے اور امکان زیادہ ہو سکتا ہے۔ یہ جاننے کا واحد طریقہ بچے کا کروموسوم ٹیسٹ (کیریوٹائپ) ہے، اور ضرورت ہو تو والدین کا ٹیسٹ۔ اگلے حمل میں اسکریننگ اور تشخیصی ٹیسٹ کروائے جا سکتے ہیں۔ اگلا قدم: بچے کی مکمل کیریوٹائپ رپورٹ لیں اور اگلے حمل سے پہلے جینیٹکس ڈاکٹر یا جینیٹک کونسلر سے ملیں۔",
+    "urgency": "routine",
+    "specialist": "genetics",
+    "sources": [
+      {
+        "title": "CDC - About Down Syndrome (types)",
+        "url": "https://www.cdc.gov/birth-defects/about/down-syndrome.html"
+      },
+      {
+        "title": "AAP 2022 - Family guide (counseling for chance of recurrence)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NDSS - About Down Syndrome (recurrence risk)",
+        "url": "https://ndss.org/about"
+      }
+    ]
+  },
+  {
+    "id": "faq-cousin-marriage",
+    "question_en": "Did our cousin marriage cause Down syndrome?",
+    "question_ur": "کیا کزن میرج (خاندان میں شادی) کی وجہ سے ڈاؤن سنڈروم ہوا؟",
+    "question_roman": "kya cousin marriage ki wajah se down syndrome hua?",
+    "answer_en": "No. Down syndrome is caused by an extra chromosome 21 that usually forms by chance in the egg or sperm; it is not caused by parents being related. Cousin marriage does raise the chance of some other inherited conditions, which is a separate topic, but it is not the reason for Down syndrome. Please do not let this become a reason for blame between families. Your next step: if you want to understand your family's risks for future children, ask for a genetic counselling appointment.",
+    "answer_ur": "نہیں۔ ڈاؤن سنڈروم ایک اضافی کروموسوم 21 کی وجہ سے ہوتا ہے جو عموماً انڈے یا سپرم میں اتفاقاً بنتا ہے، یہ میاں بیوی کے رشتہ دار ہونے کی وجہ سے نہیں ہوتا۔ خاندان میں شادی سے کچھ دوسری موروثی بیماریوں کا امکان ضرور بڑھتا ہے، لیکن وہ الگ بات ہے، ڈاؤن سنڈروم کی وجہ یہ نہیں۔ اس بات کو خاندانوں کے درمیان الزام کی وجہ نہ بننے دیں۔ اگلا قدم: اگر آپ آئندہ بچوں کے بارے میں اپنے خاندان کے خطرات سمجھنا چاہتے ہیں تو جینیٹک کونسلنگ کا وقت لیں۔",
+    "urgency": "routine",
+    "specialist": "genetics",
+    "sources": [
+      {
+        "title": "NHS - What is Down's syndrome",
+        "url": "https://www.nhs.uk/conditions/downs-syndrome/what-is-downs-syndrome/"
+      },
+      {
+        "title": "NICHD - Down Syndrome",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      }
+    ]
+  },
+  {
+    "id": "faq-cure-scams",
+    "question_en": "Is there a cure for Down syndrome? Someone is selling a treatment that claims to cure it.",
+    "question_ur": "کیا ڈاؤن سنڈروم کا علاج ہے؟ ایک آدمی دوا بیچ رہا ہے جو کہتا ہے کہ اس سے ٹھیک ہو جائے گا۔",
+    "question_roman": "kya down syndrome ka ilaj hai? ek banda dawai bech raha hai keh is se theek ho jaye ga",
+    "answer_en": "There is no medicine, injection, stem-cell treatment, herbal mixture or spiritual treatment that can cure or remove Down syndrome - anyone who promises this is misleading you and may harm your child or take your money. What truly helps is treating the health problems that come with it (heart, thyroid, hearing, eyes) and starting therapies early: physiotherapy, speech therapy and play-based learning. These make a real difference to how your child grows and learns. Your next step: before giving any new medicine or supplement, show it to your child's doctor, and spend that money on therapy and check-ups instead.",
+    "answer_ur": "کوئی دوا، ٹیکہ، اسٹیم سیل علاج، دیسی نسخہ یا روحانی علاج ایسا نہیں جو ڈاؤن سنڈروم کو ختم یا ٹھیک کر دے۔ جو بھی ایسا وعدہ کرے وہ آپ کو دھوکہ دے رہا ہے، اور اس سے بچے کو نقصان بھی ہو سکتا ہے اور آپ کے پیسے بھی ضائع ہوں گے۔ اصل فائدہ اس سے ہوتا ہے کہ ساتھ آنے والے مسائل (دل، تھائیرائیڈ، سننا، آنکھیں) کا علاج کیا جائے اور جلد تھراپی شروع کی جائے، جیسے فزیوتھراپی، اسپیچ تھراپی اور کھیل کے ذریعے سکھانا۔ ان سے بچے کی نشوونما اور سیکھنے میں واقعی فرق پڑتا ہے۔ اگلا قدم: کوئی بھی نئی دوا یا سپلیمنٹ دینے سے پہلے بچوں کے ڈاکٹر کو دکھائیں، اور وہ پیسے تھراپی اور چیک اپ پر لگائیں۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (no medicines or therapies can cure Down syndrome)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NICHD - Down Syndrome treatments",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      }
+    ]
+  },
+  {
+    "id": "faq-walk",
+    "question_en": "Will my child with Down syndrome be able to walk?",
+    "question_ur": "کیا میرا بچہ چل سکے گا؟",
+    "question_roman": "kya mera bacha chal paye ga?",
+    "answer_en": "Yes, most children with Down syndrome learn to walk - it usually just happens later than in other children, because of low muscle tone and loose joints. Sitting, crawling and walking each come step by step, and the timing varies a lot from child to child. Daily tummy time, floor play and guided physiotherapy help your child build strength. Do not compare your child with cousins; compare your child with themselves last month. Your next step: ask your doctor for a physiotherapy referral in the first months and learn simple exercises you can do at home every day.",
+    "answer_ur": "جی ہاں، ڈاؤن سنڈروم والے زیادہ تر بچے چلنا سیکھ لیتے ہیں، بس عموماً دوسرے بچوں سے کچھ دیر سے، کیونکہ ان کے پٹھے ڈھیلے اور جوڑ نرم ہوتے ہیں۔ بیٹھنا، گھٹنوں کے بل چلنا اور پھر چلنا قدم بہ قدم آتا ہے، اور ہر بچے کا وقت مختلف ہوتا ہے۔ روزانہ پیٹ کے بل لٹانا، زمین پر کھیلنا اور فزیوتھراپی سے بچے کی طاقت بنتی ہے۔ اپنے بچے کا مقابلہ کزنز سے نہ کریں، بلکہ اس کا مقابلہ اس کے پچھلے مہینے سے کریں۔ اگلا قدم: پہلے چند مہینوں میں ہی ڈاکٹر سے فزیوتھراپی کا ریفرل لیں اور گھر میں روزانہ کرنے والی آسان ورزشیں سیکھیں۔",
+    "urgency": "routine",
+    "specialist": "physiotherapy",
+    "sources": [
+      {
+        "title": "NICHD - Down Syndrome: treatments and therapies",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      },
+      {
+        "title": "AAP 2022 - Family guide (developmental services)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-talk",
+    "question_en": "Will my child be able to talk? How can I help with speech?",
+    "question_ur": "کیا میرا بچہ بول سکے گا؟ میں بولنے میں اس کی مدد کیسے کروں؟",
+    "question_roman": "kya mera bacha bol sakay ga? main bolne mein madad kaise karun?",
+    "answer_en": "Speech usually comes later in children with Down syndrome, but many do learn to talk, and most understand much more than they can say. Talk to your baby all day, name things, sing, read picture books, and give your child time to answer. Signs, gestures and pictures do not stop speech - they help your child communicate while words are coming. Hearing problems are common and slow speech, so regular hearing tests matter. Your next step: get a hearing test, then ask for a speech therapist (speech and language therapy) assessment, even before the first words.",
+    "answer_ur": "ڈاؤن سنڈروم والے بچوں میں بولنا عموماً دیر سے آتا ہے، لیکن بہت سے بچے بولنا سیکھ لیتے ہیں، اور زیادہ تر جتنا بول سکتے ہیں اس سے کہیں زیادہ سمجھتے ہیں۔ سارا دن بچے سے باتیں کریں، چیزوں کے نام لیں، گانے سنائیں، تصویروں والی کتابیں دکھائیں، اور بچے کو جواب دینے کا وقت دیں۔ اشارے اور تصویریں بولنے کو نہیں روکتیں، بلکہ جب تک الفاظ آئیں بچے کو بات سمجھانے میں مدد دیتی ہیں۔ سننے کے مسائل عام ہیں اور بولنے کو سست کرتے ہیں، اس لیے سننے کا ٹیسٹ باقاعدگی سے ضروری ہے۔ اگلا قدم: پہلے سننے کا ٹیسٹ کروائیں، پھر اسپیچ تھراپسٹ سے معائنہ کروائیں، چاہے بچے نے ابھی پہلا لفظ نہ بولا ہو۔",
+    "urgency": "routine",
+    "specialist": "speech_therapy",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (speech, communication, early intervention)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NICHD - Down Syndrome",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      }
+    ]
+  },
+  {
+    "id": "faq-school",
+    "question_en": "Will my child be able to go to school?",
+    "question_ur": "کیا میرا بچہ اسکول جا سکے گا؟",
+    "question_roman": "kya mera bacha school ja sakay ga?",
+    "answer_en": "Yes, children with Down syndrome can go to school and learn to read, write and count, at their own pace. Some do well in a regular school with extra support (inclusive education), others in a special education school; the right choice depends on your child and what is available near you. Learning starts at home long before school, through play, talking and daily routines. Many children learn well by seeing (pictures, demonstration) and from friends without disabilities. Your next step: around age 3, visit nearby schools and your district special education centre to discuss admission and support.",
+    "answer_ur": "جی ہاں، ڈاؤن سنڈروم والے بچے اسکول جا سکتے ہیں اور اپنی رفتار سے پڑھنا، لکھنا اور گننا سیکھ سکتے ہیں۔ کچھ بچے عام اسکول میں اضافی مدد کے ساتھ اچھا کرتے ہیں اور کچھ اسپیشل ایجوکیشن اسکول میں۔ صحیح فیصلہ آپ کے بچے اور آپ کے علاقے میں موجود سہولت پر منحصر ہے۔ سیکھنا اسکول سے بہت پہلے گھر میں کھیل، باتوں اور روزمرہ کاموں سے شروع ہو جاتا ہے۔ بہت سے بچے دیکھ کر (تصویریں، کر کے دکھانا) اور دوسرے بچوں کے ساتھ رہ کر اچھا سیکھتے ہیں۔ اگلا قدم: تقریباً تین سال کی عمر میں قریبی اسکولوں اور اپنے ضلع کے اسپیشل ایجوکیشن سینٹر جا کر داخلے اور مدد کے بارے میں بات کریں۔",
+    "urgency": "routine",
+    "specialist": "developmental_pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (school and development)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NDSS - About Down Syndrome",
+        "url": "https://ndss.org/about"
+      }
+    ]
+  },
+  {
+    "id": "faq-life-expectancy",
+    "question_en": "How long do people with Down syndrome live?",
+    "question_ur": "ڈاؤن سنڈروم والے لوگ کتنی عمر تک زندہ رہتے ہیں؟",
+    "question_roman": "down syndrome walay log kitni umar tak zinda rehtay hain?",
+    "answer_en": "Life expectancy has improved a great deal over the past decades, mainly because heart problems are now found early and treated. In countries with good care, many people with Down syndrome now live into their 50s and 60s. The biggest dangers are in the first year - especially untreated heart disease and infections - so early check-ups and acting quickly on danger signs matter most. Your next step: make sure your baby has had an echocardiogram and learn the danger signs (blue lips, fast breathing, poor feeding, very sleepy baby).",
+    "answer_ur": "پچھلی چند دہائیوں میں ڈاؤن سنڈروم والے لوگوں کی عمر بہت بڑھ گئی ہے، خاص طور پر اس لیے کہ اب دل کے مسائل جلد پکڑے اور ٹھیک کیے جاتے ہیں۔ جن ملکوں میں اچھا علاج ملتا ہے وہاں بہت سے لوگ اب پچاس اور ساٹھ سال کی عمر تک زندہ رہتے ہیں۔ سب سے زیادہ خطرہ پہلے سال میں ہوتا ہے، خاص طور پر دل کی بیماری کا علاج نہ ہو یا انفیکشن ہو جائے، اس لیے جلد چیک اپ اور خطرے کی علامات پر فوراً عمل سب سے اہم ہے۔ اگلا قدم: یقینی بنائیں کہ بچے کا ایکو ہو چکا ہے، اور خطرے کی علامات یاد رکھیں: ہونٹ نیلے ہونا، تیز سانس، دودھ نہ پینا، بہت زیادہ سونا۔",
+    "urgency": "routine",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "NDSS - About Down Syndrome (as many as 80% of adults reach age 60)",
+        "url": "https://ndss.org/about"
+      },
+      {
+        "title": "CDC - Living with Down Syndrome",
+        "url": "https://www.cdc.gov/birth-defects/living-with-down-syndrome/index.html"
+      }
+    ]
+  },
+  {
+    "id": "faq-heart-echo",
+    "question_en": "Why does my baby need an echo (heart ultrasound) if the doctor says the baby looks fine?",
+    "question_ur": "ڈاکٹر کہتے ہیں بچہ ٹھیک لگ رہا ہے، پھر بھی دل کا ایکو کیوں ضروری ہے؟",
+    "question_roman": "doctor kehte hain bacha theek lag raha hai phir bhi echo kyun zaroori hai?",
+    "answer_en": "About half of babies with Down syndrome are born with a heart defect, and many of these cause no clear signs in the first weeks. A baby can look and feed normally while a hole in the heart is quietly damaging the lungs. This is why experts (AAP 2022) recommend an echocardiogram read by a pediatric cardiologist for every baby with Down syndrome, even if a scan was done during pregnancy. Some defects need surgery in the first months of life, so timing matters. Your next step: book the echo now, ideally in the first weeks after birth, and take the report to a pediatric cardiologist.",
+    "answer_ur": "ڈاؤن سنڈروم والے تقریباً آدھے بچے دل کے کسی نقص کے ساتھ پیدا ہوتے ہیں، اور ان میں سے بہت سے پہلے ہفتوں میں کوئی واضح علامت نہیں دکھاتے۔ بچہ دیکھنے میں ٹھیک لگ سکتا ہے اور دودھ بھی پی رہا ہو، لیکن دل کا سوراخ اندر ہی اندر پھیپھڑوں کو نقصان پہنچا رہا ہو۔ اسی لیے ماہرین (امریکن اکیڈمی آف پیڈیاٹرکس 2022) کہتے ہیں کہ ہر ڈاؤن سنڈروم والے بچے کا ایکو کیا جائے اور اسے بچوں کے دل کا ڈاکٹر دیکھے، چاہے حمل میں اسکین ہو چکا ہو۔ کچھ نقائص کا آپریشن پہلے چند مہینوں میں ضروری ہوتا ہے، اس لیے وقت بہت اہم ہے۔ اگلا قدم: ابھی ایکو کا وقت لیں، بہتر ہے پیدائش کے پہلے ہفتوں میں، اور رپورٹ بچوں کے دل کے ڈاکٹر (پیڈیاٹرک کارڈیالوجسٹ) کو دکھائیں۔",
+    "urgency": "important",
+    "specialist": "pediatric_cardiology",
+    "sources": [
+      {
+        "title": "AAP 2022 - Health Supervision for Children and Adolescents With Down Syndrome (Bull et al.)",
+        "url": "https://publications.aap.org/pediatrics/article/149/5/e2022057010/186778/Health-Supervision-for-Children-and-Adolescents"
+      },
+      {
+        "title": "AAP 2022 - Family guide (heart)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "CDC - Living with Down Syndrome (heart defects)",
+        "url": "https://www.cdc.gov/birth-defects/living-with-down-syndrome/index.html"
+      }
+    ]
+  },
+  {
+    "id": "faq-heart-symptoms",
+    "question_en": "What signs mean my baby's heart is in trouble?",
+    "question_ur": "کون سی علامات بتاتی ہیں کہ بچے کے دل میں مسئلہ ہے؟",
+    "question_roman": "kaun si nishaniyan batati hain keh bachay ke dil mein masla hai?",
+    "answer_en": "Go to a hospital emergency immediately if your baby has blue or grey lips, tongue or face; very fast breathing or the chest pulling in with each breath; or is too tired or breathless to feed. Other warning signs that need a doctor within a day are: sweating on the head while feeding, taking very long to finish feeds, poor weight gain, and frequent chest infections. These can mean heart failure from a heart defect, which can be treated if caught in time. Never wait to see if it passes. Your next step: if any emergency sign is present now, go to the nearest hospital emergency or call 1122; otherwise arrange an urgent pediatric cardiology review.",
+    "answer_ur": "اگر بچے کے ہونٹ، زبان یا چہرہ نیلا یا سرمئی ہو، سانس بہت تیز ہو یا ہر سانس پر پسلیاں اندر کھنچ رہی ہوں، یا بچہ اتنا تھکا ہوا یا ہانپ رہا ہو کہ دودھ نہ پی سکے، تو فوراً ہسپتال کی ایمرجنسی جائیں۔ کچھ اور علامات جن کے لیے ایک دن کے اندر ڈاکٹر کو دکھانا ضروری ہے: دودھ پیتے ہوئے سر پر پسینہ آنا، دودھ ختم کرنے میں بہت دیر لگانا، وزن نہ بڑھنا، اور بار بار سینے کا انفیکشن۔ یہ دل کے نقص کی وجہ سے دل پر بوجھ کی نشانیاں ہو سکتی ہیں، جن کا بروقت علاج ممکن ہے۔ کبھی یہ سوچ کر انتظار نہ کریں کہ خود ٹھیک ہو جائے گا۔ اگلا قدم: اگر ابھی کوئی ایمرجنسی علامت ہے تو فوراً قریبی ہسپتال کی ایمرجنسی جائیں یا 1122 پر کال کریں، ورنہ جلد از جلد بچوں کے دل کے ڈاکٹر کو دکھائیں۔",
+    "urgency": "emergency",
+    "specialist": "pediatric_cardiology",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (fast breathing or cyanosis are signs for concern)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "MedlinePlus - Congenital heart disease",
+        "url": "https://medlineplus.gov/ency/article/001114.htm"
+      }
+    ]
+  },
+  {
+    "id": "faq-heart-surgery-fear",
+    "question_en": "The doctor says my baby needs heart surgery. I am scared. Can we wait or avoid it?",
+    "question_ur": "ڈاکٹر کہتے ہیں بچے کے دل کا آپریشن ہوگا، مجھے بہت ڈر لگ رہا ہے۔ کیا ہم انتظار کر سکتے ہیں؟",
+    "question_roman": "doctor kehte hain bachay ke dil ka operation hoga, mujhe bohat dar lag raha hai. kya hum wait kar sakte hain?",
+    "answer_en": "Your fear is completely natural. Many heart defects in Down syndrome, such as large holes between the heart chambers, can be repaired, and most children recover well and grow better after surgery. Delaying surgery beyond the time the cardiologist advises can cause permanent lung damage (high pressure in the lungs), after which repair may no longer be possible. Do not stop heart medicines or skip follow-up while waiting. Your next step: write down your questions (risks, recovery, cost, which hospital) and ask the pediatric cardiologist to explain the timing; you can also ask for a second opinion, but do not delay beyond the advised window.",
+    "answer_ur": "آپ کا ڈر بالکل فطری ہے۔ ڈاؤن سنڈروم میں دل کے بہت سے نقائص، جیسے دل کے خانوں کے درمیان بڑے سوراخ، آپریشن سے ٹھیک ہو سکتے ہیں، اور زیادہ تر بچے آپریشن کے بعد اچھی طرح صحت یاب ہو کر بہتر بڑھتے ہیں۔ اگر آپریشن ڈاکٹر کے بتائے ہوئے وقت سے زیادہ ٹالا جائے تو پھیپھڑوں کو مستقل نقصان (پھیپھڑوں میں زیادہ دباؤ) ہو سکتا ہے، جس کے بعد آپریشن ممکن نہیں رہتا۔ انتظار کے دوران دل کی دوائیں بند نہ کریں اور چیک اپ نہ چھوڑیں۔ اگلا قدم: اپنے سوال لکھ لیں (خطرہ، صحت یابی، خرچہ، کون سا ہسپتال) اور بچوں کے دل کے ڈاکٹر سے وقت کے بارے میں پوچھیں۔ آپ دوسری رائے بھی لے سکتے ہیں، لیکن بتائے ہوئے وقت سے زیادہ دیر نہ کریں۔",
+    "urgency": "important",
+    "specialist": "pediatric_cardiology",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (heart, pulmonary hypertension)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "CDC - Living with Down Syndrome",
+        "url": "https://www.cdc.gov/birth-defects/living-with-down-syndrome/index.html"
+      }
+    ]
+  },
+  {
+    "id": "faq-breastfeeding",
+    "question_en": "My baby has trouble breastfeeding. Can a baby with Down syndrome breastfeed?",
+    "question_ur": "میرا بچہ ٹھیک سے دودھ نہیں پیتا۔ کیا ڈاؤن سنڈروم والا بچہ ماں کا دودھ پی سکتا ہے؟",
+    "question_roman": "mera bacha theek se doodh nahi peeta. kya down syndrome wala bacha maa ka doodh pee sakta hai?",
+    "answer_en": "Yes, many babies with Down syndrome breastfeed well, and breast milk is especially good for them - but it often needs extra patience at the start because of low muscle tone and sleepiness. Hold the baby well supported, chin and body close, and support the jaw with your hand (the 'dancer hand' hold). Wake the baby for feeds at least every 3 hours, and if sucking is weak, express milk and give it by cup or spoon. Watch for good wet nappies and weight gain. Your next step: ask a doctor, nurse or lactation counsellor to watch a feed, and get your baby weighed every week until gaining well.",
+    "answer_ur": "جی ہاں، ڈاؤن سنڈروم والے بہت سے بچے ماں کا دودھ اچھی طرح پیتے ہیں، اور ماں کا دودھ ان کے لیے خاص طور پر فائدہ مند ہے، لیکن شروع میں ڈھیلے پٹھوں اور زیادہ نیند کی وجہ سے زیادہ صبر چاہیے۔ بچے کو اچھی طرح سہارا دے کر پکڑیں، ٹھوڑی اور جسم اپنے قریب رکھیں، اور ہاتھ سے بچے کے جبڑے کو سہارا دیں۔ ہر تین گھنٹے میں کم از کم ایک بار بچے کو جگا کر دودھ پلائیں، اور اگر چوسنا کمزور ہو تو دودھ نکال کر کپ یا چمچ سے پلائیں۔ دیکھتی رہیں کہ پیشاب کے گیلے پیمپر کافی ہوں اور وزن بڑھ رہا ہو۔ اگلا قدم: ڈاکٹر، نرس یا بریسٹ فیڈنگ کونسلر سے کہیں کہ وہ آپ کو دودھ پلاتے ہوئے دیکھیں، اور جب تک وزن ٹھیک نہ بڑھے ہر ہفتے بچے کا وزن کروائیں۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (feeding: breastfeeding strongly encouraged, positioning, keeping baby alert)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NDSS - Feeding and nutrition",
+        "url": "https://ndss.org/resources"
+      }
+    ]
+  },
+  {
+    "id": "faq-sleepy-not-feeding",
+    "question_en": "My baby is very sleepy and not feeding. Is that normal for Down syndrome?",
+    "question_ur": "میرا بچہ بہت سوتا رہتا ہے اور دودھ نہیں پی رہا۔ کیا ڈاؤن سنڈروم میں یہ عام بات ہے؟",
+    "question_roman": "mera bacha bohat sota rehta hai aur doodh nahi pee raha, kya yeh normal hai?",
+    "answer_en": "Babies with Down syndrome can be a bit sleepy, but a baby who is hard to wake, floppy and not feeding is NOT normal and can be a sign of serious infection, low blood sugar, dehydration, jaundice or heart failure. Go to a hospital emergency now if your baby cannot be woken properly, has missed feeds for several hours (or refuses most feeds in a day), has very few wet nappies, is breathing fast, is blue, or has a fever or feels cold. Do not give gripe water, ghutti or honey. Your next step: if any of these signs is present, take your baby to the nearest hospital emergency now or call 1122.",
+    "answer_ur": "ڈاؤن سنڈروم والے بچے کچھ زیادہ سو سکتے ہیں، لیکن اگر بچہ مشکل سے جاگے، بالکل ڈھیلا ہو اور دودھ نہ پیے تو یہ عام بات نہیں ہے۔ یہ سنگین انفیکشن، شوگر کم ہونے، پانی کی کمی، یرقان یا دل پر بوجھ کی نشانی ہو سکتی ہے۔ فوراً ہسپتال کی ایمرجنسی جائیں اگر بچہ ٹھیک سے جاگ نہیں رہا، کئی گھنٹوں سے دودھ نہیں پیا (یا دن بھر زیادہ تر دودھ نہیں پیا)، پیشاب کے پیمپر بہت کم گیلے ہوں، سانس تیز ہو، رنگ نیلا ہو، یا بخار ہو یا جسم ٹھنڈا لگے۔ گرائپ واٹر، گھٹی یا شہد نہ دیں۔ اگلا قدم: اگر ان میں سے کوئی علامت ہے تو ابھی بچے کو قریبی ہسپتال کی ایمرجنسی لے جائیں یا 1122 پر کال کریں۔",
+    "urgency": "emergency",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (feeding, keeping baby awake, infection)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NHS - When to get urgent medical help for babies and children under 5",
+        "url": "https://www.nhs.uk/baby/health/when-to-get-urgent-medical-help-for-babies-and-children-under-5/"
+      }
+    ]
+  },
+  {
+    "id": "faq-weight-gain",
+    "question_en": "My baby is not gaining weight. What should I do?",
+    "question_ur": "میرے بچے کا وزن نہیں بڑھ رہا، میں کیا کروں؟",
+    "question_roman": "mere bachay ka wazan nahi barh raha, kya karun?",
+    "answer_en": "Slow weight gain in a baby with Down syndrome needs to be checked, not ignored. Common causes are weak sucking, a heart defect that makes feeding tiring, reflux, swallowing problems or thyroid problems. Your doctor should plot weight, length and head size on Down syndrome growth charts at every visit. Keep a simple diary of how many feeds, how long each takes, and wet nappies. Your next step: see your pediatrician this week with the diary; if the baby is breathless, sweaty or blue during feeds, go to emergency.",
+    "answer_ur": "ڈاؤن سنڈروم والے بچے کا وزن کم بڑھنا نظرانداز نہیں کرنا چاہیے، اس کا معائنہ ضروری ہے۔ عام وجوہات میں کمزور چوسنا، دل کا نقص جس سے دودھ پینا تھکا دیتا ہے، ریفلکس (دودھ واپس آنا)، نگلنے میں مسئلہ یا تھائیرائیڈ کا مسئلہ شامل ہیں۔ ڈاکٹر کو ہر چیک اپ پر وزن، لمبائی اور سر کا سائز ڈاؤن سنڈروم کے خاص گروتھ چارٹ پر لگانا چاہیے۔ ایک سادہ ڈائری رکھیں کہ دن میں کتنی بار دودھ پیا، ہر بار کتنا وقت لگا، اور کتنے پیمپر گیلے ہوئے۔ اگلا قدم: اسی ہفتے ڈائری لے کر بچوں کے ڈاکٹر کو دکھائیں، اور اگر دودھ پیتے ہوئے بچہ ہانپے، پسینہ آئے یا نیلا ہو تو فوراً ایمرجنسی جائیں۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (monitor growth, Down syndrome growth charts)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "CDC - Growth charts for children with Down syndrome",
+        "url": "https://www.cdc.gov/birth-defects/hcp/down-syndrome-growth-charts/index.html"
+      }
+    ]
+  },
+  {
+    "id": "faq-constipation",
+    "question_en": "My child with Down syndrome is often constipated. What can I do?",
+    "question_ur": "میرے بچے کو اکثر قبض رہتی ہے، کیا کروں؟",
+    "question_roman": "mere bachay ko aksar qabz rehti hai, kya karun?",
+    "answer_en": "Constipation is common in Down syndrome because of low muscle tone, and sometimes because of low thyroid, so tell your doctor about it at each visit. For older babies on solids, give enough water, fruit like pear, prunes or papaya, vegetables and daily movement or tummy massage; do not use home enemas, soap sticks or oil in the bottom. A baby who has not passed stool for days with a swollen belly or vomiting needs to be seen the same day, because a bowel problem (such as Hirschsprung disease) is more common in Down syndrome. Your next step: see your pediatrician if constipation lasts more than a week or is painful, and go to emergency if the belly is swollen or there is vomiting.",
+    "answer_ur": "ڈاؤن سنڈروم میں ڈھیلے پٹھوں کی وجہ سے اور کبھی تھائیرائیڈ کم ہونے کی وجہ سے قبض عام ہے، اس لیے ہر چیک اپ پر ڈاکٹر کو بتائیں۔ جو بچے ٹھوس غذا کھاتے ہیں انہیں مناسب پانی، ناشپاتی، آلو بخارا یا پپیتا جیسے پھل، سبزیاں دیں اور روزانہ حرکت اور پیٹ کی ہلکی مالش کریں۔ گھر میں ڈوش، صابن کی بتی یا پیچھے تیل ڈالنا استعمال نہ کریں۔ اگر بچے نے کئی دن سے پاخانہ نہ کیا ہو اور پیٹ پھولا ہو یا الٹی ہو رہی ہو تو اسی دن ڈاکٹر کو دکھائیں، کیونکہ ڈاؤن سنڈروم میں آنتوں کا ایک مسئلہ (ہرشپرنگ بیماری) زیادہ ہوتا ہے۔ اگلا قدم: اگر قبض ایک ہفتے سے زیادہ رہے یا درد ہو تو بچوں کے ڈاکٹر کو دکھائیں، اور اگر پیٹ پھولا ہو یا الٹی ہو تو فوراً ایمرجنسی جائیں۔",
+    "urgency": "routine",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (stomach or bowel problems, celiac disease)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NHS - Hirschsprung's disease",
+        "url": "https://www.nhs.uk/conditions/hirschsprungs-disease/"
+      }
+    ]
+  },
+  {
+    "id": "faq-no-stool-after-birth",
+    "question_en": "My newborn has not passed any stool since birth. Is that a problem?",
+    "question_ur": "میرے نومولود بچے نے پیدائش کے بعد سے پاخانہ نہیں کیا، کیا یہ مسئلہ ہے؟",
+    "question_roman": "mere naye bachay ne paidaish ke baad se potty nahi ki, kya yeh masla hai?",
+    "answer_en": "Yes, this is urgent. Most newborns pass their first dark stool (meconium) within the first 24 to 48 hours. Babies with Down syndrome have a higher chance of bowel blockages, including Hirschsprung disease and intestinal atresia, which need hospital treatment and sometimes surgery. If your baby has not passed stool in the first 48 hours, or has a swollen belly, green vomiting or is refusing feeds, do not wait. Your next step: take your baby to a hospital with a children's emergency now and tell them the baby has Down syndrome and has not passed stool.",
+    "answer_ur": "جی ہاں، یہ فوری توجہ کی بات ہے۔ زیادہ تر نومولود بچے پہلے 24 سے 48 گھنٹوں میں اپنا پہلا گہرا کالا پاخانہ کر لیتے ہیں۔ ڈاؤن سنڈروم والے بچوں میں آنتوں کی رکاوٹ کا امکان زیادہ ہوتا ہے، جیسے ہرشپرنگ بیماری یا آنت کا بند ہونا، جس کا علاج ہسپتال میں ہوتا ہے اور کبھی آپریشن کی ضرورت پڑتی ہے۔ اگر پہلے 48 گھنٹوں میں پاخانہ نہیں ہوا، یا پیٹ پھولا ہو، سبز الٹی ہو یا بچہ دودھ نہ پیے تو انتظار نہ کریں۔ اگلا قدم: ابھی بچے کو ایسے ہسپتال کی ایمرجنسی لے جائیں جہاں بچوں کا علاج ہوتا ہو، اور انہیں بتائیں کہ بچے کو ڈاؤن سنڈروم ہے اور اس نے پاخانہ نہیں کیا۔",
+    "urgency": "emergency",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "NHS - Hirschsprung's disease (symptoms)",
+        "url": "https://www.nhs.uk/conditions/hirschsprungs-disease/"
+      },
+      {
+        "title": "AAP 2022 - Family guide (stomach swelling, abnormal stool pattern)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-green-vomiting",
+    "question_en": "My baby is vomiting green fluid. What should I do?",
+    "question_ur": "میرا بچہ سبز رنگ کی الٹی کر رہا ہے، میں کیا کروں؟",
+    "question_roman": "mera bacha hari / sabz ulti kar raha hai, kya karun?",
+    "answer_en": "Green (bile-coloured) vomit in a baby is an emergency. It can mean the bowel is blocked or twisted, which is more common in babies with Down syndrome (for example duodenal atresia or Hirschsprung disease), and it can become life-threatening within hours. Do not give anything by mouth, do not give home remedies, and do not wait until morning. Your next step: go to the nearest hospital emergency now or call 1122, and say 'my baby is vomiting green'.",
+    "answer_ur": "بچے کی سبز رنگ (پت والی) الٹی ایمرجنسی ہے۔ اس کا مطلب ہو سکتا ہے کہ آنت بند ہے یا مڑ گئی ہے، جو ڈاؤن سنڈروم والے بچوں میں زیادہ ہوتا ہے (جیسے ڈیوڈینل ایٹریزیا یا ہرشپرنگ بیماری)، اور چند گھنٹوں میں جان لیوا ہو سکتا ہے۔ منہ سے کچھ نہ دیں، کوئی گھریلو ٹوٹکا نہ کریں، اور صبح کا انتظار نہ کریں۔ اگلا قدم: ابھی قریبی ہسپتال کی ایمرجنسی جائیں یا 1122 پر کال کریں، اور انہیں بتائیں کہ بچہ سبز الٹی کر رہا ہے۔",
+    "urgency": "emergency",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "NHS inform - Vomiting in children and babies (green vomit: call 999 or go to A&E)",
+        "url": "https://www.nhsinform.scot/illnesses-and-conditions/stomach-liver-and-gastrointestinal-tract/vomiting-in-children-and-babies/"
+      },
+      {
+        "title": "AAP 2022 - Health Supervision for Children With Down Syndrome",
+        "url": "https://publications.aap.org/pediatrics/article/149/5/e2022057010/186778/Health-Supervision-for-Children-and-Adolescents"
+      }
+    ]
+  },
+  {
+    "id": "faq-thyroid",
+    "question_en": "When should my child's thyroid be tested?",
+    "question_ur": "بچے کا تھائیرائیڈ ٹیسٹ کب کب کروانا چاہیے؟",
+    "question_roman": "bachay ka thyroid test kab kab karwana chahiye?",
+    "answer_en": "Thyroid problems are common in Down syndrome and are hard to notice without a blood test, because the signs (tiredness, constipation, weight gain, slow growth) look like Down syndrome itself. AAP 2022 advises a TSH blood test at birth, again at 6 months and at 12 months, and then every year for life, or sooner if symptoms change. If the thyroid is low, treatment is a simple daily tablet, which is safe and important for growth and learning. Your next step: check whether the newborn thyroid test was done, and put the 6-month and 1-year TSH dates on your calendar.",
+    "answer_ur": "ڈاؤن سنڈروم میں تھائیرائیڈ کے مسائل عام ہیں اور خون کے ٹیسٹ کے بغیر پکڑنا مشکل ہوتا ہے، کیونکہ علامات (تھکن، قبض، وزن بڑھنا، آہستہ بڑھنا) خود ڈاؤن سنڈروم جیسی لگتی ہیں۔ امریکن اکیڈمی آف پیڈیاٹرکس 2022 کے مطابق ٹی ایس ایچ کا خون کا ٹیسٹ پیدائش پر، پھر 6 مہینے پر اور 12 مہینے پر، اور پھر ساری زندگی ہر سال کروانا چاہیے، یا علامات بدلیں تو پہلے۔ اگر تھائیرائیڈ کم ہو تو علاج روزانہ ایک سادہ گولی ہے، جو محفوظ ہے اور بچے کی نشوونما اور سیکھنے کے لیے ضروری ہے۔ اگلا قدم: معلوم کریں کہ پیدائش والا تھائیرائیڈ ٹیسٹ ہوا تھا یا نہیں، اور 6 مہینے اور ایک سال والے ٹیسٹ کی تاریخیں کیلنڈر پر لکھ لیں۔",
+    "urgency": "important",
+    "specialist": "endocrinology",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (TSH at birth, 6 months, 1 year, then yearly)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "AAP 2022 - Health Supervision for Children With Down Syndrome",
+        "url": "https://publications.aap.org/pediatrics/article/149/5/e2022057010/186778/Health-Supervision-for-Children-and-Adolescents"
+      }
+    ]
+  },
+  {
+    "id": "faq-hearing",
+    "question_en": "Does my child need hearing tests? How often?",
+    "question_ur": "کیا بچے کے کانوں کا (سننے کا) ٹیسٹ ضروری ہے؟ کتنی بار؟",
+    "question_roman": "kya bachay ka sunne ka test zaroori hai? kitni baar?",
+    "answer_en": "Yes. Hearing loss is common in Down syndrome, often from fluid behind the eardrum and narrow ear canals, and even mild hearing loss slows speech and learning. AAP 2022 advises a hearing test at birth, then every 6 months in early childhood until normal hearing in both ears is confirmed (usually by age 4-6), then every year. Fluid in the ears can often be treated, for example with ear tubes or hearing aids. Your next step: if the newborn hearing screen was not done or was not passed, ask for an audiology test and an ENT appointment now.",
+    "answer_ur": "جی ہاں۔ ڈاؤن سنڈروم میں سننے کی کمی عام ہے، اکثر کان کے پردے کے پیچھے پانی جمع ہونے اور کان کی تنگ نالی کی وجہ سے، اور ہلکی سی کمی بھی بولنے اور سیکھنے کو سست کر دیتی ہے۔ امریکن اکیڈمی آف پیڈیاٹرکس 2022 کے مطابق پیدائش پر سننے کا ٹیسٹ، پھر بچپن میں ہر 6 مہینے بعد، جب تک دونوں کانوں کا سننا ٹھیک ثابت نہ ہو جائے (عموماً 4 سے 6 سال تک)، اور پھر ہر سال ٹیسٹ ہونا چاہیے۔ کان کے پانی کا اکثر علاج ممکن ہے، جیسے کان میں چھوٹی ٹیوبیں یا سننے کی مشین۔ اگلا قدم: اگر پیدائش پر سننے کا ٹیسٹ نہیں ہوا یا پاس نہیں ہوا تو ابھی آڈیولوجی ٹیسٹ اور کان، ناک، گلے کے ڈاکٹر (ای این ٹی) کا وقت لیں۔",
+    "urgency": "important",
+    "specialist": "ent",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (hearing)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "CDC - About Down Syndrome (hearing loss)",
+        "url": "https://www.cdc.gov/birth-defects/about/down-syndrome.html"
+      }
+    ]
+  },
+  {
+    "id": "faq-eyes-white-pupil",
+    "question_en": "I see a white spot in my baby's pupil / the eyes look cloudy or crossed. What should I do?",
+    "question_ur": "مجھے بچے کی آنکھ کی پتلی میں سفید دھبہ نظر آتا ہے یا آنکھیں دھندلی یا بھینگی لگتی ہیں، کیا کروں؟",
+    "question_roman": "bachay ki aankh ki putli mein safaid daagh nazar aata hai, ya aankhen bhengi lagti hain, kya karun?",
+    "answer_en": "A white or cloudy pupil can be a cataract, which is more common in babies with Down syndrome and must be treated early - within weeks - or the eye may not learn to see properly. Rarely, a white pupil can be a sign of other serious eye disease, so it always needs a specialist quickly. Crossed eyes, wobbling eyes, blocked tear ducts and short sight are also common and treatable with glasses, patches or surgery. AAP advises an eye exam in the newborn period and by an ophthalmologist by 1 year, then regularly. Your next step: for a white pupil, see an eye specialist (pediatric ophthalmologist) within the next few days; take a photo to show the doctor.",
+    "answer_ur": "آنکھ کی پتلی سفید یا دھندلی ہونا موتیا (کیٹریکٹ) ہو سکتا ہے، جو ڈاؤن سنڈروم والے بچوں میں زیادہ ہوتا ہے، اور اس کا علاج جلد، یعنی ہفتوں کے اندر ضروری ہے، ورنہ آنکھ صحیح دیکھنا نہیں سیکھ پاتی۔ کبھی کبھار سفید پتلی آنکھ کی کسی اور سنگین بیماری کی نشانی بھی ہو سکتی ہے، اس لیے ہمیشہ جلد ماہر کو دکھانا چاہیے۔ بھینگا پن، آنکھوں کا ہلنا، آنسو کی نالی بند ہونا اور نظر کمزور ہونا بھی عام ہیں اور عینک، پٹی یا آپریشن سے ٹھیک ہو سکتے ہیں۔ ماہرین کے مطابق پیدائش کے بعد آنکھوں کا معائنہ اور ایک سال تک آنکھوں کے ڈاکٹر سے چیک اپ ہونا چاہیے، پھر باقاعدگی سے۔ اگلا قدم: سفید پتلی کی صورت میں اگلے چند دنوں میں بچوں کی آنکھوں کے ڈاکٹر کو دکھائیں، اور ڈاکٹر کو دکھانے کے لیے تصویر لے لیں۔",
+    "urgency": "important",
+    "specialist": "ophthalmology",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (vision)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NHS - Childhood cataracts",
+        "url": "https://www.nhs.uk/conditions/childhood-cataracts/"
+      }
+    ]
+  },
+  {
+    "id": "faq-chest-infections",
+    "question_en": "My child keeps getting chest infections and coughs. Why, and what can I do?",
+    "question_ur": "میرے بچے کو بار بار سینے کا انفیکشن اور کھانسی ہوتی ہے، کیوں؟ اور کیا کروں؟",
+    "question_roman": "mere bachay ko baar baar seenay ka infection aur khansi hoti hai, kyun? kya karun?",
+    "answer_en": "Children with Down syndrome get more chest infections because of differences in the immune system, low muscle tone, narrow airways, reflux or milk going into the lungs during feeding, and sometimes an untreated heart defect. Keep vaccines up to date (including flu), keep the baby away from smokers and sick people, wash hands, and feed in a more upright position. Ask the doctor to check for reflux, swallowing problems and the heart if infections keep coming back. Go to emergency for fast breathing, chest pulling in, blue lips or a baby too breathless to feed. Your next step: book a pediatrician review to look for the cause of repeated infections.",
+    "answer_ur": "ڈاؤن سنڈروم والے بچوں کو سینے کے انفیکشن زیادہ ہوتے ہیں، کیونکہ ان کے مدافعتی نظام میں فرق ہوتا ہے، پٹھے ڈھیلے ہوتے ہیں، سانس کی نالیاں تنگ ہوتی ہیں، دودھ واپس آتا ہے یا پیتے ہوئے پھیپھڑوں میں چلا جاتا ہے، اور کبھی دل کا نقص بھی وجہ ہوتا ہے۔ تمام حفاظتی ٹیکے وقت پر لگوائیں (فلو کا ٹیکہ بھی)، بچے کو سگریٹ کے دھوئیں اور بیمار لوگوں سے دور رکھیں، ہاتھ دھوئیں، اور دودھ ذرا سیدھا بٹھا کر پلائیں۔ اگر انفیکشن بار بار ہو تو ڈاکٹر سے ریفلکس، نگلنے کے مسئلے اور دل کا معائنہ کروائیں۔ اگر سانس تیز ہو، پسلیاں اندر کھنچیں، ہونٹ نیلے ہوں یا سانس پھولنے سے بچہ دودھ نہ پی سکے تو فوراً ایمرجنسی جائیں۔ اگلا قدم: بار بار انفیکشن کی وجہ جاننے کے لیے بچوں کے ڈاکٹر سے وقت لیں۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (infection: protect from exposures, get checked quickly)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "AAP 2022 - Health Supervision for Children With Down Syndrome",
+        "url": "https://publications.aap.org/pediatrics/article/149/5/e2022057010/186778/Health-Supervision-for-Children-and-Adolescents"
+      }
+    ]
+  },
+  {
+    "id": "faq-vaccines",
+    "question_en": "Can my baby with Down syndrome have normal vaccines?",
+    "question_ur": "کیا ڈاؤن سنڈروم والے بچے کو عام حفاظتی ٹیکے لگ سکتے ہیں؟",
+    "question_roman": "kya down syndrome walay bachay ko normal teekay lag sakte hain?",
+    "answer_en": "Yes - your baby should get all the same vaccines, on the same schedule, as any other child; vaccines are safe and even more important because infections can be more serious in Down syndrome. In Pakistan, follow the free EPI schedule at your nearest vaccination centre or hospital and keep the vaccination card safe. Experts also advise a yearly flu vaccine, and your doctor may suggest extra protection depending on heart or lung problems. Your next step: bring the vaccination card to every check-up and ask the doctor whether any extra vaccines are recommended for your child.",
+    "answer_ur": "جی ہاں، آپ کے بچے کو بالکل وہی تمام ٹیکے اسی شیڈول پر لگنے چاہئیں جو کسی بھی بچے کو لگتے ہیں۔ ٹیکے محفوظ ہیں اور ڈاؤن سنڈروم میں اور بھی ضروری ہیں کیونکہ انفیکشن زیادہ سنگین ہو سکتے ہیں۔ پاکستان میں قریبی ویکسینیشن سینٹر یا ہسپتال سے ای پی آئی کے مفت شیڈول کے مطابق ٹیکے لگوائیں اور ٹیکوں کا کارڈ سنبھال کر رکھیں۔ ماہرین ہر سال فلو کا ٹیکہ بھی تجویز کرتے ہیں، اور دل یا پھیپھڑوں کے مسئلے کی صورت میں ڈاکٹر اضافی حفاظت بتا سکتے ہیں۔ اگلا قدم: ہر چیک اپ پر ٹیکوں کا کارڈ ساتھ لے جائیں اور ڈاکٹر سے پوچھیں کہ کیا آپ کے بچے کے لیے کوئی اضافی ٹیکہ ضروری ہے۔",
+    "urgency": "routine",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (immunizations: same schedule, yearly flu)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "Federal EPI Pakistan",
+        "url": "https://www.epi.gov.pk/"
+      }
+    ]
+  },
+  {
+    "id": "faq-tongue-protrusion",
+    "question_en": "Why does my baby's tongue stick out? Can it be fixed?",
+    "question_ur": "میرے بچے کی زبان باہر کیوں نکلی رہتی ہے؟ کیا یہ ٹھیک ہو سکتا ہے؟",
+    "question_roman": "mere bachay ki zuban bahar kyun nikli rehti hai? kya yeh theek ho sakta hai?",
+    "answer_en": "Many babies with Down syndrome keep their tongue out because the mouth is a little small and the tongue and lip muscles have low tone - the tongue is usually not actually too big. It often improves as muscles get stronger. Feeding practice, encouraging lip closure, blowing and sucking games, and oral-motor exercises from a speech therapist can help. Constant mouth breathing or snoring can also be a sign of blocked nose or big adenoids, which a doctor should check. Your next step: ask a speech therapist for simple mouth exercises to do during daily play and feeding.",
+    "answer_ur": "ڈاؤن سنڈروم والے بہت سے بچوں کی زبان باہر رہتی ہے کیونکہ ان کا منہ تھوڑا چھوٹا ہوتا ہے اور زبان اور ہونٹوں کے پٹھے ڈھیلے ہوتے ہیں۔ عموماً زبان اصل میں بڑی نہیں ہوتی۔ پٹھے مضبوط ہونے کے ساتھ یہ اکثر بہتر ہو جاتا ہے۔ دودھ پلانے کی صحیح مشق، ہونٹ بند کرنے کی عادت، پھونک مارنے اور چوسنے والے کھیل، اور اسپیچ تھراپسٹ کی بتائی ہوئی منہ کی ورزشیں مدد دیتی ہیں۔ اگر بچہ ہر وقت منہ سے سانس لے یا خراٹے لے تو یہ ناک بند ہونے یا بڑے غدود کی نشانی بھی ہو سکتی ہے، جو ڈاکٹر کو دکھانا چاہیے۔ اگلا قدم: اسپیچ تھراپسٹ سے روزانہ کھیل اور دودھ پلاتے وقت کرنے والی منہ کی آسان ورزشیں سیکھیں۔",
+    "urgency": "routine",
+    "specialist": "speech_therapy",
+    "sources": [
+      {
+        "title": "NICHD - Down Syndrome: common symptoms",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      },
+      {
+        "title": "MedlinePlus - Down syndrome",
+        "url": "https://medlineplus.gov/genetics/condition/down-syndrome/"
+      }
+    ]
+  },
+  {
+    "id": "faq-floppy-baby",
+    "question_en": "Why is my baby so floppy?",
+    "question_ur": "میرا بچہ اتنا ڈھیلا ڈھالا کیوں ہے؟",
+    "question_roman": "mera bacha itna dheela kyun hai? gardan bhi nahi sambhalta",
+    "answer_en": "Low muscle tone (hypotonia) is part of Down syndrome for almost every baby - the muscles feel soft and joints are loose, so head control, sitting and walking take longer. It is not caused by weakness from poor food, and massage oils or tight wrapping will not fix it. Tone and strength improve with time and daily, gentle practice: tummy time, supported sitting and floor play. However, if a baby suddenly becomes more floppy than usual, stops moving an arm or leg, or is floppy and very sleepy, that is an emergency. Your next step: start physiotherapy early and ask the therapist to teach you a home routine.",
+    "answer_ur": "پٹھوں کا ڈھیلا پن (ہائپوٹونیا) تقریباً ہر ڈاؤن سنڈروم والے بچے میں ہوتا ہے، پٹھے نرم اور جوڑ ڈھیلے ہوتے ہیں، اس لیے گردن سنبھالنا، بیٹھنا اور چلنا دیر سے آتا ہے۔ یہ کمزور غذا کی وجہ سے نہیں، اور مالش کے تیل یا کس کر لپیٹنے سے ٹھیک نہیں ہوتا۔ وقت کے ساتھ اور روزانہ ہلکی مشق سے پٹھے مضبوط ہوتے ہیں، جیسے پیٹ کے بل لٹانا، سہارے سے بٹھانا اور زمین پر کھیلنا۔ لیکن اگر بچہ اچانک معمول سے زیادہ ڈھیلا ہو جائے، کوئی بازو یا ٹانگ ہلانا بند کر دے، یا ڈھیلا ہونے کے ساتھ بہت زیادہ سو رہا ہو تو یہ ایمرجنسی ہے۔ اگلا قدم: جلد فزیوتھراپی شروع کریں اور تھراپسٹ سے گھر میں کرنے والا روزانہ کا معمول سیکھیں۔",
+    "urgency": "routine",
+    "specialist": "physiotherapy",
+    "sources": [
+      {
+        "title": "NICHD - Down Syndrome: common symptoms (low muscle tone)",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      },
+      {
+        "title": "AAP 2022 - Family guide (developmental services, physical therapy)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-physio-home",
+    "question_en": "What physiotherapy exercises can I do at home?",
+    "question_ur": "میں گھر میں کون سی فزیوتھراپی ورزشیں کروا سکتی ہوں؟",
+    "question_roman": "ghar mein kaun si physiotherapy exercises karwa sakti hun?",
+    "answer_en": "Simple daily play is the best home physiotherapy. Give tummy time several times a day while awake, starting with short periods, with toys or your face in front to encourage lifting the head. Help your baby roll side to side, sit with support at your lap or in a corner, reach for toys, and later stand holding furniture. Avoid baby walkers and jumpers, and always support the head and neck well. Little and often, with play and praise, works better than long sessions. Your next step: have a physiotherapist assess your child and show you a home program that fits your child's stage.",
+    "answer_ur": "روزانہ کا سادہ کھیل گھر کی بہترین فزیوتھراپی ہے۔ جاگتے میں دن میں کئی بار بچے کو پیٹ کے بل لٹائیں، شروع میں تھوڑی دیر کے لیے، اور سامنے کھلونا یا اپنا چہرہ رکھیں تاکہ بچہ سر اٹھانے کی کوشش کرے۔ بچے کو کروٹ لینے میں مدد دیں، گود میں یا کونے میں سہارے سے بٹھائیں، کھلونے کی طرف ہاتھ بڑھانے دیں، اور بعد میں فرنیچر پکڑ کر کھڑا ہونے دیں۔ بے بی واکر اور جمپر استعمال نہ کریں، اور سر اور گردن کو ہمیشہ اچھی طرح سہارا دیں۔ لمبی ورزش کے بجائے تھوڑی تھوڑی دیر بار بار، کھیل اور شاباش کے ساتھ، زیادہ فائدہ دیتی ہے۔ اگلا قدم: فزیوتھراپسٹ سے بچے کا معائنہ کروائیں اور بچے کی عمر کے مطابق گھر کا پروگرام سیکھیں۔",
+    "urgency": "routine",
+    "specialist": "physiotherapy",
+    "sources": [
+      {
+        "title": "NICHD - Down Syndrome: physical therapy",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      },
+      {
+        "title": "AAP 2022 - Family guide (developmental services)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-sleep-snoring",
+    "question_en": "My child snores loudly and sleeps in odd positions. Is that a problem?",
+    "question_ur": "میرا بچہ زور سے خراٹے لیتا ہے اور عجیب طریقے سے سوتا ہے، کیا یہ مسئلہ ہے؟",
+    "question_roman": "mera bacha zor se kharatay leta hai aur ajeeb tarah sota hai, kya yeh masla hai?",
+    "answer_en": "It may be. Obstructive sleep apnea - when the airway keeps closing during sleep - is very common in Down syndrome and can affect behaviour, attention, growth and even the heart. Signs include loud snoring, pauses in breathing, gasping, restless sleep, sleeping sitting up or with the neck bent back, and daytime sleepiness. You cannot be sure just by watching, so AAP advises a sleep study for every child with Down syndrome by age 4. Treatment may include removing tonsils and adenoids or a breathing machine at night. Your next step: tell your doctor, record a short video of your child sleeping, and ask about an ENT review and sleep study.",
+    "answer_ur": "ہو سکتا ہے۔ نیند میں سانس کا رکنا (آبسٹرکٹو سلیپ ایپنیا)، یعنی سوتے میں سانس کی نالی بار بار بند ہونا، ڈاؤن سنڈروم میں بہت عام ہے اور اس سے رویہ، توجہ، نشوونما اور دل تک متاثر ہو سکتے ہیں۔ علامات میں زور کے خراٹے، سانس میں وقفے، ہانپ کر جاگنا، بے چین نیند، بیٹھ کر یا گردن پیچھے موڑ کر سونا، اور دن میں نیند آنا شامل ہیں۔ صرف دیکھ کر یقین نہیں ہو سکتا، اس لیے ماہرین کہتے ہیں کہ ہر ڈاؤن سنڈروم والے بچے کا 4 سال کی عمر تک نیند کا ٹیسٹ (سلیپ اسٹڈی) ہونا چاہیے۔ علاج میں ٹانسلز اور غدود نکالنا یا رات کو سانس کی مشین شامل ہو سکتی ہے۔ اگلا قدم: ڈاکٹر کو بتائیں، سوتے ہوئے بچے کی چھوٹی سی ویڈیو بنائیں، اور ای این ٹی ڈاکٹر اور سلیپ اسٹڈی کے بارے میں پوچھیں۔",
+    "urgency": "important",
+    "specialist": "ent",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (sleep issues, sleep study by age 4)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "CDC - About Down Syndrome (obstructive sleep apnea)",
+        "url": "https://www.cdc.gov/birth-defects/about/down-syndrome.html"
+      }
+    ]
+  },
+  {
+    "id": "faq-neck-instability",
+    "question_en": "I heard children with Down syndrome have weak necks. What should I watch for?",
+    "question_ur": "میں نے سنا ہے ڈاؤن سنڈروم والے بچوں کی گردن کی ہڈیاں کمزور ہوتی ہیں، مجھے کس چیز کا دھیان رکھنا چاہیے؟",
+    "question_roman": "suna hai down syndrome walay bachon ki gardan ki haddi kamzor hoti hai, kis cheez ka dhyan rakhun?",
+    "answer_en": "Some people with Down syndrome have looser joints at the top of the neck (atlantoaxial instability). Routine neck X-rays are not needed if your child is well, and daily play and activity should not be stopped out of fear. Watch for warning signs: neck pain or stiffness, head tilt, a change in walking, weakness, clumsiness or numbness in arms or legs, or a new change in bladder or bowel control. Sudden neck pain with weakness, especially after a fall, is an emergency. Your next step: if any sign appears, see a doctor promptly (emergency if sudden weakness), and always tell doctors and anaesthetists that your child has Down syndrome before any procedure.",
+    "answer_ur": "ڈاؤن سنڈروم والے کچھ لوگوں میں گردن کے اوپر والے جوڑ ڈھیلے ہوتے ہیں (ایٹلانٹو ایکسیل انسٹیبلٹی)۔ اگر بچہ ٹھیک ہے تو گردن کا معمول کا ایکسرے ضروری نہیں، اور ڈر کی وجہ سے بچے کا روزانہ کھیلنا اور حرکت بند نہیں کرنی چاہیے۔ ان علامات کا دھیان رکھیں: گردن میں درد یا اکڑاؤ، سر ایک طرف جھکا رہنا، چلنے میں تبدیلی، بازوؤں یا ٹانگوں میں کمزوری، بے ڈھنگا پن یا سن ہونا، یا پیشاب پاخانے پر قابو میں نئی تبدیلی۔ اچانک گردن کا درد اور کمزوری، خاص طور پر گرنے کے بعد، ایمرجنسی ہے۔ اگلا قدم: کوئی بھی علامت ہو تو جلد ڈاکٹر کو دکھائیں (اچانک کمزوری ہو تو ایمرجنسی جائیں)، اور کسی بھی آپریشن یا بے ہوشی سے پہلے ڈاکٹر کو ضرور بتائیں کہ بچے کو ڈاؤن سنڈروم ہے۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (neck instability warning signs, x-rays not routinely needed)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "AAP 2022 - Health Supervision for Children With Down Syndrome",
+        "url": "https://publications.aap.org/pediatrics/article/149/5/e2022057010/186778/Health-Supervision-for-Children-and-Adolescents"
+      }
+    ]
+  },
+  {
+    "id": "faq-leukemia-signs",
+    "question_en": "Is leukemia (blood cancer) more common in Down syndrome? What signs should I watch for?",
+    "question_ur": "کیا ڈاؤن سنڈروم میں خون کا کینسر (لیوکیمیا) زیادہ ہوتا ہے؟ کن علامات کا دھیان رکھوں؟",
+    "question_roman": "kya down syndrome mein khoon ka cancer zyada hota hai? kin nishaniyon ka dhyan rakhun?",
+    "answer_en": "Yes, leukemia is more common in children with Down syndrome than in other children, although most children with Down syndrome never get it. Newborns can also have a temporary blood problem (TAM/TMD) that usually settles but needs follow-up, which is why a blood count (CBC) is checked after birth. See a doctor within a day or two if your child is unusually pale and tired, has bruises or tiny red-purple spots without injury, bleeding gums or nosebleeds that are hard to stop, repeated fevers, bone pain, or swollen glands or belly. Heavy bleeding or a very pale, breathless child is an emergency. Your next step: make sure the newborn CBC was done, and if you see these signs ask your doctor for a blood test promptly.",
+    "answer_ur": "جی ہاں، ڈاؤن سنڈروم والے بچوں میں لیوکیمیا دوسرے بچوں سے زیادہ ہوتا ہے، اگرچہ ڈاؤن سنڈروم والے زیادہ تر بچوں کو یہ کبھی نہیں ہوتا۔ نومولود بچوں میں خون کا ایک عارضی مسئلہ (ٹی ایم ڈی) بھی ہو سکتا ہے جو عموماً خود ٹھیک ہو جاتا ہے لیکن فالو اپ ضروری ہے، اسی لیے پیدائش کے بعد خون کا ٹیسٹ (سی بی سی) کیا جاتا ہے۔ ایک دو دن کے اندر ڈاکٹر کو دکھائیں اگر بچہ غیر معمولی طور پر پیلا اور تھکا ہوا ہو، بغیر چوٹ کے نیل یا چھوٹے سرخ جامنی دانے ہوں، مسوڑھوں یا ناک سے خون نہ رکے، بار بار بخار ہو، ہڈیوں میں درد ہو، یا گلٹیاں یا پیٹ سوجا ہوا ہو۔ زیادہ خون بہنا یا بہت پیلا اور سانس پھولا ہوا بچہ ایمرجنسی ہے۔ اگلا قدم: یقینی بنائیں کہ پیدائش کے بعد سی بی سی ہوا تھا، اور یہ علامات دیکھیں تو جلد ڈاکٹر سے خون کا ٹیسٹ کروائیں۔",
+    "urgency": "important",
+    "specialist": "hematology_oncology",
+    "sources": [
+      {
+        "title": "AAP 2022 - Health Supervision for Children With Down Syndrome (CBC in newborn, leukemia risk)",
+        "url": "https://publications.aap.org/pediatrics/article/149/5/e2022057010/186778/Health-Supervision-for-Children-and-Adolescents"
+      },
+      {
+        "title": "AAP 2022 - Family guide (blood tests)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "MedlinePlus - Acute lymphoblastic leukemia (symptoms)",
+        "url": "https://medlineplus.gov/ency/article/000541.htm"
+      }
+    ]
+  },
+  {
+    "id": "faq-fever-newborn",
+    "question_en": "My 1-month-old baby has a fever. What should I do?",
+    "question_ur": "میرے ایک مہینے کے بچے کو بخار ہے، میں کیا کروں؟",
+    "question_roman": "mere ek mahine ke bachay ko bukhar hai, kya karun?",
+    "answer_en": "Any fever in a baby under 3 months old (38°C / 100.4°F or higher) is an emergency, even if the baby seems otherwise fine, because serious infections can spread fast in young babies, and babies with Down syndrome are more prone to infection. A baby who feels cold, is very floppy or sleepy, or is not feeding is also an emergency. Do not wait for the fever to come down with medicine, and do not wrap the baby in heavy blankets. Your next step: take your baby to the nearest hospital emergency now, or call 1122.",
+    "answer_ur": "تین مہینے سے چھوٹے بچے کو کوئی بھی بخار (38 ڈگری سینٹی گریڈ یا 100.4 فارن ہائیٹ یا زیادہ) ایمرجنسی ہے، چاہے بچہ باقی طرح ٹھیک لگ رہا ہو، کیونکہ چھوٹے بچوں میں سنگین انفیکشن بہت تیزی سے پھیلتا ہے، اور ڈاؤن سنڈروم والے بچوں کو انفیکشن زیادہ ہوتا ہے۔ اگر بچے کا جسم ٹھنڈا ہو، بہت ڈھیلا ہو، بہت سو رہا ہو یا دودھ نہ پیے تو یہ بھی ایمرجنسی ہے۔ دوا دے کر بخار اترنے کا انتظار نہ کریں، اور بچے کو موٹے کمبلوں میں نہ لپیٹیں۔ اگلا قدم: ابھی بچے کو قریبی ہسپتال کی ایمرجنسی لے جائیں یا 1122 پر کال کریں۔",
+    "urgency": "emergency",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "NHS - High temperature (fever) in children: under 3 months with 38C or higher",
+        "url": "https://www.nhs.uk/conditions/fever-in-children/"
+      },
+      {
+        "title": "AAP 2022 - Family guide (infection risk, get checked quickly)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-jaundice",
+    "question_en": "My newborn looks yellow. Is jaundice dangerous?",
+    "question_ur": "میرا نومولود بچہ پیلا لگ رہا ہے، کیا یرقان خطرناک ہے؟",
+    "question_roman": "mera naya bacha peela lag raha hai, kya peeliya / yarqan khatarnak hai?",
+    "answer_en": "Mild jaundice is common in newborns, but it must be checked because very high levels can damage the brain, and babies with Down syndrome may feed less and become more jaundiced. Yellow colour in the first 24 hours of life is an emergency. A doctor should check the baby the same day if the yellow spreads to the legs or palms, or the baby is sleepy and feeding poorly. Pale chalky stools or dark urine also need urgent review. Do not rely on sunlight through a window, and never give ghutti, sugar water or herbal drinks. Your next step: get a bilirubin test today at a hospital; if the baby is very sleepy, floppy or not feeding, go to emergency.",
+    "answer_ur": "نومولود بچوں میں ہلکا یرقان عام ہے، لیکن اس کا معائنہ ضروری ہے کیونکہ بہت زیادہ یرقان دماغ کو نقصان پہنچا سکتا ہے، اور ڈاؤن سنڈروم والے بچے کم دودھ پیتے ہیں تو یرقان بڑھ سکتا ہے۔ پیدائش کے پہلے 24 گھنٹوں میں پیلا رنگ نظر آنا ایمرجنسی ہے۔ اسی دن ڈاکٹر کو دکھائیں اگر پیلا رنگ ٹانگوں یا ہتھیلیوں تک پھیل جائے، یا بچہ سست ہو اور ٹھیک سے دودھ نہ پیے۔ اگر پاخانہ سفید یا مٹی جیسا ہو یا پیشاب گہرا ہو تو بھی فوری معائنہ ضروری ہے۔ کھڑکی کی دھوپ پر بھروسہ نہ کریں، اور کبھی گھٹی، چینی کا پانی یا دیسی قہوہ نہ دیں۔ اگلا قدم: آج ہی ہسپتال میں بلیروبن ٹیسٹ کروائیں، اور اگر بچہ بہت سو رہا ہو، ڈھیلا ہو یا دودھ نہ پیے تو فوراً ایمرجنسی جائیں۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "NHS - Newborn jaundice",
+        "url": "https://www.nhs.uk/conditions/jaundice-newborn/"
+      },
+      {
+        "title": "MedlinePlus - Newborn jaundice",
+        "url": "https://medlineplus.gov/ency/article/001559.htm"
+      }
+    ]
+  },
+  {
+    "id": "faq-seizures",
+    "question_en": "My baby makes sudden jerks or stiff movements. Could it be a seizure?",
+    "question_ur": "میرا بچہ اچانک جھٹکے کھاتا ہے یا اکڑ جاتا ہے، کیا یہ دورہ ہے؟",
+    "question_roman": "mera bacha achanak jhatkay khata hai ya akar jata hai, kya yeh daura hai?",
+    "answer_en": "It could be. Children with Down syndrome have a higher risk of seizures, including infantile spasms - short repeated jerks or bending forward of the body, often in clusters on waking - which need urgent treatment to protect development. A seizure that lasts more than 5 minutes, or with blue lips, trouble breathing, or a baby who does not wake up afterwards, is an emergency. Do not put anything in the baby's mouth; lay the baby on their side. Your next step: if happening now or lasting long, go to emergency or call 1122; otherwise record a video and see a pediatrician or child neurologist within a day.",
+    "answer_ur": "ہو سکتا ہے۔ ڈاؤن سنڈروم والے بچوں میں دوروں کا خطرہ زیادہ ہوتا ہے، جس میں انفینٹائل اسپازم بھی شامل ہیں، یعنی بار بار ہونے والے چھوٹے جھٹکے یا جسم کا آگے کی طرف جھکنا، جو اکثر جاگنے پر گچھوں کی صورت میں ہوتے ہیں۔ ان کا فوری علاج نشوونما کو بچانے کے لیے ضروری ہے۔ اگر دورہ 5 منٹ سے زیادہ رہے، یا ہونٹ نیلے ہوں، سانس میں مشکل ہو، یا بچہ دورے کے بعد نہ جاگے تو یہ ایمرجنسی ہے۔ بچے کے منہ میں کچھ نہ ڈالیں، بچے کو کروٹ پر لٹا دیں۔ اگلا قدم: اگر ابھی دورہ ہو رہا ہے یا لمبا ہو تو ایمرجنسی جائیں یا 1122 پر کال کریں، ورنہ ویڈیو بنا لیں اور ایک دن کے اندر بچوں کے ڈاکٹر یا بچوں کے نیورولوجسٹ کو دکھائیں۔",
+    "urgency": "emergency",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (neurology: increased risk of seizures including infantile spasms)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NHS - Febrile seizures / what to do during a seizure",
+        "url": "https://www.nhs.uk/conditions/febrile-seizures/"
+      }
+    ]
+  },
+  {
+    "id": "faq-stop-heart-medicine",
+    "question_en": "My baby seems better. Can I stop the heart medicine?",
+    "question_ur": "میرا بچہ بہتر لگ رہا ہے، کیا میں دل کی دوا بند کر دوں؟",
+    "question_roman": "bacha behtar lag raha hai, kya dil ki dawai band kar dun?",
+    "answer_en": "Please do not stop or change heart medicines on your own. Medicines such as diuretics help the heart and lungs cope until the heart is repaired, and your baby may seem better precisely because the medicine is working. Stopping suddenly can bring back fast breathing, poor feeding and heart failure. If you are worried about side effects, cost or supply, talk to the doctor - there may be options. Your next step: keep giving the medicine as prescribed and ask the pediatric cardiologist at your next visit whether the dose should change.",
+    "answer_ur": "مہربانی کر کے دل کی دوا خود سے بند یا کم نہ کریں۔ پیشاب آور جیسی دوائیں دل اور پھیپھڑوں کو اس وقت تک سنبھالتی ہیں جب تک دل کا آپریشن نہ ہو، اور ہو سکتا ہے بچہ اسی لیے بہتر لگ رہا ہو کہ دوا کام کر رہی ہے۔ اچانک دوا بند کرنے سے تیز سانس، دودھ نہ پینا اور دل پر بوجھ دوبارہ آ سکتا ہے۔ اگر آپ کو دوا کے اثرات، خرچے یا دوا نہ ملنے کی فکر ہے تو ڈاکٹر سے بات کریں، کوئی حل ہو سکتا ہے۔ اگلا قدم: دوا ویسے ہی دیتی رہیں جیسے لکھی گئی ہے، اور اگلی بار بچوں کے دل کے ڈاکٹر سے پوچھیں کہ کیا خوراک بدلنی چاہیے۔",
+    "urgency": "important",
+    "specialist": "pediatric_cardiology",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (heart monitoring)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "MedlinePlus - Congenital heart disease treatment",
+        "url": "https://medlineplus.gov/ency/article/001114.htm"
+      }
+    ]
+  },
+  {
+    "id": "faq-honey-ghutti",
+    "question_en": "Can I give my newborn honey, ghutti or gripe water?",
+    "question_ur": "کیا میں نومولود بچے کو شہد، گھٹی یا گرائپ واٹر دے سکتی ہوں؟",
+    "question_roman": "kya naye bachay ko shehad, ghutti ya gripe water de sakti hun?",
+    "answer_en": "No. Honey must never be given to babies under 1 year old because it can cause infant botulism, a serious illness that causes weakness and breathing problems - and babies with Down syndrome already have low muscle tone. For the first 6 months, babies need only breast milk (or formula if advised), not water, ghutti, gripe water, tea or herbal drinks, which can carry infection and reduce feeding. Your next step: politely tell elders that the doctor has advised 'only mother's milk', and ask your pediatrician if you have any feeding worries.",
+    "answer_ur": "نہیں۔ ایک سال سے چھوٹے بچے کو کبھی شہد نہیں دینا چاہیے، کیونکہ اس سے انفینٹ بوٹولزم ہو سکتا ہے، ایک سنگین بیماری جس میں کمزوری اور سانس کے مسائل ہوتے ہیں، اور ڈاؤن سنڈروم والے بچوں کے پٹھے پہلے ہی ڈھیلے ہوتے ہیں۔ پہلے 6 مہینے بچے کو صرف ماں کا دودھ (یا ڈاکٹر کے مشورے سے فارمولا دودھ) چاہیے، پانی، گھٹی، گرائپ واٹر، چائے یا دیسی قہوہ نہیں، کیونکہ ان سے انفیکشن ہو سکتا ہے اور بچہ دودھ کم پیتا ہے۔ اگلا قدم: بزرگوں کو پیار سے بتائیں کہ ڈاکٹر نے صرف ماں کا دودھ دینے کو کہا ہے، اور دودھ پلانے کی کوئی فکر ہو تو بچوں کے ڈاکٹر سے پوچھیں۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "NHS - Foods to avoid giving babies and young children (honey under 12 months)",
+        "url": "https://www.nhs.uk/baby/weaning-and-feeding/foods-to-avoid-giving-babies-and-young-children/"
+      },
+      {
+        "title": "WHO - Exclusive breastfeeding for 6 months",
+        "url": "https://www.who.int/health-topics/breastfeeding"
+      }
+    ]
+  },
+  {
+    "id": "faq-tell-family",
+    "question_en": "How do I tell my family and relatives that my baby has Down syndrome?",
+    "question_ur": "میں اپنے گھر والوں اور رشتہ داروں کو کیسے بتاؤں کہ بچے کو ڈاؤن سنڈروم ہے؟",
+    "question_roman": "ghar walon aur rishtedaron ko kaise bataun keh bachay ko down syndrome hai?",
+    "answer_en": "Start with the people closest to you, when you feel ready - you do not owe anyone an explanation on their timetable. Share simple, true facts: it is a genetic condition from birth, nobody caused it, it is not contagious, and the baby needs love, check-ups and therapy like any child. Share your baby's name and something lovely about them first, before the diagnosis. Some relatives may say hurtful things out of ignorance; it is fine to set limits and ask for practical help instead. Your next step: choose one trusted person to help you share the news, and give relatives this short explanation or ask your doctor to speak to them.",
+    "answer_ur": "جب آپ تیار ہوں تب اپنے سب سے قریبی لوگوں سے شروع کریں، آپ پر کسی کو ان کے وقت کے مطابق بتانے کی ذمہ داری نہیں۔ سادہ اور سچی باتیں بتائیں: یہ پیدائشی جینیاتی حالت ہے، کسی کی غلطی نہیں، یہ لگنے والی بیماری نہیں، اور بچے کو بھی ہر بچے کی طرح پیار، چیک اپ اور تھراپی چاہیے۔ تشخیص سے پہلے بچے کا نام اور اس کی کوئی پیاری بات بتائیں۔ کچھ رشتہ دار لاعلمی میں دل دکھانے والی باتیں کر سکتے ہیں، ایسے میں حد مقرر کرنا اور ان سے عملی مدد مانگنا بالکل ٹھیک ہے۔ اگلا قدم: کسی ایک بھروسے والے شخص کو ساتھ لیں جو خبر دینے میں مدد کرے، اور رشتہ داروں کو یہ مختصر وضاحت سنائیں یا ڈاکٹر سے ان سے بات کرنے کو کہیں۔",
+    "urgency": "routine",
+    "specialist": null,
+    "sources": [
+      {
+        "title": "NDSS - New and expectant parents",
+        "url": "https://ndss.org/resources"
+      },
+      {
+        "title": "AAP 2022 - Family guide (counseling and support groups)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-mother-depression",
+    "question_en": "I feel guilty, sad and cry all the time since my baby was diagnosed. Is this normal?",
+    "question_ur": "بچے کی تشخیص کے بعد سے میں ہر وقت روتی رہتی ہوں اور خود کو قصوروار سمجھتی ہوں، کیا یہ عام ہے؟",
+    "question_roman": "jab se bachay ka pata chala hai main har waqt roti rehti hun aur khud ko qasoorwar samajhti hun, kya yeh normal hai?",
+    "answer_en": "Many mothers feel shock, sadness, fear and guilt after this news - you are not alone, and you did not cause this. These feelings often soften with time, information and support, and many parents later describe deep love and joy with their child. But if you feel hopeless most days for more than two weeks, cannot sleep or eat, cannot care for yourself or the baby, or have thoughts of harming yourself or the baby, that is postnatal depression and needs help now. Your next step: tell your husband or a trusted person how you feel and see a doctor; if you have thoughts of self-harm, go to a hospital emergency today.",
+    "answer_ur": "یہ خبر سن کر بہت سی مائیں صدمہ، دکھ، ڈر اور احساس جرم محسوس کرتی ہیں۔ آپ اکیلی نہیں ہیں، اور یہ آپ کی وجہ سے نہیں ہوا۔ وقت، معلومات اور سہارے کے ساتھ یہ احساسات اکثر ہلکے ہو جاتے ہیں، اور بہت سے والدین بعد میں اپنے بچے کے ساتھ گہری محبت اور خوشی بیان کرتے ہیں۔ لیکن اگر دو ہفتے سے زیادہ زیادہ تر دن آپ ناامید رہیں، نیند یا بھوک نہ ہو، اپنا یا بچے کا خیال نہ رکھ سکیں، یا خود کو یا بچے کو نقصان پہنچانے کے خیال آئیں، تو یہ زچگی کے بعد کا ڈپریشن ہو سکتا ہے اور ابھی مدد کی ضرورت ہے۔ اگلا قدم: اپنے شوہر یا کسی بھروسے والے شخص کو اپنی حالت بتائیں اور ڈاکٹر کو دکھائیں۔ اگر خود کو نقصان پہنچانے کے خیال آ رہے ہوں تو آج ہی ہسپتال کی ایمرجنسی جائیں۔",
+    "urgency": "important",
+    "specialist": null,
+    "sources": [
+      {
+        "title": "NHS - Postnatal depression",
+        "url": "https://www.nhs.uk/mental-health/conditions/post-natal-depression/overview/"
+      },
+      {
+        "title": "AAP 2022 - Family guide (counseling, social support)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-father-role",
+    "question_en": "What can a father do to help?",
+    "question_ur": "باپ بچے کی مدد کے لیے کیا کر سکتا ہے؟",
+    "question_roman": "baap bachay ki madad ke liye kya kar sakta hai?",
+    "answer_en": "A father's role is huge. Go to doctor visits together so you both hear the plan, and learn the danger signs so either of you can act fast. Share night feeds, medicines, exercises and play - babies with Down syndrome benefit from lots of talking and play with both parents. Protect your wife from blame by relatives, and make sure she gets rest and emotional support. Take care of practical things like appointments, the disability certificate and transport. Your next step: this week, attend one appointment and learn one home exercise to do with your baby every day.",
+    "answer_ur": "باپ کا کردار بہت بڑا ہے۔ ڈاکٹر کے پاس ساتھ جائیں تاکہ دونوں علاج کا منصوبہ سنیں، اور خطرے کی علامات سیکھیں تاکہ آپ میں سے کوئی بھی فوراً عمل کر سکے۔ رات کو دودھ، دوائیں، ورزشیں اور کھیل میں حصہ لیں، ڈاؤن سنڈروم والے بچوں کو دونوں والدین کی باتوں اور کھیل سے بہت فائدہ ہوتا ہے۔ اپنی بیوی کو رشتہ داروں کے الزامات سے بچائیں، اور یقینی بنائیں کہ اسے آرام اور جذباتی سہارا ملے۔ عملی کام سنبھالیں، جیسے ڈاکٹر کا وقت لینا، معذوری کا سرٹیفکیٹ اور آنے جانے کا انتظام۔ اگلا قدم: اس ہفتے ایک چیک اپ پر ساتھ جائیں اور بچے کے ساتھ روزانہ کرنے والی ایک ورزش سیکھیں۔",
+    "urgency": "routine",
+    "specialist": null,
+    "sources": [
+      {
+        "title": "NDSS - Resources for families",
+        "url": "https://ndss.org/resources"
+      },
+      {
+        "title": "AAP 2022 - Family guide",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-siblings",
+    "question_en": "How do I explain Down syndrome to my other children?",
+    "question_ur": "میں اپنے دوسرے بچوں کو ڈاؤن سنڈروم کے بارے میں کیسے سمجھاؤں؟",
+    "question_roman": "apne doosray bachon ko down syndrome ke baare mein kaise samjhaun?",
+    "answer_en": "Use simple words that fit their age: 'Your baby brother was born with something called Down syndrome. He will learn things more slowly, and we will help him together.' Tell them it is nobody's fault and they cannot catch it. Let them help in small ways, like choosing toys or singing, and answer their questions honestly. Make sure they still get their own special time with you, because siblings can feel left out when a baby needs lots of care. Your next step: spend 10 minutes of one-to-one time with each older child this week and ask them how they feel about the new baby.",
+    "answer_ur": "ان کی عمر کے مطابق سادہ الفاظ استعمال کریں، جیسے: آپ کا چھوٹا بھائی ڈاؤن سنڈروم کے ساتھ پیدا ہوا ہے، وہ چیزیں آہستہ سیکھے گا اور ہم سب مل کر اس کی مدد کریں گے۔ انہیں بتائیں کہ یہ کسی کی غلطی نہیں اور یہ ان کو نہیں لگ سکتا۔ انہیں چھوٹے چھوٹے کاموں میں مدد کرنے دیں، جیسے کھلونا چننا یا گانا سنانا، اور ان کے سوالوں کا سچا جواب دیں۔ خیال رکھیں کہ انہیں بھی آپ کے ساتھ اپنا خاص وقت ملے، کیونکہ جب چھوٹے بچے کو زیادہ دیکھ بھال چاہیے ہو تو بہن بھائی خود کو نظرانداز محسوس کر سکتے ہیں۔ اگلا قدم: اس ہفتے ہر بڑے بچے کے ساتھ 10 منٹ اکیلے گزاریں اور پوچھیں کہ وہ نئے بچے کے بارے میں کیا محسوس کرتے ہیں۔",
+    "urgency": "routine",
+    "specialist": null,
+    "sources": [
+      {
+        "title": "NDSS - Resources for families and siblings",
+        "url": "https://ndss.org/resources"
+      },
+      {
+        "title": "NICHD - Down Syndrome",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      }
+    ]
+  },
+  {
+    "id": "faq-cnic-disability",
+    "question_en": "How do I get a disability certificate and special B-form/CNIC for my child in Pakistan?",
+    "question_ur": "پاکستان میں بچے کا معذوری سرٹیفکیٹ اور خاص بے فارم یا شناختی کارڈ کیسے بنواؤں؟",
+    "question_roman": "bachay ka disability certificate aur special b-form / cnic kaise banwaun?",
+    "answer_en": "First you need a disability certificate: apply at your district Social Welfare office, which arranges an assessment by a medical board at a government (DHQ/THQ or teaching) hospital; take your CNIC, the child's B-form, photos and medical reports. With that certificate, NADRA can issue the child's registration (CRC/B-form) or later CNIC with the disability logo, which can help with concessions, schooling and quotas. NADRA's disability helpline is 1777. Procedures and fees can differ by province, so confirm locally. Your next step: visit your district Social Welfare office with your child's diagnosis report and ask about the next medical board date.",
+    "answer_ur": "پہلے معذوری کا سرٹیفکیٹ چاہیے: اپنے ضلع کے سوشل ویلفیئر آفس میں درخواست دیں، وہ سرکاری ہسپتال (ڈی ایچ کیو، ٹی ایچ کیو یا ٹیچنگ ہسپتال) کے میڈیکل بورڈ سے معائنہ کرواتے ہیں۔ اپنا شناختی کارڈ، بچے کا بے فارم، تصویریں اور میڈیکل رپورٹس ساتھ لے جائیں۔ اس سرٹیفکیٹ کے ساتھ نادرا بچے کا بے فارم (سی آر سی) یا بعد میں شناختی کارڈ معذوری کے نشان کے ساتھ بنا سکتا ہے، جو رعایتوں، تعلیم اور کوٹے میں کام آ سکتا ہے۔ نادرا کی معذور افراد کی ہیلپ لائن 1777 ہے۔ طریقہ اور فیس صوبے کے لحاظ سے مختلف ہو سکتی ہے، اس لیے مقامی دفتر سے تصدیق کریں۔ اگلا قدم: بچے کی تشخیص کی رپورٹ لے کر ضلعی سوشل ویلفیئر آفس جائیں اور اگلے میڈیکل بورڈ کی تاریخ پوچھیں۔",
+    "urgency": "routine",
+    "specialist": null,
+    "sources": [
+      {
+        "title": "NADRA - Inclusive registration for persons with disabilities",
+        "url": "https://www.nadra.gov.pk/inclusiveRegistration"
+      }
+    ]
+  },
+  {
+    "id": "faq-sehat-card",
+    "question_en": "Can I use the Sehat Card for my child's treatment, like heart surgery?",
+    "question_ur": "کیا میں بچے کے علاج، جیسے دل کے آپریشن، کے لیے صحت کارڈ استعمال کر سکتی ہوں؟",
+    "question_roman": "kya bachay ke ilaj, jaise dil ke operation, ke liye sehat card use ho sakta hai?",
+    "answer_en": "The Sehat Sahulat / Sehat Card programme covers inpatient (admitted) treatment at listed (empanelled) hospitals for eligible families, and this has included major procedures such as heart surgery; your CNIC usually works as the card. Eligibility, coverage and the list of hospitals differ by province and change over time, so check before planning. You can check eligibility by sending your CNIC number by SMS to 8500 (KP residents can also use 9780), or ask at the hospital's Sehat Card desk. Never pay an agent to 'register' you. Your next step: check eligibility now, then ask the hospital's Sehat Card counter whether your child's procedure is covered there.",
+    "answer_ur": "صحت سہولت یا صحت کارڈ پروگرام اہل خاندانوں کے لیے فہرست میں شامل ہسپتالوں میں داخلے والے علاج کا خرچہ دیتا ہے، اور اس میں دل کے آپریشن جیسے بڑے علاج شامل رہے ہیں۔ عموماً آپ کا شناختی کارڈ ہی کارڈ کا کام کرتا ہے۔ اہلیت، سہولت اور ہسپتالوں کی فہرست ہر صوبے میں مختلف ہے اور وقت کے ساتھ بدلتی رہتی ہے، اس لیے پہلے تصدیق کریں۔ اہلیت جاننے کے لیے اپنا شناختی کارڈ نمبر ایس ایم ایس کر کے 8500 پر بھیجیں (خیبر پختونخوا والے 9780 بھی استعمال کر سکتے ہیں)، یا ہسپتال کے صحت کارڈ ڈیسک سے پوچھیں۔ رجسٹریشن کے نام پر کسی ایجنٹ کو پیسے نہ دیں۔ اگلا قدم: ابھی اہلیت چیک کریں، پھر ہسپتال کے صحت کارڈ کاؤنٹر سے پوچھیں کہ کیا بچے کا علاج وہاں کور ہوتا ہے۔",
+    "urgency": "routine",
+    "specialist": null,
+    "sources": [
+      {
+        "title": "Sehat Sahulat Program - Prime Minister's National Health Program (official)",
+        "url": "https://www.pmhealthprogram.gov.pk/"
+      }
+    ]
+  },
+  {
+    "id": "faq-hospital-appointment",
+    "question_en": "How do I get an appointment at a government hospital for my child?",
+    "question_ur": "سرکاری ہسپتال میں بچے کے لیے وقت (اپائنٹمنٹ) کیسے لوں؟",
+    "question_roman": "sarkari hospital mein bachay ke liye appointment kaise lun?",
+    "answer_en": "Most government hospitals work through the OPD: go early in the morning with the child's B-form or your CNIC, get an OPD slip, and see the pediatrics (children's) OPD first; they can refer you to specialty clinics such as cardiology, ENT or eye. For specialists, ask the pediatrician for a written referral and ask the clinic which days it runs. Keep all reports, scans and discharge papers in one folder and bring it every time. In an emergency, do not wait for an OPD - go straight to the emergency department. Your next step: find your nearest teaching or children's hospital, note its pediatric OPD timings, and prepare your folder of reports.",
+    "answer_ur": "زیادہ تر سرکاری ہسپتالوں میں او پی ڈی کا نظام ہوتا ہے: صبح جلدی بچے کا بے فارم یا اپنا شناختی کارڈ لے کر جائیں، او پی ڈی کی پرچی بنوائیں، اور پہلے بچوں کی او پی ڈی میں دکھائیں۔ وہ آپ کو دل، کان ناک گلا یا آنکھوں کے خاص کلینک میں بھیج سکتے ہیں۔ ماہر ڈاکٹر کے لیے بچوں کے ڈاکٹر سے لکھا ہوا ریفرل لیں اور پوچھیں کہ کلینک کس دن ہوتا ہے۔ تمام رپورٹس، اسکین اور ڈسچارج کے کاغذات ایک فائل میں رکھیں اور ہر بار ساتھ لے جائیں۔ ایمرجنسی میں او پی ڈی کا انتظار نہ کریں، سیدھا ایمرجنسی میں جائیں۔ اگلا قدم: اپنے قریب ترین ٹیچنگ یا بچوں کے ہسپتال کا پتہ کریں، بچوں کی او پی ڈی کا وقت نوٹ کریں، اور رپورٹس کی فائل تیار کریں۔",
+    "urgency": "routine",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (primary care doctor as starting point; keep a notebook)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-first-doctor",
+    "question_en": "Which doctor should I see first after my baby is diagnosed?",
+    "question_ur": "تشخیص کے بعد سب سے پہلے کس ڈاکٹر کو دکھاؤں؟",
+    "question_roman": "pata chalne ke baad sab se pehle kis doctor ko dikhaun?",
+    "answer_en": "Start with a pediatrician (children's doctor), who will be your main doctor and coordinate everything. In the first weeks, the most important tasks are: an echocardiogram reviewed by a pediatric cardiologist, a thyroid (TSH) test, a blood count (CBC), a hearing screen, an eye check, a chromosome test (karyotype) if not done, and feeding and weight checks. After that, the pediatrician can refer you to genetics, ENT, eye specialist, physiotherapy and speech therapy as needed. Your next step: book a pediatrician visit this week and take this checklist with you.",
+    "answer_ur": "سب سے پہلے بچوں کے ڈاکٹر (پیڈیاٹریشن) کو دکھائیں، جو آپ کے بنیادی ڈاکٹر ہوں گے اور سب کچھ ترتیب دیں گے۔ پہلے ہفتوں میں سب سے ضروری کام یہ ہیں: ایکو جو بچوں کے دل کا ڈاکٹر دیکھے، تھائیرائیڈ (ٹی ایس ایچ) ٹیسٹ، خون کا ٹیسٹ (سی بی سی)، سننے کا ٹیسٹ، آنکھوں کا معائنہ، اگر نہیں ہوا تو کروموسوم ٹیسٹ (کیریوٹائپ)، اور دودھ پینے اور وزن کا جائزہ۔ اس کے بعد بچوں کے ڈاکٹر ضرورت کے مطابق جینیٹکس، ای این ٹی، آنکھوں کے ڈاکٹر، فزیوتھراپی اور اسپیچ تھراپی کے لیے بھیج سکتے ہیں۔ اگلا قدم: اسی ہفتے بچوں کے ڈاکٹر کا وقت لیں اور یہ فہرست ساتھ لے جائیں۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (birth to 1 month checklist)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "AAP 2022 - Health Supervision for Children With Down Syndrome",
+        "url": "https://publications.aap.org/pediatrics/article/149/5/e2022057010/186778/Health-Supervision-for-Children-and-Adolescents"
+      }
+    ]
+  },
+  {
+    "id": "faq-milestones",
+    "question_en": "When will my child sit, crawl and walk? What milestones should I expect?",
+    "question_ur": "میرا بچہ کب بیٹھے گا، گھٹنوں کے بل چلے گا اور چلے گا؟",
+    "question_roman": "mera bacha kab baithay ga, ghutnon chalay ga aur chalay ga?",
+    "answer_en": "Children with Down syndrome reach the same milestones as other children, in roughly the same order, but usually later, and the range between children is wide. Head control, rolling, sitting, crawling, standing and walking all come in time; walking often comes in the second or third year rather than around the first birthday. What matters is steady progress. If your child stops progressing or loses skills they already had, tell your doctor promptly. Your next step: keep a simple milestone diary with dates, and review it with your pediatrician or therapist at each visit.",
+    "answer_ur": "ڈاؤن سنڈروم والے بچے وہی سنگ میل حاصل کرتے ہیں جو دوسرے بچے، تقریباً اسی ترتیب میں، لیکن عموماً دیر سے، اور ہر بچے کا وقت کافی مختلف ہوتا ہے۔ گردن سنبھالنا، کروٹ لینا، بیٹھنا، گھٹنوں کے بل چلنا، کھڑا ہونا اور چلنا سب وقت کے ساتھ آتا ہے۔ چلنا اکثر پہلی سالگرہ کے بجائے دوسرے یا تیسرے سال میں آتا ہے۔ اصل بات یہ ہے کہ بچہ آہستہ آہستہ آگے بڑھ رہا ہو۔ اگر بچہ آگے بڑھنا بند کر دے یا پہلے سے آنے والی چیزیں بھول جائے تو فوراً ڈاکٹر کو بتائیں۔ اگلا قدم: سنگ میل کی ایک سادہ ڈائری تاریخوں کے ساتھ رکھیں اور ہر چیک اپ پر ڈاکٹر یا تھراپسٹ کو دکھائیں۔",
+    "urgency": "routine",
+    "specialist": "developmental_pediatrics",
+    "sources": [
+      {
+        "title": "NICHD - Down Syndrome",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      },
+      {
+        "title": "AAP 2022 - Family guide (development, loss of skills)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-toilet-training",
+    "question_en": "When and how should I start toilet training?",
+    "question_ur": "بچے کو ٹوائلٹ کی تربیت کب اور کیسے شروع کروں؟",
+    "question_roman": "bachay ko toilet training kab aur kaise shuru karun?",
+    "answer_en": "Most children with Down syndrome can be toilet trained, usually later than other children, so start when your child shows readiness: staying dry for 1-2 hours, noticing a wet or dirty nappy, and being able to sit steadily and follow a simple instruction. Use a routine - sit your child on the potty after meals and on waking, for a few minutes, with a foot support - and praise every success. Use the same simple word or sign each time. Treat constipation first, because it makes training harder. Your next step: watch for readiness signs for a week and start a fixed potty routine when you see them.",
+    "answer_ur": "ڈاؤن سنڈروم والے زیادہ تر بچے ٹوائلٹ استعمال کرنا سیکھ لیتے ہیں، عموماً دوسرے بچوں سے دیر سے، اس لیے تب شروع کریں جب بچہ تیار ہو: ایک دو گھنٹے سوکھا رہے، گیلے یا گندے پیمپر کو محسوس کرے، اچھی طرح بیٹھ سکے اور سادہ بات مان سکے۔ ایک معمول بنائیں، کھانے کے بعد اور سو کر اٹھنے پر چند منٹ کے لیے پوٹی پر بٹھائیں، پیروں کے نیچے سہارا رکھیں، اور ہر کامیابی پر شاباش دیں۔ ہر بار ایک ہی آسان لفظ یا اشارہ استعمال کریں۔ پہلے قبض کا علاج کریں کیونکہ قبض سے تربیت مشکل ہو جاتی ہے۔ اگلا قدم: ایک ہفتہ تیاری کی نشانیاں دیکھیں اور جب نظر آئیں تو پوٹی کا ایک مقررہ معمول شروع کریں۔",
+    "urgency": "routine",
+    "specialist": "developmental_pediatrics",
+    "sources": [
+      {
+        "title": "NDSS - Resources (self-care skills)",
+        "url": "https://ndss.org/resources"
+      },
+      {
+        "title": "AAP 2022 - Family guide (independence with self-care)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-behaviour",
+    "question_en": "My child has tantrums, is stubborn or runs off. How do I handle behaviour?",
+    "question_ur": "میرا بچہ ضد کرتا ہے، غصہ کرتا ہے یا بھاگ جاتا ہے، رویے کو کیسے سنبھالوں؟",
+    "question_roman": "mera bacha zid karta hai, ghussa karta hai ya bhaag jata hai, kya karun?",
+    "answer_en": "Many behaviour problems come from frustration at not being able to say what they want, so helping communication (signs, pictures, simple words) often helps behaviour. Use clear routines, short instructions, pictures to show what comes next, and lots of praise for good behaviour; stay calm and consistent rather than shouting or hitting. Check for hidden causes such as pain, poor hearing or vision, poor sleep from sleep apnea, constipation or thyroid problems. Wandering off is a safety risk, so secure doors and keep an ID on your child. Your next step: tell your pediatrician about the behaviour; ask about screening for autism or ADHD, which are more common in Down syndrome.",
+    "answer_ur": "بہت سے رویے کے مسائل اس جھنجھلاہٹ سے آتے ہیں کہ بچہ اپنی بات کہہ نہیں پاتا، اس لیے بات سمجھانے میں مدد (اشارے، تصویریں، آسان الفاظ) سے اکثر رویہ بہتر ہوتا ہے۔ واضح معمول، چھوٹی ہدایات، اگلا کام دکھانے کے لیے تصویریں، اور اچھے رویے پر بہت شاباش دیں۔ چیخنے یا مارنے کے بجائے پرسکون اور ایک جیسے رہیں۔ چھپی وجوہات بھی دیکھیں، جیسے درد، سننے یا دیکھنے میں کمی، نیند میں سانس رکنے سے خراب نیند، قبض یا تھائیرائیڈ۔ بچے کا گھر سے نکل جانا خطرناک ہے، اس لیے دروازے محفوظ رکھیں اور بچے کے پاس شناخت رکھیں۔ اگلا قدم: بچوں کے ڈاکٹر کو رویے کے بارے میں بتائیں، اور آٹزم یا اے ڈی ایچ ڈی کی جانچ کے بارے میں پوچھیں جو ڈاؤن سنڈروم میں زیادہ ہوتے ہیں۔",
+    "urgency": "routine",
+    "specialist": "developmental_pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (behavior and mental health, autism screening)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-teeth",
+    "question_en": "My child's teeth are coming late or in a strange order. Is that normal?",
+    "question_ur": "بچے کے دانت دیر سے یا عجیب ترتیب سے نکل رہے ہیں، کیا یہ عام بات ہے؟",
+    "question_roman": "bachay ke daant der se ya ajeeb tarteeb se nikal rahe hain, kya yeh normal hai?",
+    "answer_en": "Yes - delayed teeth, missing teeth and teeth coming in an unusual order are common in Down syndrome. Gum disease is also more common, so good cleaning matters. Clean the gums and teeth twice a day with a soft brush and a small smear of fluoride toothpaste, avoid sugary drinks in bottles, and do not let the baby sleep with milk in the mouth. Your next step: take your child to a dentist by the first birthday or when the first teeth appear, and then regularly.",
+    "answer_ur": "جی ہاں، ڈاؤن سنڈروم میں دانت دیر سے نکلنا، کچھ دانت نہ ہونا اور غیر معمولی ترتیب سے نکلنا عام ہے۔ مسوڑھوں کی بیماری بھی زیادہ ہوتی ہے، اس لیے اچھی صفائی ضروری ہے۔ دن میں دو بار نرم برش اور تھوڑے سے فلورائیڈ والے ٹوتھ پیسٹ سے مسوڑھے اور دانت صاف کریں، بوتل میں میٹھے مشروبات نہ دیں، اور بچے کو منہ میں دودھ رکھ کر سونے نہ دیں۔ اگلا قدم: پہلی سالگرہ تک یا جب پہلے دانت نکلیں تب بچے کو دانتوں کے ڈاکٹر کو دکھائیں، اور پھر باقاعدگی سے۔",
+    "urgency": "routine",
+    "specialist": null,
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (dental: delayed and missing teeth common)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "NICHD - Down Syndrome",
+        "url": "https://www.nichd.nih.gov/health/topics/downsyndrome"
+      }
+    ]
+  },
+  {
+    "id": "faq-puberty",
+    "question_en": "What should I know about puberty and periods for my child with Down syndrome?",
+    "question_ur": "ڈاؤن سنڈروم والے بچے کی بلوغت اور ماہواری کے بارے میں مجھے کیا جاننا چاہیے؟",
+    "question_roman": "down syndrome walay bachay ki baloghat aur periods ke baare mein kya janna chahiye?",
+    "answer_en": "Children with Down syndrome go through puberty at around the usual ages, with the same body changes and feelings. Prepare early with simple words and pictures: correct names for body parts, privacy, hygiene, and how to manage periods with a step-by-step routine. Teaching safe and unsafe touch is very important, because children with disabilities are at higher risk of abuse. Mood changes around periods, and later fertility and protection from abuse, can be discussed with the doctor. Your next step: around age 9-10, ask your pediatrician (or a gynaecologist for girls) to talk through puberty and safety with you.",
+    "answer_ur": "ڈاؤن سنڈروم والے بچے تقریباً عام عمر میں بلوغت سے گزرتے ہیں، وہی جسمانی تبدیلیاں اور احساسات کے ساتھ۔ پہلے سے سادہ الفاظ اور تصویروں سے تیار کریں: جسم کے حصوں کے صحیح نام، پردہ اور پرائیویسی، صفائی، اور ماہواری کو قدم بہ قدم معمول سے سنبھالنا۔ اچھا اور برا چھونا سکھانا بہت ضروری ہے، کیونکہ معذوری والے بچوں کے ساتھ زیادتی کا خطرہ زیادہ ہوتا ہے۔ ماہواری کے ساتھ موڈ کی تبدیلی، اور بعد میں اولاد اور حفاظت کے بارے میں ڈاکٹر سے بات کی جا سکتی ہے۔ اگلا قدم: تقریباً 9 سے 10 سال کی عمر میں بچوں کے ڈاکٹر (یا بیٹیوں کے لیے لیڈی ڈاکٹر یا گائناکالوجسٹ) سے بلوغت اور حفاظت پر بات کریں۔",
+    "urgency": "routine",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (sexuality and puberty, social safety)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      }
+    ]
+  },
+  {
+    "id": "faq-herbal-amulets",
+    "question_en": "Relatives want us to use herbal medicines, a hakeem, or amulets (taweez) for the baby. Is that okay?",
+    "question_ur": "رشتہ دار کہتے ہیں بچے کو حکیمی دوائیں دیں یا تعویذ باندھیں، کیا یہ ٹھیک ہے؟",
+    "question_roman": "rishtedar kehte hain bachay ko hakeem ki dawai dein ya taweez bandhein, kya yeh theek hai?",
+    "answer_en": "Prayer and dua can give your family strength, and that is your personal choice - but they should be alongside medical care, never instead of it. Herbal or hakeem medicines are not tested for babies, can contain harmful substances such as heavy metals or steroids, and can interact with heart or thyroid medicines; they cannot cure Down syndrome. Anything tied around the neck can be a choking or strangling risk in babies, so avoid neck strings. Most importantly, do not delay hospital care, tests or surgery for any alternative treatment. Your next step: show any herbal product to your pediatrician before giving it, and keep all medical appointments.",
+    "answer_ur": "دعا آپ کے خاندان کو ہمت دے سکتی ہے اور یہ آپ کا ذاتی فیصلہ ہے، لیکن یہ ڈاکٹری علاج کے ساتھ ہو، اس کی جگہ کبھی نہیں۔ حکیمی یا دیسی دوائیں بچوں کے لیے آزمائی ہوئی نہیں ہوتیں، ان میں سیسہ جیسی دھاتیں یا اسٹیرائیڈ جیسی نقصان دہ چیزیں ہو سکتی ہیں، اور یہ دل یا تھائیرائیڈ کی دوا پر اثر ڈال سکتی ہیں۔ یہ ڈاؤن سنڈروم کو ٹھیک نہیں کر سکتیں۔ بچے کے گلے میں باندھی گئی ڈوری سے گلا گھٹنے کا خطرہ ہوتا ہے، اس لیے گلے میں دھاگہ نہ باندھیں۔ سب سے ضروری بات، کسی بھی متبادل علاج کی وجہ سے ہسپتال، ٹیسٹ یا آپریشن میں دیر نہ کریں۔ اگلا قدم: کوئی بھی دیسی دوا دینے سے پہلے بچوں کے ڈاکٹر کو دکھائیں، اور ڈاکٹر کے تمام وقت پورے کریں۔",
+    "urgency": "important",
+    "specialist": "pediatrics",
+    "sources": [
+      {
+        "title": "AAP 2022 - Family guide (no cure; discuss new treatments with your doctor)",
+        "url": "https://downloads.aap.org/HC/0-Health_Care_Information_for_Families_of_Children_and_Adolescents_with_Down_Syndrome.pdf"
+      },
+      {
+        "title": "MedlinePlus - Herbal medicine",
+        "url": "https://medlineplus.gov/herbalmedicine.html"
+      }
+    ]
+  },
+  {
+    "id": "faq-contagious",
+    "question_en": "Is Down syndrome contagious? Can other children catch it?",
+    "question_ur": "کیا ڈاؤن سنڈروم ایک سے دوسرے کو لگ سکتا ہے؟",
+    "question_roman": "kya down syndrome doosray bachon ko lag sakta hai?",
+    "answer_en": "No. Down syndrome is a genetic condition a person is born with, caused by an extra chromosome 21; it cannot spread by touch, food, breath, breastfeeding or playing together. Other children can safely hold, play with and share with your child, and friendship with other children helps your child learn. If people keep their children away out of fear, gentle, clear information usually helps. Your next step: share this simple fact with relatives and neighbours, and invite other children to play with your child.",
+    "answer_ur": "نہیں۔ ڈاؤن سنڈروم ایک پیدائشی جینیاتی حالت ہے جو اضافی کروموسوم 21 کی وجہ سے ہوتی ہے۔ یہ چھونے، کھانے، سانس، ماں کا دودھ پلانے یا ساتھ کھیلنے سے نہیں پھیلتا۔ دوسرے بچے آپ کے بچے کو بلا خوف گود میں لے سکتے ہیں، ساتھ کھیل سکتے ہیں اور چیزیں بانٹ سکتے ہیں، اور دوسرے بچوں سے دوستی آپ کے بچے کو سیکھنے میں مدد دیتی ہے۔ اگر لوگ ڈر سے اپنے بچوں کو دور رکھیں تو نرمی سے صاف معلومات دینا اکثر کام آتا ہے۔ اگلا قدم: یہ سادہ حقیقت رشتہ داروں اور پڑوسیوں کو بتائیں، اور دوسرے بچوں کو اپنے بچے کے ساتھ کھیلنے کے لیے بلائیں۔",
+    "urgency": "routine",
+    "specialist": null,
+    "sources": [
+      {
+        "title": "CDC - About Down Syndrome",
+        "url": "https://www.cdc.gov/birth-defects/about/down-syndrome.html"
+      },
+      {
+        "title": "NHS - What is Down's syndrome",
+        "url": "https://www.nhs.uk/conditions/downs-syndrome/what-is-downs-syndrome/"
+      }
+    ]
+  }
+]

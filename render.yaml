@@ -1,0 +1,39 @@
+# Render blueprint: Render → New → Blueprint → pick this repository. It creates one free web service from the
+# Dockerfile. Values marked sync:false are asked for during setup (they are secrets or depend on your key).
+# Full steps and what each value means: docs/DEPLOY.md.
+services:
+  - type: web
+    name: bloom21
+    runtime: docker
+    plan: free
+    region: singapore # the closest Render region to Pakistan; put the Neon database in AWS Singapore too
+    healthCheckPath: /welcome
+    envVars:
+      - key: DATABASE_URL # Neon → Connect → the direct (not "pooled") connection string, with ?sslmode=require
+        sync: false
+      - key: GEMINI_API_KEY # https://aistudio.google.com/apikey
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_CHAT_MODEL # from `npm run gemini:check`
+        sync: false
+      - key: GEMINI_LIGHT_MODEL # from `npm run gemini:check`
+        sync: false
+      - key: GEMINI_EMBED_MODEL
+        value: gemini-embedding-001
+      - key: GEMINI_EMBED_DIMS
+        value: "768"
+      - key: GEMINI_REASONING_EFFORT # from `npm run gemini:check`; leave empty if it printed none
+        sync: false
+      # Demo deployment: sign-in codes are shown on screen (there is no SMS service yet). Demo accounts only.
+      - key: SHOW_DEV_OTP
+        value: "true"
+      # Google Play (docs/PLAY_STORE.md): filled in after building the Android app; empty until then.
+      - key: ANDROID_PACKAGE_NAME
+        sync: false
+      - key: ANDROID_CERT_SHA256 # comma-separated: the upload key's and Play's app-signing key's fingerprints
+        sync: false
+      - key: PRIVACY_CONTACT_EMAIL # shown on /privacy as the contact address
+        sync: false
+      # The breathing video model is ON: it runs with numpy only (~77 MB per check next to the app's ~200 MB).
+      # BREATHING_VIDEO=off would skip it (the tap count still decides); only for emergencies.

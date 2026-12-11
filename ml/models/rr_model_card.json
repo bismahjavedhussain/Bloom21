@@ -1,0 +1,119 @@
+{
+  "trained": "2026-12-09",
+  "data": "Video Dataset for Respiratory Rate Counting in Children \u2014 Mendeley Data doi:10.17632/72dd3rkttf.2 (CC BY 4.0)",
+  "pipeline": "SAANS M1 (motion signal + spectral features + gradient boosting with age & sex)",
+  "videos": 332,
+  "clips": 664,
+  "cv": "5-fold GroupKFold by video",
+  "mae_single_clip": 8.07,
+  "mae_two_clip_average": 7.57,
+  "mae_age_only_baseline": 9.48,
+  "two_clip_disagreement_median": 4.3,
+  "two_clip_disagreement_p90": 12.3,
+  "mae_by_age_two_clip": {
+    "0-1 mo": {
+      "n": 38,
+      "mae": 10.42
+    },
+    "2-4 mo": {
+      "n": 62,
+      "mae": 9.35
+    },
+    "5-11 mo": {
+      "n": 72,
+      "mae": 8.66
+    },
+    "12-59 mo": {
+      "n": 160,
+      "mae": 5.72
+    }
+  },
+  "who_fast_breathing_two_clip": {
+    "sensitivity": 0.405,
+    "specificity": 0.907,
+    "fast_cases": 84,
+    "flagged": 57
+  },
+  "who_fast_or_near_limit_two_clip": {
+    "margin_bpm": 8,
+    "sensitivity": 0.845,
+    "specificity": 0.44,
+    "fast_cases": 84,
+    "flagged": 210
+  },
+  "who_fast_breathing_single_clip": {
+    "sensitivity": 0.399,
+    "specificity": 0.881,
+    "fast_cases": 168,
+    "flagged": 126
+  },
+  "mean_prediction_on_fast_cases": 46.1,
+  "mean_true_rate_on_fast_cases": 58.8,
+  "escalation_rule": {
+    "margin_bpm": 11,
+    "sensitivity": 0.917,
+    "specificity": 0.274,
+    "fast_cases": 84,
+    "flagged": 257,
+    "note": "flag if two-clip estimate >= WHO threshold - margin; margin chosen for >=90% sensitivity on CV predictions (optimistic)",
+    "flagged_fraction": 0.774
+  },
+  "margin_sweep": [
+    {
+      "margin_bpm": 0,
+      "sensitivity": 0.405,
+      "specificity": 0.907,
+      "fast_cases": 84,
+      "flagged": 57
+    },
+    {
+      "margin_bpm": 4,
+      "sensitivity": 0.631,
+      "specificity": 0.718,
+      "fast_cases": 84,
+      "flagged": 123
+    },
+    {
+      "margin_bpm": 8,
+      "sensitivity": 0.845,
+      "specificity": 0.44,
+      "fast_cases": 84,
+      "flagged": 210
+    },
+    {
+      "margin_bpm": 10,
+      "sensitivity": 0.893,
+      "specificity": 0.327,
+      "fast_cases": 84,
+      "flagged": 242
+    },
+    {
+      "margin_bpm": 12,
+      "sensitivity": 0.988,
+      "specificity": 0.238,
+      "fast_cases": 84,
+      "flagged": 272
+    },
+    {
+      "margin_bpm": 15,
+      "sensitivity": 0.988,
+      "specificity": 0.113,
+      "fast_cases": 84,
+      "flagged": 303
+    },
+    {
+      "margin_bpm": 20,
+      "sensitivity": 1.0,
+      "specificity": 0.02,
+      "fast_cases": 84,
+      "flagged": 327
+    }
+  ],
+  "quality_thresholds": {
+    "conf_low": 0.0714,
+    "rms_low": 0.1896,
+    "rms_high": 4.7533
+  },
+  "mae_low_conf_clips": 9.6,
+  "mae_other_clips": 7.89
+}

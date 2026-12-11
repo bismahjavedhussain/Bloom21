@@ -1,0 +1,74 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import crypto from "node:crypto";
+import { prisma } from "@/lib/db";
+
+export const SESSION_COOKIE = "b21_session";
+/** The cookie's name before the rename to Bloom 21. Still read so nobody is signed out by the rename. */
+export const LEGACY_SESSION_COOKIE = "umeed_session";
+export const SESSION_DAYS = 365;
+const DAY_MS = 86400000;
+
+export const sessionCookieOptions = () => ({
+  httpOnly: true, sameSite: "lax" as const, path: "/", maxAge: SESSION_DAYS * 86400, secure: process.env.NODE_ENV === "production",
+});
+
+/**
+ * The signed-in user, or null. Memoised per request, so the layout, header and page share one lookup.
+ * Sliding expiry: a family that keeps using Bloom 21 stays signed in. Each use moves the end date to a year
+ * from now, with at most one database write a day. middleware.ts refreshes the cookie itself.
+ */
+export const getSessionUser = cache(async () => {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value || store.get(LEGACY_SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const s = await prisma.session.findUnique({ where: { token }, include: { user: true } });
+  if (!s || s.expiresAt < new Date()) return null;
+  if (s.expiresAt.getTime() - Date.now() < (SESSION_DAYS - 1) * DAY_MS) {
+    prisma.session.update({ where: { id: s.id }, data: { expiresAt: new Date(Date.now() + SESSION_DAYS * DAY_MS) } }).catch(() => {});
+  }
+  return s.user;
+});
+
+/** For signed-in pages: the user, or a redirect to /join that comes back here afterwards. */
+export async function requireUser(next?: string) {
+  const user = await getSessionUser();
+  if (!user) redirect(next ? `/join?next=${encodeURIComponent(next)}` : "/join");
+  return user;
+}
+
+export async function createSession(userId: string) {
+  const token = crypto.randomBytes(24).toString("hex");
+  await prisma.session.create({ data: { token, userId, expiresAt: new Date(Date.now() + SESSION_DAYS * DAY_MS) } });
+  const store = await cookies();
+  store.set(SESSION_COOKIE, token, sessionCookieOptions());
+  store.delete(LEGACY_SESSION_COOKIE);
+}
+
+export async function destroySession() {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value || store.get(LEGACY_SESSION_COOKIE)?.value;
+  if (token) await prisma.session.deleteMany({ where: { token } });
+  store.delete(SESSION_COOKIE);
+  store.delete(LEGACY_SESSION_COOKIE);
+  store.delete("b21_fresh");
+}
+
+/** Normalises Pakistani mobile numbers to 03XXXXXXXXX. */
+export function normalizePhone(raw: string): string | null {
+  const d = raw.replace(/[^\d+]/g, "").replace(/^\+?92/, "0").replace(/^0092/, "0");
+  const p = d.startsWith("3") ? "0" + d : d;
+  return /^03\d{9}$/.test(p) ? p : null;
+}
+
+/** Children visible to a user: their own (as guardian). Health workers and admins see all. */
+export async function childrenForUser(user: { id: string; role: string; phone: string }) {
+  if (user.role === "admin" || user.role === "health_worker") {
+    return prisma.child.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
+  }
+  return prisma.child.findMany({
+    where: { guardians: { some: { OR: [{ userId: user.id }, { phone: user.phone }] } } },
+    orderBy: { dateOfBirth: "desc" },
+  });
+}

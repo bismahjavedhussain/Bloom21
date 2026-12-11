@@ -1,0 +1,76 @@
+import { CircleUserRound, Globe, Info, LayoutDashboard, LifeBuoy, Languages, LogOut, MapPin, Mic, Palette, Phone, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
+import { DeleteAccountRow } from "@/components/settings/DeleteAccount";
+import { requireUser } from "@/lib/auth";
+import { getLangs, getTextSize, getTheme } from "@/lib/i18n/server";
+import { LANG_META, same } from "@/lib/i18n";
+import { S } from "@/lib/i18n/strings";
+import { CITIES } from "@/lib/geo";
+import { T } from "@/components/i18n/T";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { List, ListRow } from "@/components/ui/List";
+import { IconChip, Panel } from "@/components/ui/Card";
+import { DisplayControls, ProfileEditor } from "@/components/settings/SettingsControls";
+
+export const dynamic = "force-dynamic";
+const ST = S.settings;
+const maskPhone = (p: string) => `${p.slice(0, 4)} ••• ${p.slice(-4)}`;
+
+export default async function Settings() {
+  const user = await requireUser("/settings");
+  const [langs, theme, size] = await Promise.all([getLangs(), getTheme(), getTextSize()]);
+  const cities = [...new Set(CITIES.map((c) => c.name))].sort();
+  return (
+    <div>
+      <PageHeader title={ST.title} icon={<SettingsIcon size={24} aria-hidden="true" />} hue="indigo" />
+      <div className="mx-auto max-w-[760px] space-y-6 px-4 sm:px-6">
+        <List header={<T s={ST.profile} />} icon={<CircleUserRound size={18} />} hue="sky">
+          <ListRow icon={<IconChip hue="sky"><UserRound size={17} /></IconChip>} title={<T s={ST.name} />} accessory={<span className="text-ink-2">{user.name || <T s={ST.notSet} />}</span>} />
+          <ListRow icon={<IconChip hue="teal"><Phone size={17} /></IconChip>} title={<T s={ST.mobile} />} accessory={<span className="text-ink-2" dir="ltr">{maskPhone(user.phone)}</span>} />
+          <ListRow icon={<IconChip hue="mint"><MapPin size={17} /></IconChip>} title={<T s={ST.city} />} accessory={<span className="text-ink-2">{user.city || <T s={ST.notSet} />}</span>} />
+          <div className="flex justify-end px-4 py-2"><ProfileEditor name={user.name || ""} city={user.city || ""} cities={cities} /></div>
+        </List>
+
+        <List header={<T s={ST.languages} />} footer={<T s={ST.languagesHint} />} icon={<Languages size={18} />} hue="indigo">
+          {langs.map((l, i) => (
+            <ListRow key={l} icon={<IconChip tone="sky"><span className="text-footnote font-bold">{i + 1}</span></IconChip>}
+              title={<span lang={LANG_META[l].htmlLang} dir={LANG_META[l].dir} className={l === "ur" ? "font-urdu" : undefined}>{LANG_META[l].native}</span>} />
+          ))}
+          <ListRow icon={<IconChip hue="indigo"><Globe size={18} /></IconChip>} title={<T s={ST.changeLanguages} />} href="/welcome?next=/settings" testId="change-languages" />
+        </List>
+
+        <Panel icon={<Palette size={18} />} hue="lav" title={<T s={ST.display} />}>
+          <DisplayControls theme={theme} size={size} />
+        </Panel>
+
+        {user.role !== "parent" && (
+          <List header={<T s={ST.staff} />} icon={<LayoutDashboard size={18} />} hue="teal">
+            <ListRow icon={<IconChip hue="teal"><LayoutDashboard size={18} /></IconChip>} title={<T s={ST.registry} />} href="/admin" />
+          </List>
+        )}
+
+        <List header={<T s={ST.help} />} icon={<LifeBuoy size={18} />} hue="violet">
+          <ListRow icon={<IconChip hue="violet"><Mic size={18} /></IconChip>} title={<T s={ST.voiceCheck} />} href="/voice-check" />
+        </List>
+
+        <List header={<T s={ST.about} />} footer={<T s={S.common.needsReview} />} icon={<Info size={18} />} hue="amber">
+          <ListRow icon={<IconChip hue="amber"><Globe size={18} /></IconChip>} title={<T s={same("Bloom 21")} />} subtitle={<T s={S.common.tagline} variant="stack" />} />
+          <div className="px-4 py-3 text-subhead text-ink-2"><T s={S.common.disclaimer} variant="stack" /></div>
+          <ListRow icon={<IconChip hue="amber"><ShieldCheck size={18} /></IconChip>} title={<T s={S.legal.privacyLink} />} href="/privacy" testId="privacy-link" />
+        </List>
+
+        <section className="space-y-1.5">
+          <form action="/api/auth/logout" method="post">
+            <button className="card press flex min-h-13 w-full items-center justify-center gap-2 p-3 font-semibold text-alert-ink" data-testid="sign-out">
+              <LogOut size={18} aria-hidden="true" /><T s={S.common.signOut} />
+            </button>
+          </form>
+          <p className="px-4 text-footnote text-ink-2"><T s={ST.signOutHint} /></p>
+        </section>
+
+        <section className="pb-4">
+          <DeleteAccountRow />
+        </section>
+      </div>
+    </div>
+  );
+}

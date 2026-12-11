@@ -1,0 +1,47 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { getSessionUser, LEGACY_SESSION_COOKIE, SESSION_COOKIE } from "@/lib/auth";
+import { deleteAccount } from "@/lib/account";
+import { cityInfo } from "@/lib/geo";
+
+export const runtime = "nodejs";
+const RELATIONSHIPS = ["mother", "father", "grandparent", "other", "health_worker"];
+
+/** PATCH {name?, city?, relationship?}: the signed-in user's own profile. Roles can't be changed here. */
+export async function PATCH(req: NextRequest) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ code: "signed_out", error: "Please sign in" }, { status: 401 });
+  const body = await req.json().catch(() => ({}));
+  const data: { name?: string; city?: string | null; relationship?: string | null } = {};
+  if (body.name !== undefined) {
+    const name = String(body.name).replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!name) return NextResponse.json({ code: "bad_name", error: "Name required" }, { status: 400 });
+    data.name = name;
+  }
+  if (body.city !== undefined) {
+    const raw = String(body.city || "").trim().slice(0, 60);
+    data.city = raw ? cityInfo(raw)?.name ?? raw : null;
+  }
+  if (body.relationship !== undefined) data.relationship = RELATIONSHIPS.includes(body.relationship) ? body.relationship : null;
+  const u = await prisma.user.update({ where: { id: user.id }, data });
+  return NextResponse.json({ ok: true, user: { name: u.name, city: u.city, relationship: u.relationship } });
+}
+
+/**
+ * DELETE {confirm: "delete"}: deletes the signed-in account and its data (lib/account.ts says exactly what)
+ * and signs out. The confirm word stops a stray request from doing it.
+ */
+export async function DELETE(req: NextRequest) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ code: "signed_out", error: "Please sign in" }, { status: 401 });
+  const body = await req.json().catch(() => ({}));
+  if (body?.confirm !== "delete") return NextResponse.json({ code: "confirm", error: "Confirmation missing" }, { status: 400 });
+  const r = await deleteAccount(user.id);
+  if (!r.ok) {
+    const status = r.code === "demo_account" ? 403 : 404;
+    return NextResponse.json({ code: r.code, error: r.code === "demo_account" ? "Shared demo accounts can't be deleted" : "No account" }, { status });
+  }
+  const res = NextResponse.json(r);
+  for (const name of [SESSION_COOKIE, "b21_fresh", LEGACY_SESSION_COOKIE]) res.cookies.delete(name);
+  return res;
+}

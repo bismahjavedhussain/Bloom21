@@ -1,0 +1,19 @@
+# Never put secrets or the local database (it holds real families' data) into the image.
+.env
+.env.*
+!.env.example
+prisma/dev.db
+prisma/dev.db-journal
+prisma/postgres/
+
+node_modules
+.next
+.next-prod
+.next-deploy
+*.tsbuildinfo
+.git
+.claude
+CLAUDE.md
+eval/results
+design-system/**/screens
+tests

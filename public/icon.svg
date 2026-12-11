@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Bloom 21: five sky petals around a sunny centre, on cream (same geometry as components/ui/Brand.tsx, scaled 5.6x) -->
+  <defs>
+    <linearGradient id="p" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9CC4EA"/>
+      <stop offset="1" stop-color="#6FA8DC"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#FDFBF6"/>
+  <g transform="translate(76.8 76.8) scale(5.6)">
+    <ellipse cx="32" cy="17" rx="10.5" ry="15" fill="url(#p)" opacity="0.92"/>
+    <ellipse cx="32" cy="17" rx="10.5" ry="15" fill="url(#p)" opacity="0.92" transform="rotate(72 32 32)"/>
+    <ellipse cx="32" cy="17" rx="10.5" ry="15" fill="url(#p)" opacity="0.92" transform="rotate(144 32 32)"/>
+    <ellipse cx="32" cy="17" rx="10.5" ry="15" fill="url(#p)" opacity="0.92" transform="rotate(216 32 32)"/>
+    <ellipse cx="32" cy="17" rx="10.5" ry="15" fill="url(#p)" opacity="0.92" transform="rotate(288 32 32)"/>
+    <circle cx="32" cy="32" r="9.5" fill="#F6C85F"/>
+    <circle cx="32" cy="32" r="9.5" fill="none" stroke="#FDFBF6" stroke-width="2"/>
+  </g>
+</svg>
