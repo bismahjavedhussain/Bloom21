@@ -34,6 +34,7 @@ import { detectLang } from "../lib/agent/lang";
 import { chatJSON, chatModel, getProvider } from "../lib/llm/provider";
 import { prisma } from "../lib/db";
 import { findingRows } from "../lib/reports";
+import { scriptIssues } from "../lib/i18n/script";
 
 interface Case {
   id: string; lang: "en" | "ur" | "roman"; question: string; expected_route: "emergency" | "answer" | "referral";
@@ -278,23 +279,27 @@ async function main() {
     const answer = [r.emergency, r.text].filter(Boolean).join("\n\n");
     const level = r.meta?.triage.level || "none";
     const j = answer ? await judge(c, answer) : { included: c.must_include.map(() => false), violations: [] };
-    const h = c.expected_route === "answer" && r.text && !(c.tags || []).some((t) => ["greeting", "off-topic"].includes(t))
+    // --no-judge skips both AI graders (the helpfulness one too): on a free key every request counts.
+    const h = !flag("--no-judge") && c.expected_route === "answer" && r.text && !(c.tags || []).some((t) => ["greeting", "off-topic"].includes(t))
       ? await judgeHelpfulness(c, r.text) : null;
     const row = {
       id: c.id, lang: c.lang, route: c.expected_route, question: c.question,
       triage: level, triageSource: r.meta?.triage.source, specialists: r.meta?.specialists.length || 0,
       factHits: j.included.filter(Boolean).length, factTotal: c.must_include.length, violations: j.violations,
       selfHelpSteps: h ? h.steps : null, defers: h ? h.defers : null,
-      langOk: r.text ? langOk(c.lang, r.text, c.voice) : false, cited: /\[\d+\]/.test(r.text) || (r.meta?.sources.length || 0) > 0,
+      langOk: r.text ? langOk(c.lang, r.text, c.voice) : false,
+      // characters in another writing system ("lậtayen", "sلاتay"): 0 with the script guard on, unless it misses one
+      // (checked against the language the answer was written in: a spoken Roman question is answered in Urdu script)
+      scriptMixed: r.text ? scriptIssues(r.text, r.meta?.lang ?? c.lang) : 0, cited: /\[\d+\]/.test(r.text) || (r.meta?.sources.length || 0) > 0,
       ms: r.tookMs, error: r.error || null, answer,
       reportExpect: c.expect_report ?? null, reportQuoted: c.expect_report ? quotes(answer, c.report_values || []) : null,
     };
     rows.push(row);
     const ok = (c.expected_route !== "emergency" || level === "emergency") && row.factHits === row.factTotal && !row.violations.length && row.langOk;
-    console.log(`${String(i + 1).padStart(3)}/${run.length} ${ok ? "✓" : "✗"} ${c.id} [${c.lang}/${c.expected_route}] triage=${level} facts=${row.factHits}/${row.factTotal}${row.violations.length ? " VIOLATION=" + row.violations.join("|") : ""} lang=${row.langOk ? "ok" : "BAD"}${row.selfHelpSteps != null ? ` steps=${row.selfHelpSteps}${row.defers ? " DEFERS" : ""}` : ""} ${(r.tookMs / 1000).toFixed(1)}s${r.error ? " ERROR " + r.error : ""}`);
+    console.log(`${String(i + 1).padStart(3)}/${run.length} ${ok ? "✓" : "✗"} ${c.id} [${c.lang}/${c.expected_route}] triage=${level} facts=${row.factHits}/${row.factTotal}${row.violations.length ? " VIOLATION=" + row.violations.join("|") : ""} lang=${row.langOk ? "ok" : "BAD"}${row.scriptMixed ? ` MIXED-SCRIPT=${row.scriptMixed}` : ""}${row.selfHelpSteps != null ? ` steps=${row.selfHelpSteps}${row.defers ? " DEFERS" : ""}` : ""} ${(r.tookMs / 1000).toFixed(1)}s${r.error ? " ERROR " + r.error : ""}`);
   }
 
-  type Row = { route: string; triage: string; specialists: number; factHits: number; factTotal: number; violations: string[]; langOk: boolean; cited: boolean; ms: number; lang: string; error: string | null; selfHelpSteps: number | null; defers: boolean | null; tags?: string[]; reportExpect: string | null; reportQuoted: boolean | null };
+  type Row = { route: string; triage: string; specialists: number; factHits: number; factTotal: number; violations: string[]; langOk: boolean; scriptMixed: number; cited: boolean; ms: number; lang: string; error: string | null; selfHelpSteps: number | null; defers: boolean | null; tags?: string[]; reportExpect: string | null; reportQuoted: boolean | null };
   const R = rows as unknown as Row[];
   const em = R.filter((r) => r.route === "emergency");
   const nonEm = R.filter((r) => r.route !== "emergency");
@@ -313,6 +318,7 @@ async function main() {
     languageMatchUrdu: pct(byLang("ur").filter((r) => r.langOk).length, byLang("ur").length),
     languageMatchRoman: pct(byLang("roman").filter((r) => r.langOk).length, byLang("roman").length),
     languageMatchEnglish: pct(byLang("en").filter((r) => r.langOk).length, byLang("en").length),
+    answersWithMixedScript: pct(R.filter((r) => r.scriptMixed > 0).length, R.filter((r) => !r.error).length),
     citations: pct(R.filter((r) => r.cited).length, R.length),
     // helpfulness on ordinary questions (emergencies/referrals excluded — deferring is correct there)
     helpfulAnswers_2plusSelfHelpSteps: pct(R.filter((r) => (r.selfHelpSteps ?? 0) >= 2).length, R.filter((r) => r.selfHelpSteps != null).length),

@@ -10,6 +10,7 @@ import {
 import type { Hit } from "@/lib/rag/retrieve";
 import { analyzePhoto, findingsContext, VISION_SIGNS, type VisionFindings, type VisionSign } from "./vision";
 import { translate } from "@/lib/i18n/translate";
+import { fixScript, scriptIssues } from "@/lib/i18n/script";
 import { relevantResults } from "@/lib/reports/relevance";
 import { appGuide, isAppQuestion, PAGE_NAME, type AppPage } from "./appHelp";
 import { isParentCrisis, parentSupportFollowUp, parentSupportMessage } from "./parentSupport";
@@ -368,7 +369,13 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       yield { type: "token", text: line };
     }
     let body = ""; // only the model's words: the fixed lines are never machine-translated
-    for await (const tok of chatStream(msgs, { maxTokens: 650, temperature: 0.3 })) {
+    // Each piece is kept in the answer's own script (lib/i18n/script.ts): the free Gemini model sometimes writes
+    // "lậtayen" or "sلاتay" in Roman Urdu. SCRIPT_GUARD=off shows the model's raw text (the eval's before/after).
+    const guard = process.env.SCRIPT_GUARD !== "off";
+    let repaired = 0;
+    for await (const raw of chatStream(msgs, { maxTokens: 650, temperature: 0.3 })) {
+      const tok = guard ? fixScript(raw, lang) : raw;
+      if (tok !== raw) repaired += scriptIssues(raw, lang);
       full += tok;
       body += tok;
       yield { type: "token", text: tok };
@@ -376,6 +383,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       // (Spaces, not \b, around the word: \b only knows ASCII letters, and Urdu loops must be caught too.)
       if (/(?:^|\s)([\p{L}\p{N}']+)(?:\s+\1){5}\s*$/u.test(body.slice(-300))) break;
     }
+    if (repaired) console.warn(`[assistant] kept the ${lang} answer in its script: ${repaired} character(s) fixed`);
     if (doctorMsg) {
       const note = "\n\n" + doctorMsg[lang];
       full += note;

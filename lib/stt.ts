@@ -42,7 +42,7 @@ const LANG_RULES = {
 export async function transcribeGemini(wav: Buffer, lang: "ur" | "en", opts: { fetchImpl?: typeof fetch; model?: string; key?: string } = {}): Promise<string> {
   const key = opts.key ?? process.env.GEMINI_API_KEY?.trim();
   if (!key) throw new SttError("stt_unavailable", 503);
-  const model = opts.model || process.env.GEMINI_STT_MODEL || process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
+  const model = opts.model || process.env.GEMINI_STT_MODEL || process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite";
   const body = {
     systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
     contents: [{

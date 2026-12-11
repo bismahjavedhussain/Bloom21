@@ -20,6 +20,7 @@ import { speakBack } from "@/components/settings/prefs";
 import { isParentCrisis, parentSupportMessage } from "@/lib/agent/parentSupport";
 import { MOMENT_IDS, type MomentId } from "@/lib/agent/moments";
 import { ShareSheet, type ShareSection } from "@/components/share/ShareSheet";
+import { InstallApp } from "@/components/InstallApp";
 import { AnswerCard } from "./AnswerCard";
 import { ChatHistory, ChatHistoryPanel } from "./ChatHistory";
 import { MicStatus, SpeakButton } from "./MicControls";
@@ -385,6 +386,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
               <p className="mt-1 text-subhead text-ink-2 text-pretty"><T s={fmt(G.heroSub, { name: child?.name ? same(child.name) : G.yourChild })} variant="stack" /></p>
             </div>
           </div>
+          <InstallApp />
           {childOptions.length > 0 && (
             // Compact: snug around the child's name and age. A real <select> sits over it for every input method.
             <div className="relative inline-flex h-11 max-w-full items-center gap-2 rounded-full border border-line bg-surface pe-3 ps-1.5 shadow-[var(--shadow-card)] focus-within:outline focus-within:outline-2 focus-within:outline-tint">

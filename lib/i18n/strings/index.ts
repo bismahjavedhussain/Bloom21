@@ -12,6 +12,7 @@ import { admin } from "./admin";
 import { reports } from "./reports";
 import { helper } from "./helper";
 import { legal } from "./legal";
+import { install } from "./install";
 
-export const S = { common, onboarding, emergency, settings, sage, community, child, breathing, doctors, admin, reports, helper, legal };
+export const S = { common, onboarding, emergency, settings, sage, community, child, breathing, doctors, admin, reports, helper, legal, install };
 export type Strings = typeof S;

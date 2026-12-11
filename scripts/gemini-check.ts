@@ -96,9 +96,29 @@ async function main() {
     console.log(`  embeddings: ${embedIds.join(", ") || "(none)"}`);
   }
 
-  const pick = (re: RegExp, avoid?: RegExp) => chatIds.filter((m) => re.test(m) && !(avoid && avoid.test(m)) && !/preview|exp/i.test(m)).sort().reverse()[0];
-  const chat = arg("chat") || process.env.GEMINI_CHAT_MODEL || pick(/flash/i, /lite/i) || "gemini-2.5-flash";
-  const light = arg("light") || process.env.GEMINI_LIGHT_MODEL || pick(/flash-lite/i) || chat;
+  // Fixed versions only (not "-latest" aliases, which can change under the app), no previews.
+  const stable = (m: string) => !/preview|exp|latest/i.test(m);
+  const flashLites = chatIds.filter((m) => /flash-lite/i.test(m) && stable(m)).sort().reverse();
+  // The model list can name models this key may not use: new keys get "404 no longer available to new users" for
+  // the 2.5 models although they are listed. So each candidate is actually tried, and a 404 is skipped.
+  // Usable = answers a small JSON request correctly within 8 s. Overloaded models (503, or 20–170 s answers, seen
+  // for some Flash models on the free tier) would leave parents waiting, so they are skipped too.
+  const usable = async (m: string) => {
+    const r = await tryJSON(m);
+    const ms = Number(r.note.match(/^(\d+) ms$/)?.[1]);
+    return r.ok && ms < 8000;
+  };
+  async function firstUsable(cands: (string | undefined)[], label: string) {
+    for (const m of [...new Set(cands.filter((x): x is string => !!x))]) {
+      if (await usable(m)) return m;
+      console.log(`  (skipping ${m} for ${label}: this key can't use it, or it's overloaded right now)`);
+    }
+    return undefined;
+  }
+  // Defaults: the newest Flash-Lite for answers, and a DIFFERENT Flash-Lite for the helper steps. Free limits are per
+  // model (15 a minute), so two models take twice as many questions. Full Flash models were overloaded in 2026-12.
+  const chat = arg("chat") || (await firstUsable([process.env.GEMINI_CHAT_MODEL, ...flashLites, "gemini-3.5-flash-lite"], "answers")) || "gemini-3.5-flash-lite";
+  const light = arg("light") || (await firstUsable([process.env.GEMINI_LIGHT_MODEL, ...flashLites.filter((m) => m !== chat)], "helper steps")) || chat;
   const embedM = arg("embed") || process.env.GEMINI_EMBED_MODEL || embedIds.find((m) => /gemini-embedding/.test(m)) || "gemini-embedding-001";
   console.log(`\nTesting main=${chat}  light=${light}  embed=${embedM}\n`);
 
@@ -127,6 +147,7 @@ async function main() {
   console.log("LLM_PROVIDER=gemini");
   console.log(`GEMINI_CHAT_MODEL=${chat}`);
   console.log(`GEMINI_LIGHT_MODEL=${light}`);
+  if (light === chat) console.log("# tip: a different light model doubles the questions per minute (free limits are per model)");
   console.log(`GEMINI_EMBED_MODEL=${embedM}`);
   if (e2.ok) console.log("GEMINI_EMBED_DIMS=768");
   if (effort) console.log(`GEMINI_REASONING_EFFORT=${effort}`);

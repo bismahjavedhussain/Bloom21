@@ -23,6 +23,7 @@ export function getClient(): OpenAI {
     client = new OpenAI({
       apiKey: process.env.GEMINI_API_KEY || "missing",
       baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+      maxRetries: 0, // withRetry below waits as long as Google asks (the SDK's short backoff can't clear a per-minute limit)
     });
   } else if (provider === "openai") {
     client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "missing" });
@@ -37,13 +38,39 @@ export function getClient(): OpenAI {
 }
 
 /**
- * light = the cheap helper steps (planner, translation, moderation). On a free Gemini key the main model has a
- * small daily quota, so these go to a lighter model with a bigger one (GEMINI_LIGHT_MODEL). Unset = the main model.
+ * Free Gemini keys have per-minute limits per model (15 requests/min for Flash-Lite, 2026-12), and Google says how
+ * long to wait ("Please retry in 13.9s"). A busy model answers 503. Wait and try again instead of failing the
+ * parent's question: up to 3 tries, at most 25 s per wait (a parent won't wait much longer; then it fails as before).
+ * Only the request itself is retried; a stream that has started is never restarted.
+ */
+export async function withRetry<T>(fn: () => Promise<T>, label = "llm"): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const err = e as { status?: number; message?: string };
+      const retryable = err.status === 429 || err.status === 503;
+      // A daily limit ("per day") won't clear in seconds: fail at once.
+      const daily = /per ?day|PerDay/i.test(err.message || "");
+      if (!retryable || daily || attempt >= 3 || getProvider() === "ollama") throw e;
+      const asked = Number((err.message || "").match(/retry in ([\d.]+)s/i)?.[1]);
+      const wait = Math.min(25000, Number.isFinite(asked) && asked > 0 ? asked * 1000 + 500 : 4000 * attempt);
+      console.warn(`[${label}] ${err.status}: waiting ${(wait / 1000).toFixed(1)} s, then trying again (${attempt}/2)`);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
+/**
+ * light = the cheap helper steps (planner, translation, moderation). Free Gemini limits are per model, so a
+ * DIFFERENT light model (GEMINI_LIGHT_MODEL) doubles how many questions the app can take per minute.
+ * Unset = the main model. Defaults: Flash-Lite, the free model that answered quickly in 2026-12 (Flash was
+ * overloaded, and the 2.5 models are closed to new keys).
  */
 export function chatModel(light = false): string {
   const p = getProvider();
   if (p === "gemini") {
-    const main = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
+    const main = process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite";
     return (light && process.env.GEMINI_LIGHT_MODEL) || main;
   }
   if (p === "openai") {
@@ -75,7 +102,7 @@ export function embedModel(): string {
 /** Model used to look at photos. Gemini and GPT-4o-mini are multimodal; locally a vision model such as qwen3-vl. */
 export function visionModel(): string {
   const p = getProvider();
-  if (p === "gemini") return process.env.GEMINI_VISION_MODEL || process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
+  if (p === "gemini") return process.env.GEMINI_VISION_MODEL || process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite";
   if (p === "openai") return process.env.OPENAI_VISION_MODEL || process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini";
   return process.env.OLLAMA_VISION_MODEL || "qwen3-vl:4b-instruct";
 }
@@ -112,13 +139,13 @@ export async function visionJSON<T>(prompt: string, imageDataUrl: string, opts: 
     }
   }
   try {
-    const res = await getClient().chat.completions.create({
+    const res = await withRetry(() => getClient().chat.completions.create({
       model: visionModel(),
       messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: imageDataUrl } }] }],
       temperature: 0,
       ...providerExtras(opts.maxTokens ?? 500),
       response_format: { type: "json_object" },
-    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming);
+    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
     return parseLooseJSON<T>(stripThink(res.choices[0]?.message?.content || ""));
   } catch (e) {
     console.error("[visionJSON] failed:", (e as Error).message);
@@ -158,13 +185,13 @@ type ChatOpts = { temperature?: number; maxTokens?: number; light?: boolean };
 export async function chatJSON<T>(messages: Msg[], opts: ChatOpts = {}): Promise<T | null> {
   const model = chatModel(opts.light);
   try {
-    const res = await getClient().chat.completions.create({
+    const res = await withRetry(() => getClient().chat.completions.create({
       model,
       messages: prepareMessages(messages, model),
       temperature: opts.temperature ?? 0,
       ...providerExtras(opts.maxTokens ?? 400),
       response_format: { type: "json_object" },
-    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming);
+    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
     const raw = stripThink(res.choices[0]?.message?.content || "");
     return parseLooseJSON<T>(raw);
   } catch (e) {
@@ -175,25 +202,25 @@ export async function chatJSON<T>(messages: Msg[], opts: ChatOpts = {}): Promise
 
 export async function chatText(messages: Msg[], opts: ChatOpts = {}): Promise<string> {
   const model = chatModel(opts.light);
-  const res = await getClient().chat.completions.create({
+  const res = await withRetry(() => getClient().chat.completions.create({
     model,
     messages: prepareMessages(messages, model),
     temperature: opts.temperature ?? 0.3,
     ...providerExtras(opts.maxTokens ?? 700),
-  } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming);
+  } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
   return stripThink(res.choices[0]?.message?.content || "");
 }
 
 /** Streams text deltas, removing any <think>...</think> block on the fly. */
 export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGenerator<string> {
   const model = chatModel(opts.light);
-  const stream = await getClient().chat.completions.create({
+  const stream = await withRetry(() => getClient().chat.completions.create({
     model,
     messages: prepareMessages(messages, model),
     temperature: opts.temperature ?? 0.3,
     ...providerExtras(opts.maxTokens ?? 800),
     stream: true,
-  } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming);
+  } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming), "stream");
 
   const filter = new ThinkFilter();
   for await (const part of stream) {
