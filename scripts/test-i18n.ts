@@ -78,4 +78,16 @@ const repFails = [
 ].filter(([ok]) => !ok);
 for (const [, label] of repFails) console.log("  ✗", label);
 console.log(`Stuck translations rejected: ${3 - repFails.length}/3`);
-if (fails.length || isoFails || repFails.length) process.exitCode = 1;
+
+// Grouped citations: Gemini writes "[1, 4, 5]"; a translation may write them apart. Neither is a lost or invented
+// source (2026-12-11: the fallback translation of an answer was rejected, and the parent got an error line).
+const urSrc = "کمزور پٹھوں کی وجہ سے دودھ پینا مشکل ہو سکتا ہے [1, 4, 5]۔ چھ مہینے تک صرف ماں کا دودھ دیں [2]۔";
+const citeFails = [
+  [checkTranslation(urSrc, "Kamzor pathon ki wajah se doodh peena mushkil ho sakta hai [1, 4, 5]. Chhe mahine tak sirf maa ka doodh dein [2].", "roman", 5) === null, "grouped citations kept as they are"],
+  [checkTranslation(urSrc, "Kamzor pathon ki wajah se doodh peena mushkil ho sakta hai [1][4][5]. Chhe mahine tak sirf maa ka doodh dein [2].", "roman", 5) === null, "grouped citations written apart"],
+  [checkTranslation(urSrc, "Kamzor pathon ki wajah se doodh peena mushkil ho sakta hai [1]. Chhe mahine tak sirf maa ka doodh dein [2].", "roman", 5) === "lost a citation", "a dropped source is still caught"],
+  [checkTranslation(urSrc, "Kamzor pathon ki wajah se doodh peena mushkil ho sakta hai [1, 4, 5, 7]. Chhe mahine tak sirf maa ka doodh dein [2].", "roman", 9) === "invented a citation", "an added source is still caught"],
+].filter(([ok]) => !ok);
+for (const [, label] of citeFails) console.log("  ✗", label);
+console.log(`Grouped citations: ${4 - citeFails.length}/4`);
+if (fails.length || isoFails || repFails.length || citeFails.length) process.exitCode = 1;
