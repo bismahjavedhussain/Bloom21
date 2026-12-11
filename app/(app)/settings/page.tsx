@@ -1,5 +1,6 @@
 import { CircleUserRound, Globe, Info, LayoutDashboard, LifeBuoy, Languages, LogOut, MapPin, Mic, Palette, Phone, Settings as SettingsIcon, ShieldCheck, UserRound } from "lucide-react";
 import { DeleteAccountRow } from "@/components/settings/DeleteAccount";
+import { InstallApp } from "@/components/InstallApp";
 import { requireUser } from "@/lib/auth";
 import { getLangs, getTextSize, getTheme } from "@/lib/i18n/server";
 import { LANG_META, same } from "@/lib/i18n";
@@ -47,6 +48,9 @@ export default async function Settings() {
             <ListRow icon={<IconChip hue="teal"><LayoutDashboard size={18} /></IconChip>} title={<T s={ST.registry} />} href="/admin" />
           </List>
         )}
+
+        {/* Shows itself only when the app isn't installed yet (and the phone can install it) */}
+        <InstallApp variant="inline" />
 
         <List header={<T s={ST.help} />} icon={<LifeBuoy size={18} />} hue="violet">
           <ListRow icon={<IconChip hue="violet"><Mic size={18} /></IconChip>} title={<T s={ST.voiceCheck} />} href="/voice-check" />

@@ -35,7 +35,7 @@ export const PLANNER_EXAMPLES = [
 
 export const LANG_RULE: Record<Lang, string> = {
   ur: "Write your ENTIRE reply in Urdu script (اردو). Use simple everyday Urdu words a mother with little schooling understands. You may put an English medical word in brackets once, e.g. دل کا اسکین (Echo). Do not use Hindi words. If the CONTEXT has an 'A (Urdu):' answer that fits the question, reuse its wording (it was written by a careful human).",
-  roman: `Write your ENTIRE reply in Roman Urdu (Urdu written with English letters, the way Pakistanis write on WhatsApp). Do not use Urdu script. Keep medical and technical words in plain English (heart, echo, test, doctor, therapy, physiotherapy, eye specialist, genetic counselling, chromosome, thyroid) — do NOT invent transliterations. Use simple common Urdu words only, e.g. bacha, maa, dil, saans, doodh, zaroor, foran, karwayein, dikhayein.`,
+  roman: `Write your ENTIRE reply in Roman Urdu (Urdu written with English letters, the way Pakistanis write on WhatsApp). Do not use Urdu script, and use only plain English letters a–z (no accents like á or ậ). Keep medical and technical words in plain English (heart, echo, test, doctor, therapy, physiotherapy, eye specialist, genetic counselling, chromosome, thyroid) — do NOT invent transliterations. Use simple common Urdu words only, e.g. bacha, maa, dil, saans, doodh, zaroor, foran, karwayein, dikhayein.`,
   en: "Write your reply in simple, clear English (short sentences, no jargon).",
 };
 

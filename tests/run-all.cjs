@@ -10,6 +10,7 @@ const quick = process.argv.includes("--quick");
 const PROD = process.env.E2E_PROD_BASE || "http://localhost:3001";
 const SUITES = [
   ["Every string in English, Roman Urdu and Urdu (unit)", "npx", ["tsx", "scripts/test-i18n.ts"]],
+  ["Answers stay in their own script (unit)", "npx", ["tsx", "scripts/test-script.ts"]],
   ["Colour contrast: light, dark and night light (unit)", "npx", ["tsx", "scripts/test-contrast.ts"]],
   ["Breathing rules (unit)", "npx", ["tsx", "scripts/test-breathing.ts"]],
   ["Report rules: flags, urgent results, Sage's summary (unit)", "npx", ["tsx", "scripts/test-reports.ts"]],

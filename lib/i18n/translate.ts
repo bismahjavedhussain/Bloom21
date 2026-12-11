@@ -1,6 +1,7 @@
 import { chatText } from "@/lib/llm/provider";
 import { LANG_RULE } from "@/lib/agent/prompts";
 import type { Lang, Msg } from "./index";
+import { fixScript } from "./script";
 
 /**
  * Faithful translation of a Sage answer (or a community post) into another of the family's languages.
@@ -107,6 +108,8 @@ Output ONLY the translation, with no notes.`;
         { role: "assistant", content: EXAMPLE[to] },
         { role: "user", content: text },
       ], { maxTokens: 900, temperature: attempt === 0 ? 0.2 : 0, light: true })).trim();
+      // The same script guard as Sage's answers (stray accents or Urdu letters in Roman Urdu, and so on).
+      if (process.env.SCRIPT_GUARD !== "off") out = fixScript(out, to);
     } catch (e) {
       why = `failed (${(e as Error).message})`;
       continue;
