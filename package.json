@@ -1,27 +1,57 @@
 {
-  "name": "umeed",
+  "name": "bloom-21",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:push": "prisma db push",
+    "seed": "tsx --env-file=.env scripts/seed.ts",
+    "ingest": "tsx --env-file=.env scripts/ingest.ts",
+    "eval": "tsx --env-file=.env scripts/eval.ts",
+    "care:scan": "tsx --env-file=.env scripts/care-scan.ts",
+    "setup": "prisma db push && npm run seed && npm run ingest",
+    "ollama:setup": "ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull bge-m3 && ollama pull qwen3-vl:4b-instruct && ollama create umeed-qwen3-instruct -f scripts/ollama/Modelfile",
+    "smoke": "tsx --env-file=.env scripts/smoke.ts",
+    "test:breathing": "tsx scripts/test-breathing.ts",
+    "train:rr": "python -I ml/train_rr.py",
+    "export:rr": "python -I ml/export_model.py",
+    "test:location": "tsx --env-file=.env scripts/test-location.ts",
+    "test:e2e": "node tests/e2e/security.cjs && node tests/e2e/community.cjs && node tests/e2e/voice-notes.cjs && node tests/e2e/registry.cjs && node tests/e2e/breathing.cjs && node tests/e2e/voice-ui.cjs",
+    "test:all": "node tests/run-all.cjs",
+    "test:quick": "node tests/run-all.cjs --quick",
+    "test:voice-stt": "node tests/voice/stt-roundtrip.cjs",
+    "prod:test": "node scripts/prod-server.cjs",
+    "test:offline": "node tests/e2e/offline.cjs",
+    "gemini:check": "tsx --env-file=.env scripts/gemini-check.ts",
+    "deploy:pg-schema": "node scripts/pg-schema.cjs"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "gray-matter": "^4.0.3",
+    "lucide-react": "^0.468.0",
+    "msedge-tts": "^2.1.1",
+    "next": "15.5.29",
+    "openai": "^7.71.0",
+    "prisma": "^6.19.3",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "next": "15.5.29"
+    "unpdf": "2.2.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
-    "@eslint/eslintrc": "^3"
+    "puppeteer-core": "^23.11.1",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
   }
 }

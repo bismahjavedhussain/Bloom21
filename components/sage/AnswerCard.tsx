@@ -1,0 +1,189 @@
+"use client";
+import Link from "next/link";
+import { BellRing, BookOpen, Camera, ChevronRight, Clock, FileText, HeartHandshake, Phone, Share2, Siren, Square, Stethoscope, TriangleAlert, Volume2, Wind } from "lucide-react";
+import { LANG_META, fmt, same, type Lang } from "@/lib/i18n";
+import { S } from "@/lib/i18n/strings";
+import { VISION_SIGNS, type VisionSign } from "@/lib/agent/vision-signs";
+import { T, LangColumns, useTx } from "@/components/i18n/T";
+import { useLangs } from "@/components/i18n/LangProvider";
+import { ButtonLink } from "@/components/ui/Button";
+import { SageMark } from "@/components/ui/Brand";
+import { HueChip } from "@/components/ui/Card";
+import { cx } from "@/components/ui/cx";
+import { Rich } from "./Rich";
+import { FacilityCard } from "@/components/doctors/FacilityCard";
+import type { SageMsg } from "./types";
+
+const G = S.sage;
+const BREATH = /(breath|breathing|saans|sans|سانس)/i;
+
+function Thinking({ writing }: { writing: boolean }) {
+  return (
+    <div className="flex items-center gap-2 text-ink-2" role="status">
+      <span className="flex gap-1" aria-hidden="true">
+        {[0, 0.2, 0.4].map((d) => <span key={d} className="dot h-2 w-2 rounded-full bg-sky" style={{ animationDelay: `${d}s` }} />)}
+      </span>
+      <span className="text-subhead"><T s={writing ? G.writing : G.thinking} /></span>
+    </div>
+  );
+}
+
+/**
+ * One Sage answer, in every chosen language: stacked on phones and in columns when there's room.
+ * The fixed emergency message comes first (in each language), then the answer, sources and nearby hospitals.
+ */
+export function AnswerCard({ m, speaking, onListen, onShare }: {
+  m: SageMsg; speaking: string | null; onListen: (key: string, lang: Lang, text: string) => void;
+  /** Opens the share sheet for this answer (Sage only; the helper's mini chat has no sharing). */
+  onShare?: (m: SageMsg) => void;
+}) {
+  const langs = useLangs();
+  const tx = useTx();
+  const meta = m.meta;
+  const hasEmergency = Object.keys(m.emergency).length > 0;
+  const textLangs = langs.filter((l) => m.texts[l] || m.pendingLangs.includes(l) || m.failedLangs.includes(l));
+  const showText = textLangs.length > 0 || m.pending || m.error || m.queued;
+  const signLabels = (meta?.photo?.signCodes || []).filter((c): c is VisionSign => c in VISION_SIGNS);
+  // A parent in crisis (fixed support text, lib/agent/parentSupport.ts) rather than a danger sign in the child.
+  const support = !!meta?.parentSupport && meta.triage.level !== "emergency";
+  return (
+    <div className="rise space-y-3" data-testid="sage-answer">
+      {meta?.photo && (
+        <div className="card p-4 text-subhead" data-testid="sage-photo-card">
+          <div className="mb-2 flex items-center gap-2.5 font-semibold"><HueChip hue="violet" className="h-8 w-8 rounded-[10px]"><Camera size={16} /></HueChip><T s={G.photoTitle} /></div>
+          {meta.photo.analysed ? (
+            <>
+              {meta.photo.description && <p lang="en">{meta.photo.description}</p>}
+              {signLabels.length > 0 && (
+                <p className="mt-1 font-semibold"><T s={G.noticed} />: {signLabels.map((c, i) => (
+                  <span key={c}>{i > 0 && ", "}<T s={{ en: VISION_SIGNS[c].en, roman: VISION_SIGNS[c].roman, ur: VISION_SIGNS[c].ur }} /></span>
+                ))}</p>
+              )}
+              {meta.photo.quality === "poor" && <p className="mt-1 text-warn"><T s={G.photoUnclear} /></p>}
+              <p className="mt-1 text-footnote text-ink-2"><T s={G.photoNever} /></p>
+            </>
+          ) : <p className="text-ink-2"><T s={G.photoNotChecked} /></p>}
+        </div>
+      )}
+
+      {hasEmergency && (
+        <div role="alert" className="alert-panel rounded-[22px] border-2 border-alert p-4" data-testid="sage-emergency" data-kind={support ? "parent-support" : "child"}>
+          <div className="mb-2 flex items-center gap-2.5 font-bold">
+            <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-alert text-on-alert">{support ? <HeartHandshake size={19} /> : <Siren size={19} />}</span>
+            <T s={support ? G.supportTitle : S.common.emergency} />
+          </div>
+          <LangColumns tags={false} items={langs.filter((l) => m.emergency[l]).map((l) => ({ lang: l, node: <p className="whitespace-pre-line">{m.emergency[l]!.replace(/⚠️\s*/g, "")}</p> }))} />
+          <div className="mt-3 flex flex-wrap gap-2">
+            <ButtonLink href="tel:1122" variant="danger" icon={<Phone size={18} aria-hidden="true" />}><T s={S.common.call1122} /></ButtonLink>
+            <ButtonLink href="tel:115" variant="ghost"><T s={S.common.callEdhi} /></ButtonLink>
+          </div>
+        </div>
+      )}
+      {meta?.triage.level === "urgent" && !hasEmergency && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-warn/40 bg-warn-tint p-3 text-subhead">
+          <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
+          <div className="min-w-0 flex-1"><T s={G.urgent} variant="block" /></div>
+        </div>
+      )}
+
+      {showText && (
+        <div className="card p-4" data-testid="sage-answer-text">
+          {/* Sage's answers carry Sage's face, so they read as hers at a glance */}
+          <div className="mb-3 flex items-center gap-2.5" aria-hidden="true">
+            <SageMark size={34} />
+            <span className="min-w-0">
+              <span className="block text-subhead font-extrabold leading-tight"><T s={S.common.tabSage} /></span>
+              {!!meta?.sources.length && !m.pending && <span className="block text-caption text-ink-2"><T s={G.fromLibrary} /> · <T s={fmt(G.nSources, { n: meta.sources.length })} /></span>}
+            </span>
+          </div>
+          {m.pending && !m.texts[langs[0]] && !hasEmergency && <Thinking writing={!!meta} />}
+          {textLangs.length > 0 && (
+            <LangColumns tags={textLangs.length > 1} items={textLangs.map((l) => ({
+              lang: l,
+              node: m.texts[l]
+                ? <Rich text={m.texts[l]!} sources={meta?.sources} />
+                : m.failedLangs.includes(l)
+                  ? <p className="text-subhead text-ink-2" data-testid="translation-failed"><T s={G.translationFailed} /></p>
+                  : <p className="text-subhead text-ink-2" data-testid="translating"><span className="dot me-1 inline-block h-2 w-2 rounded-full bg-sky align-middle" aria-hidden="true" /><T s={G.translating} /></p>,
+            }))} />
+          )}
+          {m.queued && (
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-warn-tint px-2.5 py-1 text-footnote font-semibold" data-testid="queued">
+              <Clock size={14} aria-hidden="true" /><T s={G.waiting} />
+            </div>
+          )}
+          {m.error && <p className="mt-2 rounded-xl bg-alert-tint p-2.5 text-subhead text-alert-ink"><T s={G.errorAnswer} /></p>}
+
+          {!m.pending && (textLangs.some((l) => m.texts[l]) || hasEmergency) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+              {langs.filter((l) => m.texts[l]).map((l) => {
+                const key = `${m.id}:${l}`;
+                const on = speaking === key;
+                const say = [m.emergency[l], m.texts[l]].filter(Boolean).join("\n");
+                return (
+                  <button key={l} type="button" onClick={() => onListen(key, l, say)} data-testid={`listen-${l}`}
+                    aria-label={`${tx(on ? G.stop : G.listen)} · ${LANG_META[l].name}`}
+                    className={cx("press inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-subhead font-extrabold", on ? "chip-on" : "bg-sage-tint text-sage-ink")}>
+                    {on ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Volume2 size={17} aria-hidden="true" />}
+                    {textLangs.length > 1 ? <span lang={LANG_META[l].htmlLang} className={l === "ur" ? "font-urdu" : undefined}>{LANG_META[l].native}</span> : <T s={on ? G.stop : G.listen} />}
+                  </button>
+                );
+              })}
+              {onShare && !support && textLangs.some((l) => m.texts[l]) && (
+                <button type="button" onClick={() => onShare(m)} data-testid="answer-share"
+                  className="press chip inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-subhead font-extrabold">
+                  <Share2 size={16} aria-hidden="true" /><T s={G.share} />
+                </button>
+              )}
+              {meta?.callbackId && <span className="inline-flex items-center gap-1 rounded-lg bg-sun-tint px-2.5 py-1 text-footnote font-medium"><BellRing size={14} aria-hidden="true" /><T s={G.callbackSent} /></span>}
+              {m.tookMs != null && <span className="ms-auto text-caption text-ink-2" dir="ltr">{(m.tookMs / 1000).toFixed(1)}s</span>}
+            </div>
+          )}
+          {meta?.appHelp && !m.pending && (
+            <p className="mt-2 flex items-center gap-1.5 text-footnote text-ink-2" data-testid="from-guide"><BookOpen size={14} aria-hidden="true" /><T s={S.helper.fromGuide} /></p>
+          )}
+          {!!meta?.sources.length && !m.pending && (
+            <details className="mt-2 text-footnote text-ink-2" id="sources">
+              <summary className="cursor-pointer py-1 font-semibold"><T s={G.sources} /> ({meta.sources.length})</summary>
+              <ol className="mt-1 space-y-1">
+                {meta.sources.map((s) => (
+                  <li key={s.n}><span className="font-bold text-tint">[{s.n}]</span>{" "}
+                    {s.url ? <a href={s.url} target="_blank" rel="noreferrer" className="underline"><T s={{ en: s.title, roman: s.title, ur: s.titleUr || s.title }} /></a> : <T s={{ en: s.title, roman: s.title, ur: s.titleUr || s.title }} />}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </div>
+      )}
+
+      {!m.pending && m.question && BREATH.test(m.question) && (
+        <Link href="/breathing" className="card press flex items-center gap-3 p-3" data-testid="breathing-cta">
+          <span className="icon-chip bg-sky-tint text-tint" aria-hidden="true"><Wind size={18} /></span>
+          <span className="flex-1 font-semibold"><T s={S.common.checkBreathing} /></span>
+          <ChevronRight size={18} className="text-ink-2 rtl:rotate-180" aria-hidden="true" />
+        </Link>
+      )}
+
+      {!m.pending && meta?.reports && (
+        <Link href={`/child/${meta.reports.childId}?tab=reports`} className="press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sky-tint px-3 text-footnote font-semibold text-tint" data-testid="answer-used-reports">
+          <FileText size={14} aria-hidden="true" />
+          <T s={fmt(S.reports.usedInAnswer, { name: meta.reports.childName ? same(meta.reports.childName) : S.child.baby })} />
+        </Link>
+      )}
+
+      {!!meta?.specialists.length && (
+        <div className="space-y-2">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {meta.specialists.map((f) => <FacilityCard key={f.id} f={f} label={meta.specialtyLabel} />)}
+          </div>
+          {meta.specialty && (
+            <Link href={`/doctors?need=${encodeURIComponent(meta.specialty)}`} className="press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-1 font-semibold text-tint" data-testid="find-doctor">
+              <Stethoscope size={18} aria-hidden="true" /><T s={G.findDoctor} />
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

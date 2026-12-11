@@ -1,0 +1,315 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// SQLite for local dev. For deployment switch provider to "postgresql" and set DATABASE_URL.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  phone         String    @unique
+  name          String?
+  role          String    @default("parent") // parent | health_worker | admin
+  language      String    @default("ur") // ur | roman | en
+  prefersVoice  Boolean   @default(false)
+  city          String?
+  relationship  String? // mother | father | grandparent | other | health_worker (self-described; staff roles come only from admins)
+  reportsConsentAt DateTime? // when the parent agreed to keep their child's reports in Bloom 21
+  createdAt     DateTime  @default(now())
+  sessions      Session[]
+  appointments  Appointment[]
+  reports       Report[]
+  guardianOf    Guardian[]
+  conversations Conversation[]
+  posts         Post[]
+  otps          Otp[]
+}
+
+model Otp {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  attempts  Int      @default(0) // wrong guesses against this code
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Child {
+  id                String     @id @default(cuid())
+  registryNo        String     @unique // e.g. DS-PK-2026-000123
+  name              String?
+  dateOfBirth       DateTime
+  sex               String // male | female | unknown
+  birthFacility     String?
+  city              String?
+  district          String
+  province          String
+  diagnosisStatus   String     @default("suspected") // suspected | confirmed_karyotype
+  karyotypeType     String? // trisomy21 | translocation | mosaic | unknown
+  knownConditions   String     @default("[]") // JSON array: heart_defect, hypothyroidism, ...
+  motherName        String
+  registeredById    String?
+  registeredByRole  String? // health_worker | parent
+  notes             String?
+  createdAt         DateTime   @default(now())
+  guardians         Guardian[]
+  careTasks         CareTask[]
+  callbacks         Callback[]
+  breathChecks      BreathCheck[]
+  appointments      Appointment[]
+  reports           Report[]
+}
+
+model Guardian {
+  id           String   @id @default(cuid())
+  childId      String
+  child        Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id])
+  name         String
+  phone        String
+  relationship String // mother | father | other
+  literacy     String   @default("unknown") // reads | voice_only | unknown
+  consentAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([phone])
+}
+
+model CareTask {
+  id          String    @id @default(cuid())
+  childId     String
+  child       Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  code        String // echo_newborn, tsh_6m, ...
+  title       String
+  titleUr     String
+  specialist  String?
+  dueDate     DateTime
+  status      String    @default("pending") // pending | done | skipped
+  completedAt DateTime?
+
+  @@unique([childId, code])
+}
+
+model Callback {
+  id        String   @id @default(cuid())
+  childId   String?
+  child     Child?   @relation(fields: [childId], references: [id])
+  userId    String?
+  phone     String?
+  reason    String
+  priority  String   @default("normal") // urgent | high | normal
+  status    String   @default("open") // open | done
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id])
+  childId   String?
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // user | assistant
+  content        String
+  lang           String?
+  triage         String? // JSON
+  sources        String? // JSON
+  plan           String? // JSON
+  texts          String? // JSON {lang: text}: the answer in every language the family chose
+  view           String? // JSON: what the chat history needs to redraw the answer (texts, emergency, meta, tookMs)
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Facility {
+  id              String  @id
+  name            String
+  nameUr          String?
+  city            String
+  province        String
+  type            String
+  specialties     String // JSON array
+  address         String?
+  phone           String?
+  website         String?
+  appointmentInfo String?
+  freeOrLowCost   Boolean?
+  sourceUrl       String?
+}
+
+model Chunk {
+  id         String @id
+  docId      String
+  title      String
+  titleUr    String?
+  category   String
+  urgency    String
+  section    String
+  text       String
+  keywords   String
+  sources    String // JSON
+  embedding  String? // JSON float array
+  embedModel String?
+}
+
+model Group {
+  id          String  @id
+  name        String
+  nameUr      String
+  description String
+  kind        String // age | city | topic
+  posts       Post[]
+}
+
+model Post {
+  id         String   @id @default(cuid())
+  groupId    String
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  authorName String
+  content    String
+  status     String   @default("visible") // visible | flagged | hidden
+  modNote    String? // gentle correction shown under post
+  modReason  String?
+  isBot      Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  voice      VoiceClip?
+  translations PostTranslation[]
+
+  @@index([groupId, createdAt])
+}
+
+/// A community voice note (WhatsApp-style). The audio is kept in the DB (capped at about 3 MB / 2 min)
+/// and served only to signed-in users. Post.content holds the masked live transcript, or "" if none.
+/// For production, move the bytes to object storage.
+model VoiceClip {
+  id          String   @id @default(cuid())
+  postId      String   @unique
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  mime        String // audio/webm | audio/ogg | audio/mp4
+  bytes       Bytes
+  sizeBytes   Int
+  durationSec Float
+  transcribed Boolean  @default(false) // true when a live transcript was moderated
+  createdAt   DateTime @default(now())
+}
+
+/// Breathing checks: parent's tap count (WHO/IMCI) + experimental video estimate. Videos are never stored.
+model BreathCheck {
+  id          String   @id @default(cuid())
+  childId     String?
+  child       Child?   @relation(fields: [childId], references: [id], onDelete: Cascade)
+  userId      String?
+  ageMonths   Float
+  tapBpm      Int?
+  videoBpm    Float?
+  videoParts  String? // JSON: per-clip estimates and quality issues
+  dangerSigns String   @default("[]")
+  threshold   Int
+  result      String // emergency | fast | counts_disagree | need_tap_count | not_fast_by_count
+  createdAt   DateTime @default(now())
+
+  @@index([childId, createdAt])
+}
+
+/// A community post translated into a reader's language (the AI "Translate" button), cached so it runs once per language.
+model PostTranslation {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  lang      String // en | roman | ur
+  text      String
+  createdAt DateTime @default(now())
+
+  @@unique([postId, lang])
+}
+
+/// A doctor's visit the parent booked by phone and saved in the Doctors tab (Bloom 21 does not book with hospitals).
+model Appointment {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  childId    String?
+  child      Child?   @relation(fields: [childId], references: [id], onDelete: Cascade)
+  careTaskId String? // the checkup this visit is for, if any
+  facilityId String? // data/facilities.json id; placeName keeps a copy of the name
+  placeName  String
+  specialty  String
+  startsAt   DateTime
+  note       String? // up to 300 characters
+  status     String   @default("booked") // booked | done | cancelled
+  createdAt  DateTime @default(now())
+
+  @@index([userId, startsAt])
+}
+
+/// A test report a parent filed for a child: a photo or PDF (read by Sage, then checked by the parent) or typed in.
+/// Private to the child's parents (lib/reports/index.ts). Sage uses only reports with status "saved".
+model Report {
+  id          String    @id @default(cuid())
+  childId     String
+  child       Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdById String
+  createdBy   User      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  careTaskId  String? // the checkup on the care plan it belongs to, if any
+  kind        String    @default("other") // thyroid | blood | heart | hearing | eyes | genetics | sleep | other
+  title       String?
+  lab         String?
+  testDate    DateTime?
+  impression  String? // comment or conclusion printed on the report
+  status      String    @default("reading") // reading | review | saved
+  readNote    String? // read_ok | scanned_pdf | not_report | read_failed | typed
+  readMs      Int?
+  mime        String? // image/jpeg | image/png | image/webp | application/pdf; null when typed in
+  bytes       Bytes?
+  sizeBytes   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  savedAt     DateTime?
+  findings    Finding[]
+
+  @@index([childId, testDate])
+}
+
+/// One result on a report: kept exactly as printed (value as text), plus the parsed number and the flag.
+model Finding {
+  id       String  @id @default(cuid())
+  reportId String
+  report   Report  @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  position Int     @default(0)
+  section  String?
+  name     String
+  code     String? // tsh | hb | wbc | platelets … (lib/reports/codes.ts)
+  value    String
+  num      Float?
+  unit     String?
+  refRange String?
+  labFlag  String? // the mark printed by the lab (H, L, *)
+  flag     String  @default("none") // high | low | abnormal | none (lib/reports/flags.ts)
+  source   String  @default("read") // read (by Sage, checked by the parent) | typed (by the parent)
+
+  @@index([reportId])
+}

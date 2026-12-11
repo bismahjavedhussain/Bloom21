@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0A1220" media="(prefers-color-scheme: dark)" />
+  <title>Offline · Bloom 21</title>
+  <link rel="icon" href="/icon.svg" />
+  <!-- Shown by the service worker when a page needs internet. Self-contained: no network requests at all.
+       Text is in the family's chosen languages (the b21_langs cookie); the danger signs are the same hand-written
+       safety text as /emergency (lib/i18n/strings/emergency.ts). -->
+  <style>
+    /* The warm v3 palette (app/globals.css), incl. night light from the b21_theme cookie (set by the script below). */
+    :root { --bg: #faf8f5; --surface: #fff; --grouped: #f4efe7; --ink: #1f3a5f; --ink-2: #5e6673; --line: #ece3d6; --tint: #2b6cb0; --sky-tint: #e6f0f9; --alert: #c8473f; --on-alert: #fff; --alert-tint: #fce9e6; --alert-ink: #a3342d; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]):not([data-theme="night"]) { --bg: #0a1220; --surface: #132139; --grouped: #1e3253; --ink: #eef3fa; --ink-2: #9fb2cc; --line: #2a3f60; --tint: #9ecbf2; --sky-tint: #1c3759; --alert: #f28b82; --on-alert: #0a1220; --alert-tint: #3d1a1b; --alert-ink: #ffb8b1; }
+    }
+    :root[data-theme="dark"] { --bg: #0a1220; --surface: #132139; --grouped: #1e3253; --ink: #eef3fa; --ink-2: #9fb2cc; --line: #2a3f60; --tint: #9ecbf2; --sky-tint: #1c3759; --alert: #f28b82; --on-alert: #0a1220; --alert-tint: #3d1a1b; --alert-ink: #ffb8b1; }
+    :root[data-theme="night"] { --bg: #15110d; --surface: #211b16; --grouped: #2a231c; --ink: #e6d6bf; --ink-2: #a8957e; --line: #33291f; --tint: #a9c4dc; --sky-tint: #1e2a33; --alert: #e0675b; --on-alert: #15110d; --alert-tint: #3a1c18; --alert-ink: #f4a397; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    main { max-width: 40rem; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink-2); margin-bottom: 20px; }
+    h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.01em; }
+    h2 { font-size: 1.06rem; margin: 0 0 10px; }
+    p { margin: 0; }
+    .muted { color: var(--ink-2); font-size: 0.94rem; }
+    [lang="ur"] { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif; line-height: 2; }
+    .l2 { display: block; font-size: 0.88em; font-weight: 500; opacity: 0.92; }
+    .alert { background: var(--alert-tint); color: var(--alert-ink); border-radius: 22px; padding: 18px; margin: 20px 0; }
+    .alert ul { margin: 0 0 14px; padding-inline-start: 20px; }
+    .alert li { margin: 6px 0; }
+    .btn { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 18px; border-radius: 16px; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; font-size: 1rem; text-align: start; }
+    .call { background: var(--alert); color: var(--on-alert); }
+    .ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; overflow: hidden; margin: 20px 0; }
+    .card h2 { padding: 16px 16px 4px; }
+    .item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--ink); text-decoration: none; border-top: 1px solid var(--line); min-height: 56px; }
+    .item:first-of-type { border-top: 0; }
+    .chip { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; background: var(--sky-tint); color: var(--tint); }
+    .item small { display: block; color: var(--ink-2); font-size: 0.85rem; }
+    svg { flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><g fill="#6fa8dc"><circle cx="32" cy="15" r="11"/><circle cx="48.2" cy="26.8" r="11"/><circle cx="42" cy="45.8" r="11"/><circle cx="22" cy="45.8" r="11"/><circle cx="15.8" cy="26.8" r="11"/></g><circle cx="32" cy="32" r="9" fill="#f6c85f"/></svg>
+      Bloom 21
+    </div>
+    <h1 data-k="title">You're offline</h1>
+    <p class="muted" data-k="body">This page needs internet. The most important parts of Bloom 21 still work without it.</p>
+
+    <section class="alert" role="alert">
+      <h2 data-k="signsTitle">Go to hospital immediately if your baby:</h2>
+      <ul>
+        <li data-k="signBlue">Has blue or grey lips, or breathes very fast or with difficulty</li>
+        <li data-k="signFeed">Sweats or gets very tired while feeding</li>
+        <li data-k="signGut">Has green vomit, a swollen belly, or no stool since birth</li>
+        <li data-k="signFever">Has any fever under 3 months of age</li>
+        <li data-k="signFits">Has fits: jerking, stiffening or eyes rolling</li>
+        <li data-k="signWake">Is very hard to wake, floppy, or not feeding</li>
+      </ul>
+      <div class="row">
+        <a class="btn call" href="tel:1122">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+          <span data-k="call1122">Call 1122 Rescue</span>
+        </a>
+        <a class="btn ghost" href="tel:115"><span data-k="callEdhi">Edhi 115</span></a>
+      </div>
+    </section>
+
+    <nav class="card" aria-labelledby="works">
+      <h2 id="works" data-k="worksTitle">Works without internet</h2>
+      <a class="item" href="/emergency"><span class="chip" aria-hidden="true">!</span><span data-k="lnkEmergency">Emergency help</span></a>
+      <a class="item" href="/breathing"><span class="chip" aria-hidden="true">~</span><span data-k="lnkBreathing">Count your baby's breathing</span></a>
+      <a class="item" href="/sage"><span class="chip" aria-hidden="true">✿</span><span><span data-k="lnkSage">Sage</span><small data-k="lnkSageNote">Danger signs are checked on your phone; other questions are sent when you're back online.</small></span></a>
+    </nav>
+
+    <button class="btn ghost" type="button" onclick="location.reload()"><span data-k="retry">Try again</span></button>
+  </main>
+  <script>
+    (function () {
+      var T = {
+        title: ["You're offline", "Aap offline hain", "آپ آف لائن ہیں"],
+        body: ["This page needs internet. The most important parts of Bloom 21 still work without it.", "Is page ke liye internet chahiye. Bloom 21 ke sab se zaroori hisse internet ke baghair bhi chalte hain.", "اس صفحے کے لیے انٹرنیٹ چاہیے۔ بلوم 21 کے سب سے ضروری حصے انٹرنیٹ کے بغیر بھی چلتے ہیں۔"],
+        signsTitle: ["Go to hospital immediately if your baby:", "Foran hospital jayein agar bachay ko:", "فوراً ہسپتال جائیں اگر بچے کو:"],
+        signBlue: ["Has blue or grey lips, or breathes very fast or with difficulty", "Hont neelay ya surmai hon, ya saans bohat tez ya mushkil se aa rahi ho", "ہونٹ نیلے یا سرمئی ہوں، یا سانس بہت تیز یا مشکل سے آ رہی ہو"],
+        signFeed: ["Sweats or gets very tired while feeding", "Doodh peetay hue paseena aaye ya bohat thak jaye", "دودھ پیتے ہوئے پسینہ آئے یا بہت تھک جائے"],
+        signGut: ["Has green vomit, a swollen belly, or no stool since birth", "Hari ulti aaye, pait phool jaye, ya paidaish se potty na ki ho", "ہری الٹی آئے، پیٹ پھول جائے، یا پیدائش سے پاخانہ نہ آیا ہو"],
+        signFever: ["Has any fever under 3 months of age", "3 mahine se kam umar mein koi bhi bukhar ho", "3 ماہ سے کم عمر میں کوئی بھی بخار ہو"],
+        signFits: ["Has fits: jerking, stiffening or eyes rolling", "Jhatke lagein: jism akar jaye ya aankhein ghoomein", "جھٹکے لگیں: جسم اکڑ جائے یا آنکھیں گھومیں"],
+        signWake: ["Is very hard to wake, floppy, or not feeding", "Mushkil se jaage, dheela pad jaye, ya doodh na piye", "مشکل سے جاگے، ڈھیلا پڑ جائے، یا دودھ نہ پیئے"],
+        call1122: ["Call 1122 Rescue", "1122 Rescue ko call karein", "1122 ریسکیو کو کال کریں"],
+        callEdhi: ["Edhi 115", "Edhi 115", "ایدھی 115"],
+        worksTitle: ["Works without internet", "Internet ke baghair bhi chalta hai", "انٹرنیٹ کے بغیر بھی چلتا ہے"],
+        lnkEmergency: ["Emergency help", "Emergency madad", "ایمرجنسی مدد"],
+        lnkBreathing: ["Count your baby's breathing", "Bachay ki saans ginein", "بچے کی سانس گنیں"],
+        lnkSage: ["Sage", "Sage", "سیج"],
+        lnkSageNote: ["Danger signs are checked on your phone; other questions are sent when you're back online.", "Khatre ki alamaat isi phone par check hoti hain; baqi sawal internet aane par bheje jaate hain.", "خطرے کی علامات اسی فون پر چیک ہوتی ہیں؛ باقی سوال انٹرنیٹ آنے پر بھیجے جاتے ہیں۔"],
+        retry: ["Try again", "Dobara koshish karein", "دوبارہ کوشش کریں"]
+      };
+      var IDX = { en: 0, roman: 1, ur: 2 }, HTML_LANG = { en: "en", roman: "ur-Latn", ur: "ur" };
+      var langs = [];
+      try {
+        var m = document.cookie.match(/(?:^|;\s*)b21_langs=([^;]+)/);
+        var raw = m ? decodeURIComponent(m[1]) : "";
+        raw.split(/[.,\s|]+/).forEach(function (l) { if (IDX.hasOwnProperty(l) && langs.indexOf(l) < 0) langs.push(l); });
+      } catch (e) { /* no cookie access */ }
+      if (!langs.length) langs = ["en", "roman", "ur"];
+      try { // the parent's theme (light, dark or night light) from the b21_theme cookie
+        var th = document.cookie.match(/(?:^|;\s*)b21_theme=(light|dark|night)/);
+        if (th) document.documentElement.setAttribute("data-theme", th[1]);
+      } catch (e) { /* no cookie access */ }
+      document.documentElement.lang = HTML_LANG[langs[0]];
+      document.documentElement.dir = langs[0] === "ur" ? "rtl" : "ltr";
+      [].forEach.call(document.querySelectorAll("[data-k]"), function (el) {
+        var t = T[el.getAttribute("data-k")];
+        if (!t) return;
+        var seen = [];
+        el.textContent = "";
+        langs.forEach(function (l, i) {
+          var s = t[IDX[l]];
+          if (!s || seen.indexOf(s) >= 0) return; // the same text in two languages is shown once
+          seen.push(s);
+          var span = document.createElement("span");
+          span.lang = HTML_LANG[l];
+          span.dir = l === "ur" ? "rtl" : "ltr";
+          if (seen.length > 1) span.className = "l2";
+          span.textContent = s;
+          el.appendChild(span);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

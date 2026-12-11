@@ -1,0 +1,81 @@
+/**
+ * Speech to text on the server, for browsers whose own voice typing can't do Urdu (Edge, Firefox, in-app browsers;
+ * user's choice "A", 2026-12-11: Gemini). The phone records 16 kHz mono WAV (components/recorder.ts); the audio is
+ * sent to Gemini in memory and never stored. Off unless GEMINI_API_KEY is set (STT_PROVIDER=none turns it off).
+ * Privacy: on Gemini's free tier Google may use what is sent to improve its products; use a paid key for real families.
+ */
+
+export const STT_MAX_BYTES = 2_000_000; // 16 kHz 16-bit mono: about 60 s; the phone stops at 30 s
+export const STT_MIN_SECONDS = 0.3;
+export const STT_MAX_SECONDS = 40;
+
+export class SttError extends Error {
+  constructor(public code: "stt_unavailable" | "stt_busy" | "stt_key" | "stt_bad_audio" | "stt_failed", public status = 502) { super(code); }
+}
+
+export function sttConfigured(): boolean {
+  return (process.env.STT_PROVIDER || "gemini").toLowerCase() === "gemini" && !!process.env.GEMINI_API_KEY?.trim();
+}
+
+/** Format and length of a PCM WAV file, or null if it isn't one. */
+export function wavInfo(buf: Buffer): { rate: number; channels: number; bits: number; seconds: number } | null {
+  if (buf.length < 44 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WAVE") return null;
+  let off = 12, rate = 0, channels = 0, bits = 0, format = 0, dataLen = -1;
+  while (off + 8 <= buf.length) {
+    const id = buf.toString("ascii", off, off + 4), size = buf.readUInt32LE(off + 4);
+    if (id === "fmt " && off + 24 <= buf.length) {
+      format = buf.readUInt16LE(off + 8); channels = buf.readUInt16LE(off + 10); rate = buf.readUInt32LE(off + 12); bits = buf.readUInt16LE(off + 22);
+    } else if (id === "data") { dataLen = Math.min(size, buf.length - off - 8); break; }
+    off += 8 + size + (size % 2);
+  }
+  if (format !== 1 || !rate || !channels || !bits || dataLen < 0) return null;
+  return { rate, channels, bits, seconds: dataLen / (rate * channels * (bits / 8)) };
+}
+
+const INSTRUCTIONS = "You write down short voice questions from parents in Pakistan for a child-health app. Write exactly what is said. Never answer the question, translate it, summarise it, correct it or add anything.";
+const LANG_RULES = {
+  ur: "The parent is speaking Urdu and may mix in English words. Write the transcript in Urdu script; write English words the way they are usually written in Urdu script (for example ٹیسٹ، ڈاکٹر). Write numbers as digits.",
+  en: "The parent is speaking English, perhaps with a few Urdu words; write those Urdu words in Roman letters. Write numbers as digits.",
+};
+
+/** Gemini's transcript of a WAV, "" when nothing was said. fetchImpl and model are for tests. */
+export async function transcribeGemini(wav: Buffer, lang: "ur" | "en", opts: { fetchImpl?: typeof fetch; model?: string; key?: string } = {}): Promise<string> {
+  const key = opts.key ?? process.env.GEMINI_API_KEY?.trim();
+  if (!key) throw new SttError("stt_unavailable", 503);
+  const model = opts.model || process.env.GEMINI_STT_MODEL || process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash";
+  const body = {
+    systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+    contents: [{
+      role: "user",
+      parts: [
+        { inlineData: { mimeType: "audio/wav", data: wav.toString("base64") } },
+        { text: `${LANG_RULES[lang]} If there is no speech, or it can't be understood, return an empty transcript.` },
+      ],
+    }],
+    generationConfig: {
+      temperature: 0, maxOutputTokens: 600, responseMimeType: "application/json",
+      responseSchema: { type: "OBJECT", properties: { transcript: { type: "STRING" } }, required: ["transcript"] },
+      // Flash models can skip "thinking": writing down speech needs none, and it saves seconds.
+      ...(/flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+    },
+  };
+  const f = opts.fetchImpl || fetch;
+  let res: Response;
+  try {
+    res = await f(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    throw new SttError("stt_failed", 502);
+  }
+  if (res.status === 429) throw new SttError("stt_busy", 429);
+  if (res.status === 401 || res.status === 403) throw new SttError("stt_key", 503);
+  if (res.status === 400) throw new SttError("stt_bad_audio", 422);
+  if (!res.ok) throw new SttError("stt_failed", 502);
+  const j = (await res.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null;
+  const raw = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "";
+  let text = "";
+  try { text = String((JSON.parse(raw) as { transcript?: unknown }).transcript ?? ""); } catch { text = raw; }
+  return text.replace(/\s+/g, " ").trim().slice(0, 1000);
+}

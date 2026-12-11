@@ -1,0 +1,125 @@
+import type { Msg } from "../index";
+
+/** The parent community: group list, group chat, voice notes, Translate, moderation. */
+export const community = {
+  title: { en: "Community", roman: "Community", ur: "کمیونٹی" },
+  subtitle: {
+    en: "Families who understand. Parents of older children help new parents. Every message is checked for harmful advice and personal details.",
+    roman: "Woh khandan jo samajhte hain. Bare bachon ke walidain naye walidain ki madad karte hain. Har paigham nuqsandeh mashwaron aur zaati maloomat ke liye check hota hai.",
+    ur: "وہ خاندان جو سمجھتے ہیں۔ بڑے بچوں کے والدین نئے والدین کی مدد کرتے ہیں۔ ہر پیغام نقصان دہ مشوروں اور ذاتی معلومات کے لیے چیک ہوتا ہے۔",
+  },
+  byAge: { en: "By child's age", roman: "Bachay ki umar ke hisaab se", ur: "بچے کی عمر کے لحاظ سے" },
+  circles: { en: "Support circles", roman: "Support groups", ur: "سپورٹ گروپ" },
+  byCity: { en: "By city", roman: "Shehar ke hisaab se", ur: "شہر کے لحاظ سے" },
+  allGroups: { en: "Groups", roman: "Groups", ur: "گروپ" },
+  newCount: { en: "{n} new messages", roman: "{n} naye paigham", ur: "{n} نئے پیغام" },
+  voiceMessage: { en: "Voice message", roman: "Awaaz ka paigham", ur: "آواز کا پیغام" },
+  empty: { en: "No messages yet. Say salam!", roman: "Abhi koi paigham nahi. Salam kahein!", ur: "ابھی کوئی پیغام نہیں۔ سلام کہیں!" },
+  // Short like "iMessage": with two languages it must still fit on one line of a phone composer.
+  placeholder: { en: "Message", roman: "Paigham", ur: "پیغام" },
+  dictate: { en: "Speak to type", roman: "Bol kar likhein", ur: "بول کر لکھیں" },
+  signInToJoin: { en: "Sign in to join the conversation", roman: "Guftagu mein shamil hone ke liye sign in karein", ur: "گفتگو میں شامل ہونے کے لیے لاگ ان کریں" },
+  safetyNote: { en: "Bloom 21 safety note", roman: "Bloom 21 hifazati note", ur: "بلوم 21 حفاظتی نوٹ" },
+  hiddenNotice: { en: "Your message was not posted because it contained hurtful words.", roman: "Aap ka paigham post nahi hua kyunke us mein takleef deh alfaaz thay.", ur: "آپ کا پیغام پوسٹ نہیں ہوا کیونکہ اس میں تکلیف دہ الفاظ تھے۔" },
+  flaggedNotice: { en: "Your message was posted with a safety note from Bloom 21. A moderator will review it.", roman: "Aap ka paigham Bloom 21 ke hifazati note ke saath post hua. Moderator isay dekhega.", ur: "آپ کا پیغام بلوم 21 کے حفاظتی نوٹ کے ساتھ پوسٹ ہوا۔ ماڈریٹر اسے دیکھے گا۔" },
+  voiceHidden: { en: "Your voice message was not posted because it contained hurtful words.", roman: "Aap ka awaaz ka paigham post nahi hua kyunke us mein takleef deh alfaaz thay.", ur: "آپ کا آواز کا پیغام پوسٹ نہیں ہوا کیونکہ اس میں تکلیف دہ الفاظ تھے۔" },
+  voiceFlagged: { en: "Your voice message was posted with a safety note from Bloom 21. A moderator will review it.", roman: "Aap ka awaaz ka paigham Bloom 21 ke hifazati note ke saath post hua. Moderator isay dekhega.", ur: "آپ کا آواز کا پیغام بلوم 21 کے حفاظتی نوٹ کے ساتھ پوسٹ ہوا۔ ماڈریٹر اسے دیکھے گا۔" },
+  offlinePost: { en: "You're offline. Your message is still in the box: tap Send again when you're back online.", roman: "Aap offline hain. Aap ka paigham box mein mehfooz hai: internet aane par dobara Send dabayein.", ur: "آپ آف لائن ہیں۔ آپ کا پیغام باکس میں محفوظ ہے: انٹرنیٹ آنے پر دوبارہ بھیجیں دبائیں۔" },
+  offlineVoice: { en: "You're offline. Your voice message is kept here: tap Send when you're back online.", roman: "Aap offline hain. Aap ka awaaz ka paigham yahin mehfooz hai: internet aane par Send dabayein.", ur: "آپ آف لائن ہیں۔ آپ کا آواز کا پیغام یہیں محفوظ ہے: انٹرنیٹ آنے پر بھیجیں دبائیں۔" },
+  serverVoice: { en: "Could not reach the server. Your voice message is kept here. Tap Send to try again.", roman: "Server se rabta nahi hua. Aap ka awaaz ka paigham yahin mehfooz hai. Dobara Send dabayein.", ur: "سرور سے رابطہ نہیں ہوا۔ آپ کا آواز کا پیغام یہیں محفوظ ہے۔ دوبارہ بھیجیں دبائیں۔" },
+  couldNotPost: { en: "Could not post. Please try again.", roman: "Post nahi ho saka. Dobara koshish karein.", ur: "پوسٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
+  report: { en: "Report", roman: "Shikayat", ur: "شکایت" },
+  reportThis: { en: "Report this message", roman: "Is paigham ki shikayat karein", ur: "اس پیغام کی شکایت کریں" },
+  reportConfirm: {
+    en: "Report this message to Bloom 21's team? They will check it and can hide it.",
+    roman: "Is paigham ki Bloom 21 ki team ko shikayat karein? Woh isay dekh kar chhupa sakti hai.",
+    ur: "اس پیغام کی بلوم 21 کی ٹیم کو شکایت کریں؟ وہ اسے دیکھ کر چھپا سکتی ہے۔",
+  },
+  reportYes: { en: "Report", roman: "Shikayat karein", ur: "شکایت کریں" },
+  reportThanks: { en: "Thank you. Bloom 21's team will review this message.", roman: "Shukriya. Bloom 21 ki team is paigham ko dekhegi.", ur: "شکریہ۔ بلوم 21 کی ٹیم اس پیغام کو دیکھے گی۔" },
+  listen: { en: "Listen", roman: "Sunein", ur: "سنیں" },
+  translate: { en: "Translate", roman: "Tarjuma", ur: "ترجمہ" },
+  showOriginal: { en: "Show original", roman: "Asal paigham", ur: "اصل پیغام" },
+  translatingPost: { en: "Translating…", roman: "Tarjuma ho raha hai…", ur: "ترجمہ ہو رہا ہے…" },
+  aiTranslation: { en: "AI translation, may not be exact", roman: "AI tarjuma, bilkul durust na ho", ur: "اے آئی ترجمہ، ہو سکتا ہے بالکل درست نہ ہو" },
+  translateFailed: { en: "This message could not be translated right now.", roman: "Yeh paigham abhi tarjuma nahi ho saka.", ur: "یہ پیغام ابھی ترجمہ نہیں ہو سکا۔" },
+  transcript: { en: "Transcript (automatic)", roman: "Likhi hui baat (khud-ba-khud)", ur: "تحریری متن (خودکار)" },
+  notChecked: {
+    en: "Voice only: not checked by Bloom 21. Check any health advice with your child's doctor.",
+    roman: "Sirf awaaz: Bloom 21 ne check nahi kiya. Sehat ka har mashwara bachay ke doctor se poochein.",
+    ur: "صرف آواز: بلوم 21 نے چیک نہیں کیا۔ صحت کا ہر مشورہ بچے کے ڈاکٹر سے پوچھیں۔",
+  },
+  // Voice notes
+  record: { en: "Record a voice message", roman: "Awaaz ka paigham record karein", ur: "آواز کا پیغام ریکارڈ کریں" },
+  recordingNow: { en: "Recording a voice message", roman: "Awaaz ka paigham record ho raha hai", ur: "آواز کا پیغام ریکارڈ ہو رہا ہے" },
+  cancelVoice: { en: "Cancel voice message", roman: "Awaaz ka paigham mansookh", ur: "آواز کا پیغام منسوخ" },
+  stopListen: { en: "Stop and listen", roman: "Rok kar sunein", ur: "روک کر سنیں" },
+  sendVoice: { en: "Send voice message", roman: "Awaaz ka paigham bhejein", ur: "آواز کا پیغام بھیجیں" },
+  deleteVoice: { en: "Delete voice message", roman: "Awaaz ka paigham mitayein", ur: "آواز کا پیغام مٹائیں" },
+  readyToSend: { en: "Voice message ready to send", roman: "Awaaz ka paigham bhejne ke liye tayyar", ur: "آواز کا پیغام بھیجنے کے لیے تیار" },
+  listenFirst: { en: "Listen before sending", roman: "Bhejne se pehle sun lein", ur: "بھیجنے سے پہلے سن لیں" },
+  sendingVoice: { en: "Sending voice message…", roman: "Awaaz ka paigham ja raha hai…", ur: "آواز کا پیغام بھیجا جا رہا ہے…" },
+  hearing: { en: "Hearing:", roman: "Sun raha hai:", ur: "سن رہا ہے:" },
+  recordingTime: { en: "Recording time", roman: "Recording ka waqt", ur: "ریکارڈنگ کا وقت" },
+  maxLength: { en: "max {t}", roman: "zyada se zyada {t}", ur: "زیادہ سے زیادہ {t}" },
+  playVoice: { en: "Play voice message", roman: "Awaaz ka paigham chalayein", ur: "آواز کا پیغام چلائیں" },
+  pauseVoice: { en: "Pause voice message", roman: "Awaaz ka paigham rokein", ur: "آواز کا پیغام روکیں" },
+  signInToListen: { en: "Sign in to listen", roman: "Sunne ke liye sign in karein", ur: "سننے کے لیے لاگ ان کریں" },
+  couldNotPlay: { en: "Could not play. Tap to try again.", roman: "Chal nahi saka. Dobara dabayein.", ur: "چل نہیں سکا۔ دوبارہ دبائیں۔" },
+  tooShort: { en: "That was too short. Tap the microphone, speak, then tap Send.", roman: "Yeh bohat chhota tha. Mic dabayein, bolein, phir Send dabayein.", ur: "یہ بہت چھوٹا تھا۔ مائیک دبائیں، بولیں، پھر بھیجیں دبائیں۔" },
+  silent: { en: "We couldn't hear anything. Check that the microphone isn't muted or covered, then try again.", roman: "Humein kuch sunai nahi diya. Dekhein ke mic band ya dhaka hua to nahi, phir dobara koshish karein.", ur: "ہمیں کچھ سنائی نہیں دیا۔ دیکھیں کہ مائیک بند یا ڈھکا ہوا تو نہیں، پھر دوبارہ کوشش کریں۔" },
+  micBlocked: { en: "The microphone is blocked. Allow the microphone for this site, then try again.", roman: "Mic ki ijazat band hai. Is site ke liye mic ki ijazat dein, phir dobara koshish karein.", ur: "مائیک کی اجازت بند ہے۔ اس سائٹ کے لیے مائیک کی اجازت دیں، پھر دوبارہ کوشش کریں۔" },
+  noMicFound: { en: "No microphone was found.", roman: "Koi mic nahi mila.", ur: "کوئی مائیک نہیں ملا۔" },
+  needHttps: { en: "Voice messages need a secure (https) address. Open Bloom 21 through its https link.", roman: "Awaaz ke paigham ke liye mehfooz (https) link zaroori hai. Bloom 21 ko https link se kholein.", ur: "آواز کے پیغام کے لیے محفوظ (https) لنک ضروری ہے۔ بلوم 21 کو https لنک سے کھولیں۔" },
+  cantRecord: { en: "This browser can't record voice messages. Please open Bloom 21 in Chrome. You can still type.", roman: "Yeh browser awaaz record nahi kar sakta. Bloom 21 ko Chrome mein kholein. Aap likh sakte hain.", ur: "یہ براؤزر آواز ریکارڈ نہیں کر سکتا۔ بلوم 21 کو کروم میں کھولیں۔ آپ لکھ سکتے ہیں۔" },
+  // Errors the server reports by code
+  errTooLong: { en: "This voice message is too long. Please keep it under 2 minutes.", roman: "Yeh awaaz ka paigham bohat lamba hai. 2 minute se kam rakhein.", ur: "یہ آواز کا پیغام بہت لمبا ہے۔ 2 منٹ سے کم رکھیں۔" },
+  errTooMany: { en: "You have sent many voice messages in a short time. Please wait a few minutes.", roman: "Aap ne thore waqt mein bohat se awaaz ke paigham bheje hain. Kuch minute intezar karein.", ur: "آپ نے تھوڑے وقت میں بہت سے آواز کے پیغام بھیجے ہیں۔ چند منٹ انتظار کریں۔" },
+  errRecording: { en: "The recording didn't work. Please record again.", roman: "Recording theek nahi hui. Dobara record karein.", ur: "ریکارڈنگ ٹھیک نہیں ہوئی۔ دوبارہ ریکارڈ کریں۔" },
+  errNoGroup: { en: "This group was not found.", roman: "Yeh group nahi mila.", ur: "یہ گروپ نہیں ملا۔" },
+  errNotFound: { en: "This message is no longer available.", roman: "Yeh paigham ab mojood nahi.", ur: "یہ پیغام اب موجود نہیں۔" },
+  errOwn: { en: "You can't report your own message.", roman: "Aap apne paigham ki shikayat nahi kar sakte.", ur: "آپ اپنے پیغام کی شکایت نہیں کر سکتے۔" },
+  errTranslateLimit: { en: "Too many translations for now. Please wait a few minutes.", roman: "Abhi bohat tarjume ho gaye. Kuch minute intezar karein.", ur: "ابھی بہت ترجمے ہو گئے۔ چند منٹ انتظار کریں۔" },
+  errServer: { en: "Could not reach the server. Please check the connection and try again.", roman: "Server se rabta nahi hua. Internet check kar ke dobara koshish karein.", ur: "سرور سے رابطہ نہیں ہوا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔" },
+  signInAgain: { en: "Please sign in again.", roman: "Dobara sign in karein.", ur: "دوبارہ لاگ ان کریں۔" },
+} satisfies Record<string, Msg>;
+
+/** Group names and descriptions by group id (the DB keeps English and Urdu names; these add Roman Urdu and full descriptions). */
+export const groups: Record<string, { name: Msg; description: Msg }> = {
+  newborn: {
+    name: { en: "New parents (0–12 months)", roman: "Naye walidain (0 se 12 mahine)", ur: "نئے والدین (0 تا 12 ماہ)" },
+    description: { en: "Just found out? Start here. Feeding, heart checks, the first months.", roman: "Abhi pata chala? Yahan se shuru karein. Doodh, dil ke checkup, pehle mahine.", ur: "ابھی پتا چلا؟ یہاں سے شروع کریں۔ دودھ، دل کے چیک اپ، پہلے مہینے۔" },
+  },
+  toddler: {
+    name: { en: "Toddlers (1–3 years)", roman: "Chhote bachay (1 se 3 saal)", ur: "چھوٹے بچے (1 تا 3 سال)" },
+    description: { en: "Sitting, walking, first words, therapy at home.", roman: "Baithna, chalna, pehle alfaaz, ghar par therapy.", ur: "بیٹھنا، چلنا، پہلے الفاظ، گھر پر تھراپی۔" },
+  },
+  child: {
+    name: { en: "Children (3–8 years)", roman: "Bachay (3 se 8 saal)", ur: "بچے (3 تا 8 سال)" },
+    description: { en: "School, speech, behaviour, independence.", roman: "School, bolna, rawaiya, khud mukhtari.", ur: "اسکول، بولنا، رویہ، خود مختاری۔" },
+  },
+  older: {
+    name: { en: "Older children and teens", roman: "Bare bachay aur naujawan", ur: "بڑے بچے اور نوجوان" },
+    description: { en: "Puberty, skills, planning for the future.", roman: "Baloghat, hunar, mustaqbil ki planning.", ur: "بلوغت، ہنر، مستقبل کی منصوبہ بندی۔" },
+  },
+  heart: {
+    name: { en: "Heart surgery families", roman: "Dil ke operation wale khandan", ur: "دل کے آپریشن والے خاندان" },
+    description: { en: "Waiting for, or recovering from, heart surgery.", roman: "Dil ke operation ka intezar, ya operation ke baad.", ur: "دل کے آپریشن کا انتظار، یا آپریشن کے بعد۔" },
+  },
+  mothers: {
+    name: { en: "Mothers' circle", roman: "Maaon ka halqa", ur: "ماؤں کا حلقہ" },
+    description: { en: "A safe space for mothers to share feelings.", roman: "Maaon ke liye apne jazbaat baantne ki mehfooz jagah.", ur: "ماؤں کے لیے اپنے جذبات بانٹنے کی محفوظ جگہ۔" },
+  },
+  karachi: {
+    name: { en: "Karachi families", roman: "Karachi ke khandan", ur: "کراچی کے خاندان" },
+    description: { en: "Local doctors, therapists and schools in Karachi.", roman: "Karachi ke doctor, therapist aur school.", ur: "کراچی کے ڈاکٹر، تھراپسٹ اور اسکول۔" },
+  },
+  lahore: {
+    name: { en: "Lahore families", roman: "Lahore ke khandan", ur: "لاہور کے خاندان" },
+    description: { en: "Local doctors, therapists and schools in Lahore.", roman: "Lahore ke doctor, therapist aur school.", ur: "لاہور کے ڈاکٹر، تھراپسٹ اور اسکول۔" },
+  },
+  islamabad: {
+    name: { en: "Islamabad / Rawalpindi families", roman: "Islamabad / Rawalpindi ke khandan", ur: "اسلام آباد / راولپنڈی کے خاندان" },
+    description: { en: "Local help in the twin cities.", roman: "Jurwan shehron mein maqami madad.", ur: "جڑواں شہروں میں مقامی مدد۔" },
+  },
+};

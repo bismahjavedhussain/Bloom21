@@ -1,0 +1,50 @@
+"use client";
+import type { Lang } from "@/lib/i18n";
+import type { Meta } from "./types";
+
+/** What one answer stream can say (the NDJSON events of /api/chat). */
+export interface StreamHandlers {
+  onConversation?: (id: string) => void;
+  onMeta?: (meta: Meta) => void;
+  onEmergency?: (lang: Lang, text: string) => void;
+  onToken?: (text: string) => void;
+  onLangDone?: (lang: Lang, ok: boolean, text?: string) => void;
+  onDone?: (ev: { tookMs?: number; texts?: Partial<Record<Lang, string>> }) => void;
+  onError?: () => void;
+}
+
+export interface AskBody {
+  message: string; image?: string | null; conversationId: string | null; childId: string | null; voice: boolean; langs: Lang[];
+  /** The screen the Sage helper was opened from (lib/agent/appHelp.ts). */
+  page?: string | null;
+  /** The "right now" moment the parent picked on Sage's welcome (lib/agent/moments.ts). */
+  moment?: string | null;
+}
+
+/** Ask Sage and read the answer as it streams. Throws on a network failure (check isNetworkError) or a bad status. */
+export async function streamAnswer(body: AskBody, h: StreamHandlers): Promise<void> {
+  const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok || !res.body) throw new Error(`Server error ${res.status}`);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let nl: number;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl);
+      buf = buf.slice(nl + 1);
+      if (!line.trim()) continue;
+      const ev = JSON.parse(line);
+      if (ev.type === "conversation") h.onConversation?.(ev.conversationId);
+      else if (ev.type === "meta") h.onMeta?.(ev as Meta);
+      else if (ev.type === "emergency") h.onEmergency?.(ev.lang, ev.text);
+      else if (ev.type === "token") h.onToken?.(ev.text);
+      else if (ev.type === "lang_done") h.onLangDone?.(ev.lang, !!ev.ok, ev.text);
+      else if (ev.type === "done") h.onDone?.(ev);
+      else if (ev.type === "error") h.onError?.();
+    }
+  }
+}

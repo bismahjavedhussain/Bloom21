@@ -1,0 +1,7 @@
+# What the deployed server needs for the breathing video model (ml/rr_predict.py): numpy + PyAV only.
+# The model runs from ml/models/rr_model_trees.npz (ml/export_model.py), so no scikit-learn, scipy or pandas
+# (they added ~200 MB to every check). Training and the checks (train_rr.py, export_model.py,
+# check_numpy_port.py) need those as well, on the PC: numpy, scipy, scikit-learn==1.9.0, pandas, joblib.
+numpy==2.4.4
+# 18.1.0 was yanked (double free when decoding some audio); 18.1.1 is the fix.
+av==18.1.1

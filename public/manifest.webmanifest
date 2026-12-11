@@ -1,0 +1,24 @@
+{
+  "name": "Bloom 21 · Down syndrome support",
+  "short_name": "Bloom 21",
+  "description": "Sage, a caring AI companion in English, Roman Urdu and Urdu; a parent community; your child's checkup plan; and the nearest specialist, for families of children with Down syndrome in Pakistan.",
+  "id": "/sage",
+  "start_url": "/sage",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FDFBF6",
+  "theme_color": "#FDFBF6",
+  "lang": "en",
+  "dir": "auto",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Emergency help", "short_name": "Emergency", "url": "/emergency", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Breathing check", "short_name": "Breathing", "url": "/breathing", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,427 @@
+import { chatJSON, chatStream } from "@/lib/llm/provider";
+import { detectLang, type Lang } from "./lang";
+import { triageRules, emergencyMessage, doctorBriefing, CATEGORY_SPECIALTY, type TriageResult } from "./triage";
+import { formatAge } from "@/lib/care/schedule";
+import { PLANNER_SYSTEM, PLANNER_EXAMPLES, answerSystem } from "./prompts";
+import {
+  searchKnowledge, findSpecialists, getChildContext, requestCallback, detectCity,
+  SPECIALTY_LABEL, SPECIALTIES, type FacilityCard, type ChildContext,
+} from "./tools";
+import type { Hit } from "@/lib/rag/retrieve";
+import { analyzePhoto, findingsContext, VISION_SIGNS, type VisionFindings, type VisionSign } from "./vision";
+import { translate } from "@/lib/i18n/translate";
+import { relevantResults } from "@/lib/reports/relevance";
+import { appGuide, isAppQuestion, PAGE_NAME, type AppPage } from "./appHelp";
+import { isParentCrisis, parentSupportFollowUp, parentSupportMessage } from "./parentSupport";
+import { MOMENT_CONTEXT, type MomentId } from "./moments";
+import { fmt, type Msg } from "@/lib/i18n";
+import { S } from "@/lib/i18n/strings";
+
+export interface Plan {
+  intent: string;
+  search_queries: string[];
+  specialty: string | null;
+  city: string | null;
+  tools: string[];
+  urgency: "emergency" | "urgent" | "routine";
+  urgency_reason: string;
+}
+
+export interface SourceOut { n: number; title: string; titleUr: string | null; url: string | null; docId: string }
+
+/** What the UI shows about an attached photo. signCodes let the screen label the signs in every chosen language. */
+export interface PhotoOut { analysed: boolean; description: string; signs: string[]; signCodes: VisionSign[]; quality: "good" | "poor"; level: "emergency" | "urgent" | "none"; isChildPhoto: boolean }
+
+/**
+ * Streamed to the chat screen as NDJSON.
+ *  - token: the answer in the first chosen language, as it is written.
+ *  - lang_done: each further language, whole and checked (lib/i18n/translate.ts). ok:false means "translation unavailable".
+ *  - emergency: one fixed, rules-only message per chosen language (never AI text).
+ */
+export type AssistantEvent =
+  | { type: "meta"; lang: Lang; langs: Lang[]; triage: TriageResult & { llmUrgency?: string }; plan: Plan; specialists: FacilityCard[]; specialty: string | null; specialtyLabel: Msg | null; sources: SourceOut[]; checklist: ChildContext["overdue"] | null; callbackId?: string; photo?: PhotoOut | null; reports?: { count: number; childId: string; childName: string | null } | null; appHelp?: boolean; parentSupport?: boolean }
+  | { type: "emergency"; text: string; lang: Lang }
+  | { type: "token"; text: string }
+  | { type: "lang_done"; lang: Lang; text: string; ok: boolean }
+  | { type: "done"; text: string; texts: Partial<Record<Lang, string>>; tookMs: number }
+  | { type: "error"; message: string };
+
+export interface AssistantInput {
+  message: string;
+  history?: { role: "user" | "assistant"; content: string }[];
+  childId?: string | null;
+  userId?: string | null;
+  userCity?: string | null;
+  voice?: boolean;
+  lang?: Lang | null; // force output language
+  /** The family's chosen languages, in order. When set, the answer comes in every one of them (first one streamed). */
+  langs?: Lang[] | null;
+  dryRun?: boolean; // evaluation: no side effects (no callbacks written)
+  image?: string | null; // data:image/...;base64 — analysed in memory, never stored
+  /** Use the child's saved test reports. Only when a parent of the child is asking (reports are private to parents). */
+  withReports?: boolean;
+  /** The screen the Sage helper was opened from (lib/agent/appHelp.ts). Questions about using the app are then
+   *  answered from the app guide; anything else goes through Sage as usual. */
+  page?: AppPage | null;
+  /** The "right now" moment picked on Sage's welcome (lib/agent/moments.ts): a fixed note for the answer, never urgency. */
+  moment?: MomentId | null;
+}
+
+const GREETING = /^\s*(salam|salaam|assalam|aoa|hi|hello|hey|shukriya|thank(s| you)|jazak|السلام|سلام|شکریہ|ہیلو)[\s\S]{0,25}$/i;
+
+// Questions about stopping/changing a medicine always start with a fixed, unambiguous safety line
+// (found in evaluation: the small model's Roman Urdu opening sentence on this topic could be misread).
+const MED_CHANGE = /(stop|stopping|quit|skip|reduce|lower|increase|change|half|double|extra|less|fewer)\b.{0,40}\b(medicine|medication|dose|tablet|syrup|furosemide|lasix|thyroxine|eltroxin|drops)|(aadhi|adhi|aadha|adha|آدھی|آدھا|دگنی|ڈبل).{0,30}(goli|dawa|dawai|tablet|گولی|دوا)|(dawa|dawai|davai|medicine|dose|goli|syrup|tablet)\b.{0,30}\b(band|chor|chhor|kam|zyada|badal)|(دوا|دوائی|گولی|شربت).{0,30}(بند|چھوڑ|کم|زیادہ|بدل)/i;
+const MED_SAFETY: Record<Lang, string> = {
+  en: "Important: do not stop or change any medicine without asking the doctor who prescribed it — even if your child seems better.",
+  roman: "Zaroori baat: koi bhi dawai doctor se poochay baghair band ya kam-zyada na karein — chahe bacha behtar lag raha ho.",
+  ur: "ضروری بات: کوئی بھی دوا ڈاکٹر سے پوچھے بغیر بند یا کم زیادہ نہ کریں — چاہے بچہ بہتر لگ رہا ہو۔",
+};
+
+const ASK_CITY: Record<Lang, string> = {
+  en: "Which city or district do you live in? Tell me and I can suggest the nearest hospital.",
+  roman: "Aap kis shehar ya zila mein rehte hain? Batayein to main qareeb tareen hospital bata sakti hoon.",
+  ur: "آپ کس شہر یا ضلع میں رہتے ہیں؟ بتائیں تو میں قریب ترین ہسپتال بتا سکتی ہوں۔",
+};
+
+// Parent explicitly asks to talk to a person / be called back.
+const HUMAN_REQUEST = /(call me|talk to (a |some)?(person|human|someone|doctor|nurse)|speak to (a |some)?(person|human|someone)|call ?back|mujhe call|mujh se baat|kisi (insaan|banday|bande) se baat|kisi se baat karni|rabta karein|فون کریں|کال کریں|بات کرنی|رابطہ کریں)/i;
+
+function defaultPlan(msg: string): Plan {
+  return { intent: "medical", search_queries: [msg], specialty: null, city: null, tools: [], urgency: "routine", urgency_reason: "" };
+}
+
+function sanitizePlan(p: Partial<Plan> | null, msg: string): Plan {
+  const base = defaultPlan(msg);
+  if (!p || typeof p !== "object") return base;
+  const tools = Array.isArray(p.tools) ? p.tools.filter((t) => typeof t === "string").slice(0, 4) : [];
+  const qs = Array.isArray(p.search_queries) ? p.search_queries.filter((q) => typeof q === "string" && q.trim()).slice(0, 3) : [];
+  const spec = typeof p.specialty === "string" && (SPECIALTIES as readonly string[]).includes(p.specialty) ? p.specialty : null;
+  const urg = p.urgency === "emergency" || p.urgency === "urgent" ? p.urgency : "routine";
+  return {
+    intent: typeof p.intent === "string" ? p.intent : base.intent,
+    search_queries: qs.length ? qs : base.search_queries,
+    specialty: spec,
+    city: typeof p.city === "string" && p.city && p.city !== "null" ? p.city : null,
+    tools,
+    urgency: urg,
+    urgency_reason: typeof p.urgency_reason === "string" ? p.urgency_reason : "",
+  };
+}
+
+/**
+ * flagged: the child's saved results that are outside the lab's range. Given to the planner as background so a
+ * question like "he is always sleepy" can also search the knowledge base for the thyroid, when the thyroid test
+ * was high. Only the answer step quotes the reports to the parent.
+ */
+async function plan(message: string, history: AssistantInput["history"], flagged: string[] = []): Promise<Plan> {
+  const recent = (history || []).slice(-4).map((h) => `${h.role === "user" ? "Parent" : "Sage"}: ${h.content.slice(0, 300)}`).join("\n");
+  const background = flagged.length ? `\n\n(Background, use only if it relates to the message: the child's saved test reports show ${flagged.join("; ")}.)` : "";
+  const msgs = [
+    { role: "system" as const, content: PLANNER_SYSTEM },
+    ...PLANNER_EXAMPLES.flatMap((e) => [
+      { role: "user" as const, content: e.user },
+      { role: "assistant" as const, content: JSON.stringify(e.plan) },
+    ]),
+    { role: "user" as const, content: (recent ? `Earlier conversation:\n${recent}\n\nLatest message: ` : "") + message + background },
+  ];
+  const p = await chatJSON<Partial<Plan>>(msgs, { maxTokens: 300, light: true });
+  return sanitizePlan(p, message);
+}
+
+function buildContext(hits: Hit[], lang: Lang, child: ChildContext | null, specialists: FacilityCard[], specLabel: { en: string; ur: string } | null, includeAppointment: boolean, includeChecklist: boolean, city: string | null, relatedReports: string[] = []) {
+  const parts: string[] = [];
+  if (child) {
+    parts.push(
+      `CHILD PROFILE: ${child.name || "the child"}, age ${child.ageText}, sex ${child.sex}, ${child.city || child.district}. ` +
+      `Diagnosis: ${child.diagnosisStatus}. Known conditions: ${child.conditions.join(", ") || "none recorded"}.`
+    );
+    if (includeChecklist || child.overdue.some((o) => o.critical)) {
+      parts.push(`OVERDUE CHECKUPS: ${child.overdue.map((o) => o.title + (o.critical ? " (IMPORTANT)" : "")).join("; ") || "none"}. UPCOMING: ${child.upcoming.map((u) => `${u.title} on ${u.dueDate}`).join("; ") || "none"}.`);
+    }
+    if (child.appointments?.length) {
+      parts.push(`APPOINTMENTS THE FAMILY SAVED: ${child.appointments.map((a) => `${a.when}, ${a.specialty} at ${a.place}`).join("; ")}. If relevant, remind them of the date and what to bring (CNIC, the child's B-form, earlier reports).`);
+    }
+    if (child.reports?.lines.length) {
+      const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric" }).format(new Date());
+      parts.push(
+        `CHILD'S TEST REPORTS (saved by the parent, who checked each value against the paper; newest first; today is ${today}):\n${child.reports.lines.join("\n")}` +
+        (child.reports.alerts.length ? `\nURGENT RESULTS (fixed safety rules): ${child.reports.alerts.join(" ")}` : "") +
+        (relatedReports.length
+          ? `\nRESULTS THAT RELATE TO THIS QUESTION (you MUST mention them): ${relatedReports.join(" | ")}. Say plainly that ${child.name || "the child"}'s saved report showed this and that the lab marked it. From the numbered CONTEXT, say that this kind of result CAN go together with what the parent describes. Do NOT say what the result means for ${child.name || "the child"} and do NOT say it is the cause (never "this means…", "because of this…", "is wajah se…"): only the doctor can say that, so advise showing the report to the child's doctor soon. Then still give the usual safe home steps and warning signs.`
+          : "") +
+        `\nHOW TO USE THE REPORTS: bring a result in only when it relates to the parent's question. Quote it plainly (test, value, date) and say whether the lab marked it above or below its range. Explain in simple words what that test checks, using the numbered CONTEXT, and say to show the report to the child's doctor.` +
+        (child.reports.alerts.length ? " If an URGENT RESULT relates to the question, say clearly that they must see a doctor as the app told them." : "") +
+        " Never call a result normal, fine or good, never diagnose from it, and never suggest starting, stopping or changing medicine."
+      );
+    }
+  }
+  hits.forEach((h, i) => {
+    let text = h.text;
+    // For English replies, drop Urdu-only text to save context; for Urdu keep it (helps fluent Urdu).
+    if (lang === "en") text = text.replace(/A \(Urdu\):[\s\S]*$/, "").replace(/Q \(Urdu\):.*\n/, "");
+    parts.push(`[${i + 1}] ${h.title}${h.section && h.section !== "FAQ" ? " — " + h.section : ""}\n${text.slice(0, lang === "en" ? 1100 : 1400)}`);
+  });
+  if (specialists.length) {
+    parts.push(
+      `RECOMMENDED SPECIALIST: ${specLabel ? `${specLabel.en} (${specLabel.ur})` : ""}\nHOSPITALS FROM OUR VERIFIED DIRECTORY (shown to the parent as cards; mention 1-2 by name). Only the departments listed are verified — do NOT claim a hospital offers a specific test (e.g. sleep study) unless the CONTEXT says so; tell the parent to ask the hospital:\n` +
+      specialists.map((s) => `- ${s.name}, ${s.city}${s.phone ? `, phone ${s.phone}` : ""}${s.appointmentInfo ? `. Appointment: ${s.appointmentInfo}` : ""}`).join("\n")
+    );
+    if (!city) parts.push("CITY UNKNOWN: the hospitals above are examples from big cities. Ask the parent which city or district they live in, so the nearest hospital can be suggested.");
+    else if (!specialists.some((sp) => sp.sameCity)) {
+      const near = specialists[0];
+      parts.push(`LOCATION: the parent is in ${city}. Our verified directory has no suitable hospital in ${city}; the nearest listed is in ${near.city}${near.distanceKm != null ? ` (about ${near.distanceKm} km away)` : ""}. Say this honestly, mention the nearest city, and suggest also asking the local District Headquarters (DHQ) hospital's children's department.`);
+    }
+  }
+  if (includeAppointment) {
+    parts.push(
+      "HOW TO GET AN APPOINTMENT AT A PUBLIC HOSPITAL (general): go early in the morning to the OPD (outpatient) counter, get an OPD slip (parchi), first see the children's (pediatrics) OPD who can refer you to the specialist; bring the mother's/father's CNIC, the child's B-form or birth certificate, and all previous reports (e.g. echo, blood tests). Ask the hospital about Sehat Card coverage."
+    );
+  }
+  return parts.join("\n\n");
+}
+
+export async function* runAssistant(input: AssistantInput): AsyncGenerator<AssistantEvent> {
+  const t0 = Date.now();
+  const message = input.message.trim().slice(0, 2000);
+  // The family's chosen languages win. Without them (evaluation, old clients): the question's own language.
+  const langs: Lang[] = input.langs?.length
+    ? input.langs
+    : [input.voice ? (detectLang(message) === "en" ? "en" : "ur") : input.lang || detectLang(message)];
+  const lang: Lang = langs[0];
+  const extraLangs = langs.slice(1);
+
+  let emergencySent = false;
+  try {
+    const child = input.childId ? await getChildContext(input.childId, { withReports: !!input.withReports }) : null;
+
+    // 1) Rules-first triage (deterministic): the child's danger signs, and a parent in crisis (fixed support text).
+    const triage: TriageResult & { llmUrgency?: string } = triageRules(message, child?.ageMonths ?? null);
+    const parentCrisis = isParentCrisis(message);
+
+    // 2) Planner (LLM) — skipped for greetings and for rule-detected emergencies
+    //    (an emergency must never wait for, or depend on, the model).
+    const isGreeting = GREETING.test(message);
+    const isRuleEmergency = triage.level === "emergency";
+    // A photo is analysed FIRST, then the planner runs (skipped for rule emergencies — those must be instant).
+    // Sequential on purpose: on a 6 GB GPU the vision and chat models cannot both stay loaded, and running
+    // them in parallel makes Ollama swap models three times instead of once.
+    const findings: VisionFindings | null = input.image && !isRuleEmergency && !parentCrisis ? await analyzePhoto(input.image, message) : null;
+    // Asked from the helper about using the app (and no danger sign): answered from the app guide alone.
+    const appHelp = !!input.page && triage.level === "none" && !parentCrisis && !input.image && !isGreeting && isAppQuestion(message);
+    const p: Plan = parentCrisis && !isRuleEmergency
+      ? { intent: "parent_support", search_queries: [], specialty: null, city: null, tools: [], urgency: "emergency", urgency_reason: "parent in crisis (rules)" }
+      : isGreeting && !input.image
+      ? { intent: "greeting", search_queries: [], specialty: null, city: null, tools: [], urgency: "routine", urgency_reason: "" }
+      : appHelp
+        ? { intent: "app_help", search_queries: [], specialty: null, city: null, tools: [], urgency: "routine", urgency_reason: "" }
+        : isRuleEmergency
+        ? { intent: "medical", search_queries: [message, ...triage.matched], specialty: null, city: null, tools: ["find_specialists"], urgency: "emergency", urgency_reason: triage.matched.join(", ") }
+        : await plan(findings?.description ? `${message}\n(Photo shows: ${findings.description})` : message, input.history, child?.reports?.flagged ?? []);
+
+    // Photo findings can only RAISE urgency (blue colour / chest pulling in → emergency).
+    if (findings && findings.level !== "none" && findings.is_child_photo) {
+      const labels = findings.signs.map((sg) => `photo (AI): ${VISION_SIGNS[sg].en}`);
+      if (findings.level === "emergency" && triage.level !== "emergency") {
+        triage.level = "emergency"; triage.source = "vision";
+        triage.categories = [...new Set([...triage.categories, "breathing_heart" as const])];
+        triage.matched = [...triage.matched, ...labels];
+      } else if (findings.level === "urgent" && triage.level === "none") {
+        triage.level = "urgent"; triage.source = "vision"; triage.matched = labels;
+      }
+    }
+    const photo: PhotoOut | null = input.image
+      ? findings
+        ? { analysed: true, description: findings.description, signs: findings.signs.map((sg) => VISION_SIGNS[sg][lang]), signCodes: findings.signs, quality: findings.quality, level: findings.level, isChildPhoto: findings.is_child_photo }
+        : { analysed: false, description: "", signs: [], signCodes: [], quality: "poor", level: "none", isChildPhoto: true }
+      : null;
+
+    // LLM may raise (never lower) urgency. (A parent in crisis is answered by rules below, not as the child's urgency.)
+    triage.llmUrgency = p.urgency;
+    if (!parentCrisis && triage.level === "none" && p.urgency === "emergency") { triage.level = "urgent"; triage.source = "llm"; triage.matched = [p.urgency_reason || "model flagged as possibly urgent"]; }
+
+    // 3) Tools.
+    // Location comes only from real sources: this message, the parent's earlier messages, the child's
+    // registration, or the user's profile. The planner's own "city" is NOT trusted — in testing it invented
+    // "Lahore" for a question that named no place, which would send a family to the wrong hospitals.
+    const earlierUserText = (input.history || []).filter((h) => h.role === "user").map((h) => h.content).join(" . ");
+    const city = detectCity(message) || detectCity(earlierUserText) || child?.city || input.userCity || null;
+    let specialty = p.specialty;
+    // For a rule-detected emergency, route to the service that matches the danger sign.
+    if (triage.categories.length) specialty = CATEGORY_SPECIALTY[triage.categories[0]];
+    // In an emergency, hospital cards only help if we know where the family is; otherwise the
+    // message says "nearest hospital emergency" and the UI shows the 1122 button.
+    const wantSpecialists = triage.level === "emergency"
+      ? !!city
+      : p.tools.includes("find_specialists") || ["find_doctor", "appointment"].includes(p.intent);
+    const wantAppointment = p.tools.includes("appointment_guide") || p.intent === "appointment";
+    const wantChecklist = p.tools.includes("care_checklist");
+
+    // Saved results that relate to this worry (fixed links, lib/reports/relevance.ts): their topic is also searched,
+    // so Sage can explain the link from a cited source.
+    const related = child?.reports && !isGreeting && !appHelp && !parentCrisis ? relevantResults(message, child.reports.items) : null;
+    const queries = isGreeting || appHelp || (parentCrisis && !isRuleEmergency) ? [] : [...p.search_queries, message, ...(related?.searches ?? [])]; // app questions: the app guide only
+    const [hits, specialists] = await Promise.all([
+      queries.length ? searchKnowledge(queries, 5) : Promise.resolve([] as Hit[]),
+      wantSpecialists ? findSpecialists({ city, specialty: specialty || "pediatrics", limit: 3 }) : Promise.resolve([] as FacilityCard[]),
+    ]);
+
+    // A human callback is queued for emergencies, or when the parent explicitly asks for a person
+    // (the planner alone is not trusted to trigger it — small models over-use this tool).
+    const asksForHuman = HUMAN_REQUEST.test(message);
+    let callbackId: string | undefined;
+    if (!input.dryRun && (triage.level === "emergency" || parentCrisis || asksForHuman || (p.tools.includes("request_callback") && triage.level === "urgent"))) {
+      const cb = await requestCallback({
+        reason: `${triage.level === "emergency" ? "EMERGENCY: " + triage.matched.join(", ") + " — " : ""}${parentCrisis ? "PARENT SUPPORT (parent may be in crisis; fixed reply sent) — " : ""}${message.slice(0, 300)}`,
+        priority: triage.level === "emergency" || parentCrisis ? "urgent" : "normal",
+        childId: child?.id, userId: input.userId,
+      });
+      callbackId = cb.id;
+    }
+
+    const specLabel = specialty ? SPECIALTY_LABEL[specialty] || null : null;
+    const sources: SourceOut[] = hits.map((h, i) => ({ n: i + 1, title: h.title, titleUr: h.titleUr, url: h.sources[0]?.url || null, docId: h.docId }));
+
+    yield { type: "meta", lang, langs, triage, plan: p, specialists, specialty: specialty || null, specialtyLabel: specLabel, sources, checklist: wantChecklist && child ? child.overdue : null, callbackId, photo, appHelp, parentSupport: parentCrisis,
+      // The "Sage also looked at the reports" link appears only when a saved result relates to this question (or is urgent).
+      reports: child?.reports && (related?.lines.length || child.reports.alerts.length) ? { count: child.reports.count, childId: child.id, childName: child.name } : null };
+
+    // 4) Deterministic emergency message first (never depends on the LLM), followed by a
+    //    deterministic "what to tell the doctor" briefing. No free-text generation in emergencies.
+    //    Both exist in all three languages, so every chosen language gets them at once.
+    let full = "";
+    // A parent in crisis: the fixed support message (coral panel, 1122 button) and a fixed line under it. No model.
+    if (parentCrisis && triage.level !== "emergency") {
+      emergencySent = true;
+      for (const l of langs) yield { type: "emergency", lang: l, text: parentSupportMessage(l, !!callbackId) };
+      const follow = parentSupportFollowUp(lang);
+      yield { type: "token", text: follow };
+      const texts: Partial<Record<Lang, string>> = { [lang]: follow };
+      for (const l of extraLangs) { texts[l] = parentSupportFollowUp(l); yield { type: "lang_done", lang: l, text: texts[l]!, ok: true }; }
+      yield { type: "done", text: follow, texts, tookMs: Date.now() - t0 };
+      return;
+    }
+    if (triage.level === "emergency") {
+      emergencySent = true;
+      for (const l of langs) yield { type: "emergency", lang: l, text: emergencyMessage(triage, l) + (parentCrisis ? `\n\n${parentSupportMessage(l, !!callbackId)}` : "") };
+      const age = (l: Lang) => (child ? formatAge(new Date(Date.now() - child.ageMonths * 30.44 * 86400000), l) : null);
+      const brief = doctorBriefing(triage, lang, age(lang));
+      yield { type: "token", text: brief };
+      const texts: Partial<Record<Lang, string>> = { [lang]: brief };
+      for (const l of extraLangs) {
+        texts[l] = doctorBriefing(triage, l, age(l));
+        yield { type: "lang_done", lang: l, text: texts[l]!, ok: true };
+      }
+      yield { type: "done", text: brief, texts, tookMs: Date.now() - t0 };
+      return;
+    }
+
+    // 5) Grounded answer (streamed).
+    let context = buildContext(hits, lang, child, specialists, specLabel, wantAppointment, wantChecklist, city, related?.lines ?? []);
+    if (input.image) {
+      context = (findings
+        ? findingsContext(findings)
+        : "PHOTO: the parent attached a photo but it could not be analysed. Say so kindly, answer from their words, and suggest describing what they see.") + "\n\n" + context;
+    }
+    if (appHelp && input.page) {
+      // In the answer's language, so each button is named exactly as this parent's screen shows it.
+      context = `APP GUIDE (how Bloom 21 works; every button is written as it appears on screen):\n${appGuide(input.page, lang)}` + (context ? `\n\n${context}` : "");
+    } else if (input.page) {
+      context = `The parent is using the Bloom 21 app's ${PAGE_NAME[input.page]} screen.` + (context ? `\n\n${context}` : "");
+    }
+    if (input.moment && !appHelp) context = `PARENT'S MOMENT: ${MOMENT_CONTEXT[input.moment]}` + (context ? `\n\n${context}` : "");
+    const sys = answerSystem(lang, !!input.voice);
+    const extra =
+      triage.level === "urgent"
+        ? "\n\nIMPORTANT: This may be urgent. Advise seeing a doctor today, and going to emergency (1122) at once if there is trouble breathing, blue lips, fits, or the child is hard to wake."
+        : isGreeting
+          ? "\n\nThe parent is just greeting or thanking you. Reply warmly in 1-2 sentences and invite them to ask anything about their child."
+          : appHelp && input.page
+            ? `\n\nThe parent opened you from the Bloom 21 app's "${PAGE_NAME[input.page]}" screen and is asking how to use the app. Answer ONLY from the APP GUIDE in the CONTEXT, in 2-5 short numbered steps. Name each button exactly as the guide writes it in the language you are answering in, and say where on the screen it is. Do not invent buttons, screens or features that are not in the guide; if the guide does not cover the question, say so and suggest asking in the full Sage section. No medical advice, no warning signs, no [n] citations.`
+            : hits.length === 0
+              ? "\n\nNo relevant context was found. Say kindly that you don't have verified information on this and suggest asking their child's doctor. Offer to help find a doctor."
+              : "";
+
+    const history = (input.history || []).slice(-4).map((h) => ({ role: h.role, content: h.content.slice(0, 600) }));
+    const msgs = [
+      { role: "system" as const, content: sys + extra + (context ? `\n\nCONTEXT:\n${context}` : "") },
+      ...history,
+      { role: "user" as const, content: message },
+    ];
+    const medLine = MED_CHANGE.test(message);
+    if (medLine) {
+      const line = MED_SAFETY[lang] + "\n\n";
+      full += line;
+      yield { type: "token", text: line };
+    }
+    // Saved reports: an urgent result from the last 7 days always opens the answer with the fixed "see a doctor"
+    // text (rules, like the emergency triage), and an answer that used the reports always ends with a fixed reminder
+    // that only the doctor can say what results mean. Neither is written or translated by the model.
+    const recentUrgent = child?.reports?.urgent.filter((u) => u.recent) ?? [];
+    const urgentMsg: Msg | null = recentUrgent.length
+      ? fmt(recentUrgent.some((u) => u.when === "today") ? S.reports.alertToday : S.reports.alertSoon, { tests: recentUrgent.map((u) => u.text).join(", ") })
+      : null;
+    const doctorMsg: Msg | null = child && (related?.lines.length || urgentMsg) ? fmt(S.reports.onlyDoctor, { name: child.name || "your child" }) : null;
+    if (urgentMsg) {
+      const line = urgentMsg[lang] + "\n\n";
+      full += line;
+      yield { type: "token", text: line };
+    }
+    let body = ""; // only the model's words: the fixed lines are never machine-translated
+    for await (const tok of chatStream(msgs, { maxTokens: 650, temperature: 0.3 })) {
+      full += tok;
+      body += tok;
+      yield { type: "token", text: tok };
+      // Stop a model that gets stuck repeating one word, instead of streaming hundreds of copies.
+      // (Spaces, not \b, around the word: \b only knows ASCII letters, and Urdu loops must be caught too.)
+      if (/(?:^|\s)([\p{L}\p{N}']+)(?:\s+\1){5}\s*$/u.test(body.slice(-300))) break;
+    }
+    if (doctorMsg) {
+      const note = "\n\n" + doctorMsg[lang];
+      full += note;
+      yield { type: "token", text: note };
+    }
+    // The small model often ignores "ask for the city", so ask deterministically.
+    const askCity = specialists.length > 0 && !city;
+    if (askCity) {
+      const ask = "\n\n" + ASK_CITY[lang];
+      full += ask;
+      yield { type: "token", text: ask };
+    }
+    // 6) The same answer in every other chosen language: translated faithfully and checked before it is shown.
+    //    One after another, since one GPU can't run two generations at once.
+    const texts: Partial<Record<Lang, string>> = { [lang]: full.trim() };
+    for (const l of extraLangs) {
+      const tr = await translate(body.trim(), lang, l, { sourceCount: sources.length });
+      const text = tr.ok
+        ? `${medLine ? MED_SAFETY[l] + "\n\n" : ""}${urgentMsg ? urgentMsg[l] + "\n\n" : ""}${tr.text}${doctorMsg ? "\n\n" + doctorMsg[l] : ""}${askCity ? "\n\n" + ASK_CITY[l] : ""}`
+        : "";
+      if (tr.ok) texts[l] = text;
+      else console.warn(`[assistant] ${l} translation rejected: ${tr.why}`);
+      yield { type: "lang_done", lang: l, text, ok: tr.ok };
+    }
+    yield { type: "done", text: full.trim(), texts, tookMs: Date.now() - t0 };
+  } catch (e) {
+    console.error("[assistant]", e);
+    // Even if the LLM is down, emergencies are still handled by rules, in every chosen language.
+    const triage = triageRules(message);
+    if (triage.level === "emergency" && !emergencySent) for (const l of langs) yield { type: "emergency", lang: l, text: emergencyMessage(triage, l) };
+    yield { type: "error", message: (e as Error).message };
+  }
+}
+
+/** Non-streaming helper (used by eval). */
+export async function askOnce(input: AssistantInput) {
+  let meta: Extract<AssistantEvent, { type: "meta" }> | null = null;
+  let emergency = "";
+  let text = "";
+  let error = "";
+  let tookMs = 0;
+  for await (const ev of runAssistant(input)) {
+    if (ev.type === "meta") meta = ev;
+    else if (ev.type === "emergency") emergency = emergency || ev.text; // the first (primary) language
+    else if (ev.type === "done") { text = ev.text; tookMs = ev.tookMs; }
+    else if (ev.type === "error") error = ev.message;
+  }
+  return { meta, emergency, text, error, tookMs };
+}

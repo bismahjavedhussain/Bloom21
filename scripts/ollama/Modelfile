@@ -1,0 +1,8 @@
+# Umeed local chat model: Qwen3-4B-Instruct-2507 (no thinking mode) with a context window large enough for
+# system prompt + safety rules + 5 retrieved chunks (Urdu text is token-heavy).
+# Without this, Ollama may silently truncate the prompt from the start (dropping the safety rules).
+#   ollama create umeed-qwen3-instruct -f scripts/ollama/Modelfile
+FROM qwen3:4b-instruct-2507-q4_K_M
+PARAMETER num_ctx 8192
+PARAMETER temperature 0.3
+PARAMETER top_p 0.9

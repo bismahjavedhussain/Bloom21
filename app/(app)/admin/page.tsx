@@ -1,0 +1,209 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ClipboardList, Compass, Phone, ShieldAlert, Volume2 } from "lucide-react";
+import { prisma } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { scanRegistry } from "@/lib/care/navigator";
+import { ageMsg } from "@/lib/care/schedule";
+import { voiceMeta } from "@/lib/community";
+import { noteMsg } from "@/lib/moderation-notes";
+import { fmt, fmtDate, fmtTime, same, tx, type Msg } from "@/lib/i18n";
+import { getLangs } from "@/lib/i18n/server";
+import { S } from "@/lib/i18n/strings";
+import { PROVINCES } from "@/lib/i18n/strings/child";
+import { T } from "@/components/i18n/T";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ButtonLink } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
+import { AdminActions, CallbackDone, ModerationActions } from "@/components/AdminActions";
+import { VoicePlayer } from "@/components/VoiceNote";
+import { groupText } from "@/components/community/groups";
+
+export const dynamic = "force-dynamic";
+const A = S.admin;
+const PRIORITY: Record<string, { label: Msg; cls: string }> = {
+  urgent: { label: A.prioUrgent, cls: "bg-alert-tint text-alert-ink" },
+  high: { label: A.prioHigh, cls: "bg-warn-tint text-ink" },
+  normal: { label: A.prioRoutine, cls: "bg-grouped text-ink-2" },
+};
+const RISK: Record<string, { label: Msg; cls: string }> = {
+  high: { label: A.riskHigh, cls: "bg-alert-tint text-alert-ink" },
+  medium: { label: A.riskMedium, cls: "bg-warn-tint text-ink" },
+  low: { label: A.riskLow, cls: "bg-grouped text-ink-2" },
+};
+
+function Section({ title, hint, icon, children, id }: { title: Msg; hint?: Msg; icon?: React.ReactNode; children: React.ReactNode; id?: string }) {
+  return (
+    <section className="card p-4 sm:p-5" id={id}>
+      <h2 className="flex items-center gap-2 text-headline">{icon}<T s={title} /></h2>
+      {hint && <div className="mt-1 text-footnote text-ink-2"><T s={hint} variant="block" /></div>}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+/** The registry dashboard for health workers and registry admins. Parents are sent to their Child tab. */
+export default async function Admin() {
+  const user = await requireUser("/admin");
+  if (user.role === "parent") redirect("/child");
+  const langs = await getLangs();
+
+  const now = new Date();
+  const flagged = await prisma.post.findMany({
+    where: { status: "flagged" }, orderBy: { createdAt: "desc" }, take: 25,
+    include: { ...voiceMeta, group: { select: { id: true, name: true, nameUr: true, description: true } } },
+  });
+  const [total, byProvince, byDistrict, recent, callbacks, echoOverdue, convs, emergencies] = await Promise.all([
+    prisma.child.count(),
+    prisma.child.groupBy({ by: ["province"], _count: true, orderBy: { _count: { province: "desc" } } }),
+    prisma.child.groupBy({ by: ["district"], _count: true, orderBy: { _count: { district: "desc" } }, take: 8 }),
+    prisma.child.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { guardians: true } }),
+    prisma.callback.findMany({ where: { status: "open" }, orderBy: [{ createdAt: "desc" }], take: 30, include: { child: true } }),
+    prisma.careTask.count({ where: { code: "echo_newborn", status: "pending", dueDate: { lte: now } } }),
+    prisma.conversation.count(),
+    prisma.message.count({ where: { role: "assistant", triage: { contains: "\"level\":\"emergency\"" } } }),
+  ]);
+  const reminders = await scanRegistry();
+  const high = reminders.filter((r) => r.risk === "high");
+  const prio = { urgent: 0, high: 1, normal: 2 } as Record<string, number>;
+  callbacks.sort((a, b) => (prio[a.priority] ?? 3) - (prio[b.priority] ?? 3));
+  const maxProv = Math.max(1, ...byProvince.map((p) => p._count));
+  // Date and time as separate, direction-isolated parts: one plain string mixing Urdu and "pm" gets reordered.
+  const when = (d: Date) => <span suppressHydrationWarning><T s={fmtDate(d, langs, { day: "numeric", month: "short" })} /> · <span dir="ltr">{fmtTime(d, langs)}</span></span>;
+
+  const stats: { n: string | number; label: Msg; alert?: boolean }[] = [
+    { n: total, label: A.statChildren },
+    { n: echoOverdue, label: A.statNoEcho, alert: echoOverdue > 0 },
+    { n: high.length, label: A.statHighRisk, alert: high.length > 0 },
+    { n: `${convs} / ${emergencies}`, label: A.statSage },
+  ];
+
+  return (
+    <div>
+      <PageHeader title={S.common.tabRegistry} wide
+        subtitle={fmt(A.signedInAs, { name: user.name || "", role: user.role === "admin" ? A.roleAdmin : A.roleWorker })}
+        accessory={
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink href="/child/new" size="sm" className="py-1.5" icon={<ClipboardList size={16} aria-hidden="true" />}><T s={S.child.registerStart} variant="stack" /></ButtonLink>
+            <AdminActions />
+          </div>
+        } />
+      <div className="mx-auto max-w-[1100px] space-y-5 px-4 sm:px-6">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="admin-stats">
+          {stats.map((s) => (
+            <div key={s.label.en} className="card p-4">
+              <div className={cx("text-title-1 tabular-nums", s.alert ? "text-alert-ink" : "text-ink")}>{s.n}</div>
+              <div className="mt-0.5 text-footnote text-ink-2"><T s={s.label} variant="stack" /></div>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Section title={A.callbacks} hint={A.callbacksHint} icon={<Phone size={18} className="text-ink-2" aria-hidden="true" />}>
+            <ul className="max-h-96 divide-y divide-line overflow-auto" data-testid="callbacks">
+              {callbacks.map((c) => {
+                const p = PRIORITY[c.priority] ?? PRIORITY.normal;
+                return (
+                  <li key={c.id} className="flex items-start gap-3 py-2.5 text-subhead">
+                    <span className={cx("mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-caption font-bold", p.cls)}><T s={p.label} /></span>
+                    <div className="min-w-0 flex-1">
+                      <div dir="auto">{c.reason}</div>
+                      <div className="mt-0.5 text-footnote text-ink-2">
+                        {c.child ? <Link className="font-mono text-tint underline" href={`/child/${c.child.id}`}>{c.child.registryNo}</Link> : <T s={A.noAccount} />}
+                        {c.phone && <> · <span dir="ltr">{c.phone}</span></>} · {when(c.createdAt)}
+                      </div>
+                    </div>
+                    <CallbackDone id={c.id} />
+                  </li>
+                );
+              })}
+              {!callbacks.length && <li className="py-2 text-subhead text-ink-2"><T s={A.queueEmpty} /></li>}
+            </ul>
+          </Section>
+
+          <Section title={A.navigatorTitle} hint={A.navigatorHint} icon={<Compass size={18} className="text-ink-2" aria-hidden="true" />}>
+            <ul className="max-h-96 divide-y divide-line overflow-auto" data-testid="reminders">
+              {reminders.slice(0, 15).map((r) => {
+                const risk = RISK[r.risk];
+                return (
+                  <li key={r.childId} className="py-2.5 text-subhead">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={cx("rounded-full px-2 py-0.5 text-caption font-bold", risk.cls)}><T s={risk.label} /></span>
+                      <Link href={`/child/${r.childId}`} className="font-mono font-semibold text-tint underline">{r.registryNo}</Link>
+                      <span className="text-footnote text-ink-2"><T s={fmt(A.overdueN, { n: r.overdue.length })} /></span>
+                    </div>
+                    <div className="mt-1"><T s={{ en: r.en, roman: r.roman, ur: r.ur }} variant="block" /></div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>
+        </div>
+
+        <Section id="moderation" title={A.moderationTitle} hint={A.moderationHint} icon={<ShieldAlert size={18} className="text-ink-2" aria-hidden="true" />}>
+          <ul className="max-h-[28rem] divide-y divide-line overflow-auto">
+            {flagged.map((p) => {
+              const note = (() => { try { return p.modNote ? noteMsg(JSON.parse(p.modNote)) : null; } catch { return null; } })();
+              return (
+                <li key={p.id} data-post-id={p.id} className="flex items-start gap-3 py-3 text-subhead">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-footnote text-ink-2">
+                      <b className="text-ink">{p.authorName}</b> · <T s={groupText(p.group).name} /> · {when(p.createdAt)} ·{" "}
+                      <span className="font-semibold text-ink">{p.modReason || tx(A.flagged, langs)}</span>
+                    </div>
+                    {p.voice && <VoicePlayer src={`/api/community/${p.groupId}/voice/${p.voice.id}`} durationSec={p.voice.durationSec} />}
+                    {p.content
+                      ? <div dir="auto">{p.voice && <span className="text-footnote text-ink-2"><T s={S.community.transcript} />: </span>}{p.content}</div>
+                      : p.voice ? <div className="text-footnote text-ink-2"><T s={A.noTranscript} /></div> : null}
+                    {note && <div className="rounded-xl bg-grouped p-2.5 text-footnote"><span className="font-semibold"><T s={A.noteShown} /></span> <T s={note} variant="block" /></div>}
+                  </div>
+                  <ModerationActions id={p.id} />
+                </li>
+              );
+            })}
+            {!flagged.length && <li className="py-2 text-subhead text-ink-2"><T s={A.nothingToReview} /></li>}
+          </ul>
+        </Section>
+
+        <div className="grid gap-5 lg:grid-cols-2">
+          {/* Ranked bars, one hue (--chart-1, validated in light and dark); the numbers are text, so the list is its own table */}
+          <Section title={A.byProvince}>
+            <ul className="space-y-3" data-testid="province-bars">
+              {byProvince.map((p) => {
+                const label = PROVINCES.find((x) => x.value === p.province)?.label ?? same(p.province);
+                return (
+                  <li key={p.province} title={`${tx(label, langs)}: ${tx(fmt(A.childrenN, { n: p._count }), langs)}`}>
+                    <div className="flex items-baseline justify-between gap-3 text-subhead">
+                      <span><T s={label} /></span>
+                      <span className="font-semibold tabular-nums">{p._count}</span>
+                    </div>
+                    <div className="mt-1 h-2" aria-hidden="true">
+                      <div className="h-2 rounded-e-[4px] bg-chart-1" style={{ width: `${Math.max(2, (p._count / maxProv) * 100)}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-4 text-footnote text-ink-2">
+              <span className="font-semibold"><T s={A.topDistricts} />:</span> {byDistrict.map((d) => `${d.district} (${d._count})`).join(" · ")}
+            </div>
+          </Section>
+
+          <Section title={S.child.recent}>
+            <ul className="divide-y divide-line">
+              {recent.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-subhead">
+                  <Link href={`/child/${c.id}`} className="font-mono text-tint underline">{c.registryNo}</Link>
+                  <span className="flex items-center gap-1.5 text-ink-2">
+                    <T s={ageMsg(c.dateOfBirth)} /> · {c.district}
+                    {c.guardians[0]?.literacy === "voice_only" && <Volume2 size={14} aria-label={tx(S.child.prefersVoice, langs)} />}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        </div>
+      </div>
+    </div>
+  );
+}
