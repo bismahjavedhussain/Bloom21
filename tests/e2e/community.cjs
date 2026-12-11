@@ -140,12 +140,13 @@ const postIdOf = (page, text) => page.evaluate((t) => [...document.querySelector
       await sleep(400);
       r.check("'Show original' hides the translation again", !(await B.page.$(`[data-post-id='${id8}'] [data-testid=post-translation]`)));
     }
-    // A parent who reads English and Roman Urdu is offered Translate even on an English message
-    await setLangs(B.page, "en.roman");
+    // A parent who reads Urdu is offered Translate on an English message, labelled in Urdu only (one screen
+    // language, no Roman Urdu: 2026-12-11)
+    await setLangs(B.page, "ur");
     await openGroup(B.page, "newborn");
     const id1 = await postIdOf(B.page, m1);
-    r.check("With two languages, an English message offers Translate (into the other one)", !!(id1 && await B.page.$(`[data-post-id='${id1}'] [data-testid=translate]`)));
-    r.check("With two languages, labels show both (English · Roman Urdu)", await sees(B.page, "Translate · Tarjuma"));
+    r.check("Reading in Urdu, an English message offers Translate", !!(id1 && await B.page.$(`[data-post-id='${id1}'] [data-testid=translate]`)));
+    r.check("…labelled in Urdu only (ترجمہ, no 'Tarjuma' or 'Translate')", await sees(B.page, "ترجمہ") && !(await sees(B.page, "Tarjuma")));
     await setLangs(B.page, "en");
 
     // 7c. WhatsApp-style unread badge on the group list

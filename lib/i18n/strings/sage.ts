@@ -189,6 +189,8 @@ export const sage = {
   share: { en: "Share", roman: "Share karein", ur: "شیئر کریں" },
   supportTitle: { en: "You're not alone", roman: "Aap akele nahi hain", ur: "آپ اکیلے نہیں ہیں" },
   nSources: { en: "{n} sources", roman: "{n} hawale", ur: "{n} حوالے" },
+  // "Translate to English" switch in Sage, for Urdu families (each answer also in English, under the Urdu)
+  translateEn: { en: "Translate to English", roman: "English mein tarjuma", ur: "انگریزی میں ترجمہ" },
   // Shown when part of an answer came in the wrong script and couldn't be rewritten (lib/i18n/script.ts)
   answerIncomplete: {
     en: "Sorry, part of this answer didn't come out right. Please ask again in a moment. In an emergency call 1122.",

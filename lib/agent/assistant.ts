@@ -40,7 +40,7 @@ export interface PhotoOut { analysed: boolean; description: string; signs: strin
  *  - emergency: one fixed, rules-only message per chosen language (never AI text).
  */
 export type AssistantEvent =
-  | { type: "meta"; lang: Lang; langs: Lang[]; triage: TriageResult & { llmUrgency?: string }; plan: Plan; specialists: FacilityCard[]; specialty: string | null; specialtyLabel: Msg | null; sources: SourceOut[]; checklist: ChildContext["overdue"] | null; callbackId?: string; photo?: PhotoOut | null; reports?: { count: number; childId: string; childName: string | null } | null; appHelp?: boolean; parentSupport?: boolean }
+  | { type: "meta"; lang: Lang; langs: Lang[]; triage: TriageResult & { llmUrgency?: string }; plan: Plan; specialists: FacilityCard[]; specialty: string | null; specialtyLabel: Msg | null; sources: SourceOut[]; checklist: ChildContext["overdue"] | null; callbackId?: string; photo?: PhotoOut | null; reports?: { count: number; childId: string; childName: string | null } | null; appHelp?: boolean; parentSupport?: boolean; question?: string }
   | { type: "emergency"; text: string; lang: Lang }
   | { type: "token"; text: string }
   | { type: "lang_done"; lang: Lang; text: string; ok: boolean }
@@ -184,7 +184,9 @@ function buildContext(hits: Hit[], lang: Lang, child: ChildContext | null, speci
 
 export async function* runAssistant(input: AssistantInput): AsyncGenerator<AssistantEvent> {
   const t0 = Date.now();
-  const message = input.message.trim().slice(0, 2000);
+  const typed = input.message.trim().slice(0, 2000);
+  // What the parent typed, or (Roman Urdu from an Urdu family) its Urdu-script version: see step 1b.
+  let message = typed;
   // The family's chosen languages win. Without them (evaluation, old clients): the question's own language.
   const langs: Lang[] = input.langs?.length
     ? input.langs
@@ -204,6 +206,18 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     //    (an emergency must never wait for, or depend on, the model).
     const isGreeting = GREETING.test(message);
     const isRuleEmergency = triage.level === "emergency";
+
+    // 1b) An Urdu family typed Roman Urdu ("bachay ko bukhar hai"): it becomes Urdu script before anything else reads
+    //     it, the parent's bubble shows that version, and the answer is in Urdu (user, 2026-12-11). Never for a
+    //     rule emergency or a parent in crisis (those answers are fixed and instant: no model may delay them); the
+    //     danger-sign rules above already ran on exactly what was typed. If the conversion fails, the typed text is
+    //     used (the answer is still in Urdu).
+    let converted = false;
+    if (lang === "ur" && !isRuleEmergency && !parentCrisis && detectLang(typed) === "roman") {
+      const tr = await translate(typed, "roman", "ur", { kind: "post" }).catch(() => null);
+      if (tr?.ok && tr.text.trim()) { message = tr.text.trim(); converted = true; }
+      else console.warn(`[assistant] couldn't turn the Roman Urdu question into Urdu script (${tr?.why || "failed"}); using it as typed`);
+    }
     // A photo is analysed FIRST, then the planner runs (skipped for rule emergencies — those must be instant).
     // Sequential on purpose: on a 6 GB GPU the vision and chat models cannot both stay loaded, and running
     // them in parallel makes Ollama swap models three times instead of once.
@@ -284,6 +298,8 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     const sources: SourceOut[] = hits.map((h, i) => ({ n: i + 1, title: h.title, titleUr: h.titleUr, url: h.sources[0]?.url || null, docId: h.docId }));
 
     yield { type: "meta", lang, langs, triage, plan: p, specialists, specialty: specialty || null, specialtyLabel: specLabel, sources, checklist: wantChecklist && child ? child.overdue : null, callbackId, photo, appHelp, parentSupport: parentCrisis,
+      // The question in Urdu script, when Roman Urdu was converted (the parent's bubble then shows it)
+      question: converted ? message : undefined,
       // The "Sage also looked at the reports" link appears only when a saved result relates to this question (or is urgent).
       reports: child?.reports && (related?.lines.length || child.reports.alerts.length) ? { count: child.reports.count, childId: child.id, childName: child.name } : null };
 
@@ -359,7 +375,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       ...history,
       { role: "user" as const, content: message + scriptNote },
     ];
-    const medLine = MED_CHANGE.test(message);
+    const medLine = MED_CHANGE.test(message) || MED_CHANGE.test(typed); // the rule sees what was typed, too
     if (medLine) {
       const line = MED_SAFETY[lang] + "\n\n";
       full += line;

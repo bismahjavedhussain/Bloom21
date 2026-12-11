@@ -37,9 +37,12 @@ export function AnswerCard({ m, speaking, onListen, onShare }: {
   /** Opens the share sheet for this answer (Sage only; the helper's mini chat has no sharing). */
   onShare?: (m: SageMsg) => void;
 }) {
-  const langs = useLangs();
+  const uiLangs = useLangs();
   const tx = useTx();
   const meta = m.meta;
+  // The answer's own languages (the screen speaks one; an Urdu family with "Translate to English" on gets the
+  // answer in Urdu and English). Before the answer's details arrive: the screen language.
+  const langs: Lang[] = meta?.langs?.length ? meta.langs : uiLangs;
   const hasEmergency = Object.keys(m.emergency).length > 0;
   const textLangs = langs.filter((l) => m.texts[l] || m.pendingLangs.includes(l) || m.failedLangs.includes(l));
   const showText = textLangs.length > 0 || m.pending || m.error || m.queued;

@@ -4,7 +4,7 @@
  * CSS (an attribute and a variable on <html>), so they change the moment the parent taps; the cookie is saved in the
  * background by the server (Safari keeps script-set cookies for only 7 days), so the next page drawn matches.
  */
-import { TEXT_SCALES, THEME_COLORS, type Lang, type TextSize, type Theme } from "@/lib/i18n";
+import { TEXT_SCALES, THEME_COLORS, type TextSize, type Theme } from "@/lib/i18n";
 import { KEYS } from "@/components/storage";
 
 export function savePref(body: Record<string, unknown>) {
@@ -38,7 +38,7 @@ export function setTheme(v: Theme) {
 }
 export function themeAfterNight(): Theme {
   try { const v = localStorage.getItem(KEYS.themeBeforeNight); if (v === "light" || v === "dark" || v === "system") return v; } catch { /* storage blocked */ }
-  return "system";
+  return "light"; // the default theme (user, 2026-12-11)
 }
 
 export const TEXT_STEPS: TextSize[] = ["100", "112", "125", "140"];
@@ -64,8 +64,3 @@ export function setSpeakBack(on: boolean) {
  * The header's language toggle picks the main language. One language chosen: it is replaced. Several chosen (side by
  * side, set in Settings): the tapped one moves first if it is already shown, else it replaces the first.
  */
-export function withMainLang(langs: Lang[], l: Lang): Lang[] {
-  if (langs.length <= 1) return [l];
-  if (langs.includes(l)) return [l, ...langs.filter((x) => x !== l)];
-  return [l, ...langs.slice(1)];
-}

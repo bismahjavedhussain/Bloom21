@@ -24,12 +24,12 @@ const settle = () => sleep(1500); // React attaches its handlers after the page 
   const made = { hwChild: null, userId: null };
   try {
     // ---------------------------------------------- A. public pages, signed out
-    const anon = await userPage(browser, null, { width: 390, height: 900 }, { langs: "en.ur" });
+    const anon = await userPage(browser, null, { width: 390, height: 900 }, { langs: null });
     const p0 = anon.page;
     const res = await p0.goto(`${BASE}/privacy`, { waitUntil: "networkidle2" });
     const privacy = await p0.$eval(tid("privacy-page"), (e) => e.innerText).catch(() => "");
     r.check("The privacy policy opens without an account", res.status() === 200 && p0.url().endsWith("/privacy"), `${res.status()} ${p0.url().replace(BASE, "")}`);
-    r.check("…in the chosen languages (English and Urdu)", /What the app keeps/.test(privacy) && /ایپ کیا رکھتی ہے/.test(privacy));
+    r.check("…before a language is chosen, in English and Urdu", /What the app keeps/.test(privacy) && /ایپ کیا رکھتی ہے/.test(privacy));
     r.check("…says what goes to Google, Microsoft and the hosting", /Google \(Gemini AI\)/.test(privacy) && /Microsoft/.test(privacy) && /Render and Neon/.test(privacy));
     r.check("…and how to delete (link to /delete-account)", !!(await p0.$(tid("privacy-delete-link"))));
     const noScroll = await p0.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

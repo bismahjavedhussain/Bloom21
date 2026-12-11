@@ -1,4 +1,4 @@
-/* Bloom 21 service worker, v3. It makes the app installable and keeps working when the connection drops.
+/* Bloom 21 service worker, v4 (v4: the offline page speaks English or Urdu only, light by default). It makes the app installable and keeps working when the connection drops.
    Works offline:
    - /emergency (danger signs, 1122) and the breathing count: public, saved for everyone;
    - Sage (its emergency check runs on the phone; other questions wait for internet), for a signed-in family;
@@ -7,7 +7,7 @@
    - live data (/api);
    - personal records and account pages (/child..., /doctors, /settings, /admin, /join, /welcome).
    Signing in or out replaces the cached pages, so the next person on a shared phone never sees them. */
-const VERSION = "v3";
+const VERSION = "v4";
 const STATIC = `bloom21-static-${VERSION}`; // build files: their names change with every build, so they never go stale
 const PAGES = `bloom21-pages-${VERSION}`;
 const OFFLINE_URL = "/offline.html";

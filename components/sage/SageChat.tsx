@@ -21,6 +21,7 @@ import { isParentCrisis, parentSupportMessage } from "@/lib/agent/parentSupport"
 import { MOMENT_IDS, type MomentId } from "@/lib/agent/moments";
 import { ShareSheet, type ShareSection } from "@/components/share/ShareSheet";
 import { InstallApp } from "@/components/InstallApp";
+import { Switch } from "@/components/ui/Switch";
 import { AnswerCard } from "./AnswerCard";
 import { ChatHistory, ChatHistoryPanel } from "./ChatHistory";
 import { MicButton, MicStatus } from "./MicControls";
@@ -132,6 +133,15 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
   const [moment, setMoment] = useState<MomentId | null>(null);
   const [shareMsg, setShareMsg] = useState<SageMsg | null>(null); // the answer being shared (ShareSheet)
   const [micLang, setMicLang] = useState<"ur" | "en">(primary === "en" ? "en" : "ur");
+  // "Translate to English" (user, 2026-12-11): Urdu families only; on = each answer also in English, under the Urdu.
+  // An English family never sees it (questions and answers are English alone). Remembered on this phone.
+  const showTranslate = primary === "ur";
+  const [translateEn, setTranslateEn] = useState(false);
+  useEffect(() => { try { setTranslateEn(localStorage.getItem(KEYS.translateEn) === "1"); } catch { /* storage blocked */ } }, []);
+  const toggleTranslate = () => setTranslateEn((v) => {
+    try { localStorage.setItem(KEYS.translateEn, v ? "0" : "1"); } catch { /* storage blocked */ }
+    return !v;
+  });
   const [childId, setChildId] = useState<string>(childOptions[0]?.id || "");
   const [convId, setConvId] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState<string | null>(null);
@@ -318,9 +328,19 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
     let primaryText = "";
     const voice = say; // below: whether Sage speaks this answer
     try {
-      await streamAnswer({ message: q, image: photo, conversationId: convId, childId: cid || null, voice: viaVoice, langs, moment }, {
+      await streamAnswer({ message: q, image: photo, conversationId: convId, childId: cid || null, voice: viaVoice, langs, moment, translateEn: showTranslate && translateEn }, {
         onConversation: (id) => { setConvId(id); remember(id); },
-        onMeta: (meta) => update(aid, (m) => ({ ...m, meta, pendingLangs: meta.langs.slice(1) })),
+        onMeta: (meta) => {
+          update(aid, (m) => ({ ...m, meta, pendingLangs: meta.langs.slice(1) }));
+          // Roman Urdu typed by an Urdu family came back in Urdu script: the parent's own bubble shows that version.
+          if (meta.question) {
+            setMsgs((all) => {
+              const i = all.findIndex((x) => x.id === aid);
+              const prev = i > 0 ? all[i - 1] : null;
+              return prev && prev.role === "user" ? all.map((x, j) => (j === i - 1 ? { ...x, text: meta.question! } : x)) : all;
+            });
+          }
+        },
         onEmergency: (l, text) => {
           update(aid, (m) => ({ ...m, emergency: { ...m.emergency, [l]: text } }));
           if (voice && l === speakLang) enqueueSpeech(text, speakLang); // the emergency instruction first, at once
@@ -491,6 +511,17 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
             setImageErr(false);
             try { setImage(await resizeImage(f)); } catch { setImageErr(true); }
           }} />
+        {showTranslate && (
+          // Urdu families: also show each answer in English, under the Urdu. Labelled in both, so a parent who reads
+          // only English can find it too.
+          <div className="mb-1.5 flex items-center justify-end gap-2 px-2" data-testid="sage-translate-row">
+            <span className="text-footnote font-semibold text-ink-2">
+              <span lang="ur" style={{ fontFamily: "var(--font-urdu)" }}>{G.translateEn.ur}</span>
+              <span aria-hidden="true"> · </span><span lang="en">{G.translateEn.en}</span>
+            </span>
+            <Switch small on={translateEn} onChange={toggleTranslate} label={`${G.translateEn.ur} · ${G.translateEn.en}`} testId="sage-translate-en" />
+          </div>
+        )}
         <form onSubmit={(e) => { e.preventDefault(); send(input); }}
           className="composer-pill flex min-h-14 items-end gap-1 rounded-[28px] border-[1.5px] border-line bg-surface p-1.5 shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-300 focus-within:border-sage">
           <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} aria-label={tx(G.attachPhoto)} data-testid="sage-photo"

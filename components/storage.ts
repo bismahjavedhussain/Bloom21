@@ -6,6 +6,7 @@
 export const KEYS = {
   voice: "b21_voice", // old "voice replies" toggle (replaced by speakBack)
   speakBack: "b21_speak_back", // Read answers aloud: "0" = off (on by default)
+  translateEn: "b21_translate_en", // Sage, Urdu families: "1" = show each answer's English translation under it
   themeBeforeNight: "b21_theme_before_night", // the theme to return to when night light goes off
   homeSteps: (childId: string) => `b21_steps_${childId}`, // little steps at home ticked today (on this phone only)
   pendingQuestions: "b21_pending_questions",

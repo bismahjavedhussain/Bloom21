@@ -29,14 +29,24 @@ export const LANG_META: Record<Lang, { name: string; native: string; tag: string
 
 export const isLang = (x: unknown): x is Lang => typeof x === "string" && (ALL_LANGS as string[]).includes(x);
 
-/** "en.roman" / "en,roman" → ["en","roman"] (ordered, de-duplicated); anything invalid is dropped. */
+/**
+ * The screen languages (user, 2026-12-11): English OR Urdu, one at a time; Roman Urdu is no longer offered on
+ * screen. (Parents may still TYPE Roman Urdu to Sage: it is turned into Urdu script, and the answer is in Urdu.)
+ * Before a family has chosen, screens show both.
+ */
+export const UI_LANGS: Lang[] = ["en", "ur"];
+
+/**
+ * The family's screen language, from a cookie or profile value ("ur", "en", or an older list like "en.roman").
+ * Always ONE language: Roman Urdu (kept by families from before 2026-12-11) counts as Urdu, and of an older list
+ * only the first counts. Anything invalid is dropped; nothing valid → null.
+ */
 export function parseLangs(v: string | null | undefined): Lang[] | null {
   if (!v) return null;
   let raw = v;
   try { raw = decodeURIComponent(v); } catch { /* keep as is */ }
-  const out: Lang[] = [];
-  for (const p of raw.split(/[.,\s|]+/)) if (isLang(p) && !out.includes(p)) out.push(p);
-  return out.length ? out : null;
+  for (const p of raw.split(/[.,\s|]+/)) if (isLang(p)) return [p === "roman" ? "ur" : p];
+  return null;
 }
 export const serializeLangs = (langs: Lang[]) => langs.join(".");
 export const primaryLang = (langs: Lang[]): Lang => langs[0] ?? "en";

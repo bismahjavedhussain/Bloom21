@@ -6,18 +6,18 @@ import { S } from "@/lib/i18n/strings";
 import { useLangs } from "@/components/i18n/LangProvider";
 import { useTx } from "@/components/i18n/T";
 import { cx } from "@/components/ui/cx";
-import { savePref, withMainLang } from "@/components/settings/prefs";
+import { savePref } from "@/components/settings/prefs";
 
+// English or Urdu only (user, 2026-12-11: "no Roman Urdu" on screen).
 const OPTIONS: { l: Lang; label: string; htmlLang: string; name: typeof S.common.langEn }[] = [
   { l: "en", label: "EN", htmlLang: "en", name: S.common.langEn },
-  { l: "roman", label: "Roman", htmlLang: "ur-Latn", name: S.common.langRoman },
   { l: "ur", label: "اردو", htmlLang: "ur", name: S.common.langUr },
 ];
 
 /**
  * The language switch in the header, beside SOS (user, 2026-12-11: "switch languages immediately upon opening the
- * app"). Each option is written in its own script. It sets the main language (see withMainLang); showing two
- * languages side by side stays in Settings. The page redraws in place, so nothing on screen is lost.
+ * app"). Each option is written in its own script. The screen speaks one language: tapping the other switches to
+ * it. The page redraws in place, so nothing on screen is lost.
  */
 export function LangToggle({ className }: { className?: string }) {
   const langs = useLangs();
@@ -29,7 +29,7 @@ export function LangToggle({ className }: { className?: string }) {
   async function pick(l: Lang) {
     if (l === langs[0] && langs.length === 1) return;
     setPicked(l);
-    await savePref({ langs: withMainLang(langs, l) });
+    await savePref({ langs: [l] });
     start(() => router.refresh());
   }
   return (

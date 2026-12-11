@@ -5,14 +5,11 @@ export const onboarding = {
   // The language screen shows all three, because we don't know the family's language yet.
   chooseTitle: { en: "Choose your language", roman: "Apni zaban chunein", ur: "اپنی زبان چنیں" },
   chooseHint: {
-    en: "Pick one or more. Bloom 21 will speak to you in these languages, in the order you pick them.",
-    roman: "Ek ya zyada chunein. Bloom 21 aap se inhi zabanon mein, isi tarteeb se baat karega.",
-    ur: "ایک یا زیادہ چنیں۔ بلوم 21 آپ سے انہی زبانوں میں، اسی ترتیب سے بات کرے گا۔",
+    en: "Bloom 21 will speak to you in this language. With Urdu you can also type to Sage in Roman Urdu.",
+    roman: "Bloom 21 aap se isi zaban mein baat karega. Urdu ke saath aap Sage ko Roman Urdu mein bhi likh sakte hain.",
+    ur: "بلوم 21 آپ سے اسی زبان میں بات کرے گا۔ اردو کے ساتھ آپ سیج کو رومن اردو میں بھی لکھ سکتے ہیں۔",
   },
   romanExplain: { en: "Urdu written in English letters", roman: "Urdu, English huroof mein", ur: "اردو، انگریزی حروف میں" },
-  orderFirst: { en: "1st", roman: "Pehli", ur: "پہلی" },
-  orderSecond: { en: "2nd", roman: "Doosri", ur: "دوسری" },
-  orderThird: { en: "3rd", roman: "Teesri", ur: "تیسری" },
   emergencyHelp: { en: "Emergency? Get help now", roman: "Emergency? Abhi madad lein", ur: "ایمرجنسی؟ ابھی مدد لیں" },
 
   // /join

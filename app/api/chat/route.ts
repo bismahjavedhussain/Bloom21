@@ -45,12 +45,14 @@ export async function POST(req: NextRequest) {
   const prior = await prisma.message.findMany({ where: { conversationId }, orderBy: { createdAt: "asc" }, take: 20 });
   const history = prior.slice(-6).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
 
-  await prisma.message.create({ data: { conversationId, role: "user", content: image ? `${message}\n[📷 photo attached — not stored]` : message } });
+  const userMsg = await prisma.message.create({ data: { conversationId, role: "user", content: image ? `${message}\n[📷 photo attached — not stored]` : message } });
 
-  // The family's chosen languages: sent by the app, else the language cookie, else the profile. With none of these,
-  // null means "answer in the question's own language" (one generation, not three).
-  const langs: Lang[] | null = parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : body.langs)
-    ?? parseLangs(req.cookies.get(LANG_COOKIE)?.value) ?? parseLangs(user?.language);
+  // The family's language (English or Urdu): sent by the app, else the language cookie, else the profile. With none
+  // of these, null means "answer in the question's own language". An Urdu family can switch on "Translate to
+  // English" in Sage: the answer is then written in Urdu with its English translation (user, 2026-12-11).
+  const primary = (parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : body.langs)
+    ?? parseLangs(req.cookies.get(LANG_COOKIE)?.value) ?? parseLangs(user?.language))?.[0];
+  const langs: Lang[] | null = primary ? (primary === "ur" && body.translateEn === true ? ["ur", "en"] : [primary]) : null;
 
   const encoder = new TextEncoder();
   const convId = conversationId;
@@ -83,7 +85,14 @@ export async function POST(req: NextRequest) {
         // The "right now" moment from Sage's welcome (only a known id is accepted).
         moment: isMoment(body.moment) ? body.moment : null,
       })) {
-        if (ev.type === "meta") meta = ev;
+        if (ev.type === "meta") {
+          meta = ev;
+          // A Roman Urdu question from an Urdu family was turned into Urdu script: the chat history keeps that version,
+          // as the parent's bubble shows it.
+          if (ev.question && ev.question !== message) {
+            await prisma.message.update({ where: { id: userMsg.id }, data: { content: image ? `${ev.question}\n[📷 photo attached — not stored]` : ev.question } }).catch(() => {});
+          }
+        }
         if (ev.type === "emergency") { emergency = emergency || ev.text; emergencyByLang[ev.lang] = ev.text; }
         if (ev.type === "lang_done" && !ev.ok) failedLangs.push(ev.lang);
         if (ev.type === "done") { text = ev.text; texts = ev.texts; tookMs = ev.tookMs; }
