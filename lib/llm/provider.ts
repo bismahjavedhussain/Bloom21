@@ -212,8 +212,13 @@ export async function chatText(messages: Msg[], opts: ChatOpts = {}): Promise<st
 }
 
 /** Streams text deltas, removing any <think>...</think> block on the fly. */
+/** What we ask when a stream was cut off (the model then carries on from the exact point, tested 2026-12). */
+const CONTINUE = "Your answer was cut off. Continue it from exactly where it stopped, in the same language. Do not repeat anything already written and do not start over.";
+const MAX_CONTINUATIONS = 2;
+
 export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGenerator<string> {
   const model = chatModel(opts.light);
+  const filter = new ThinkFilter();
   const stream = await withRetry(() => getClient().chat.completions.create({
     model,
     messages: prepareMessages(messages, model),
@@ -222,28 +227,49 @@ export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGe
     stream: true,
   } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming), "stream");
 
-  const filter = new ThinkFilter();
-  let finish: string | null = null, chars = 0;
-  for await (const part of stream) {
-    finish = part.choices[0]?.finish_reason ?? finish;
-    const delta = part.choices[0]?.delta?.content || "";
+  let soFar = "", finish: string | null = null;
+  for await (const chunk of stream) {
+    finish = chunk.choices[0]?.finish_reason ?? finish;
+    const delta = chunk.choices[0]?.delta?.content || "";
     if (!delta) continue;
-    chars += delta.length;
+    soFar += delta;
     const out = filter.push(delta);
     if (out) yield out;
   }
+  // Another reason than "stop" (length, safety, recitation…): log it, keep what we have.
+  if (finish && finish !== "stop") console.warn(`[chatStream] ${model} stopped early: finish_reason=${finish} after ${soFar.length} characters`);
+
+  // No finish reason at all = Gemini closed the stream part-way, with no error. On the free tier it does this
+  // often (2026-12: 2–3 of 8 streams, one after 20 characters). Non-streamed requests were never cut off in the
+  // same test (overload comes back as a clear 503, which withRetry waits out), so fetch the REST in one
+  // non-streamed request and show it at once. Up to 2 tries; then report it, so the parent sees "try again".
+  if (!finish && getProvider() === "gemini") {
+    for (let k = 1; ; k++) {
+      console.warn(`[chatStream] ${model} closed the stream after ${soFar.length} characters; fetching the rest (${k}/${MAX_CONTINUATIONS})`);
+      try {
+        const res = await withRetry(() => getClient().chat.completions.create({
+          model,
+          messages: prepareMessages([...messages, { role: "assistant", content: soFar }, { role: "user", content: CONTINUE }], model),
+          temperature: opts.temperature ?? 0.3,
+          ...providerExtras(opts.maxTokens ?? 800),
+        } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming), "rest");
+        let more = stripThink(res.choices[0]?.message?.content || "");
+        if (more) {
+          // The rest restarts at a word boundary without its space ("Aap" + "ko pareshan" -> "Aapko"): add it.
+          if (/\S$/.test(soFar) && /^[\p{L}\p{N}]/u.test(more)) more = " " + more;
+          soFar += more;
+          const out = filter.push(more);
+          if (out) yield out;
+        }
+        if (res.choices[0]?.finish_reason === "stop" && more) break;
+      } catch (e) {
+        console.warn(`[chatStream] fetching the rest failed: ${(e as Error).message.slice(0, 120)}`);
+      }
+      if (k >= MAX_CONTINUATIONS) throw new Error("The answer stopped part-way (the AI service closed the connection). Please ask again.");
+    }
+  }
   const rest = filter.flush();
   if (rest) yield rest;
-  // A stream that ends for another reason than "stop" (length, safety, recitation…) leaves a cut-off answer:
-  // say so in the server log (Render → Logs).
-  if (finish && finish !== "stop") console.warn(`[chatStream] ${model} stopped early: finish_reason=${finish} after ${chars} characters`);
-  // No finish reason at all = Gemini closed the connection part-way (seen in testing: an answer that was only
-  // "Main"). That answer is incomplete: report it as an error, so the parent sees "couldn't answer, try again"
-  // instead of a silently cut-off answer. (Ollama always sends a finish reason.)
-  if (!finish && getProvider() === "gemini") {
-    console.warn(`[chatStream] ${model} closed the stream without finishing, after ${chars} characters`);
-    throw new Error("The answer stopped part-way (the AI service closed the connection). Please ask again.");
-  }
 }
 
 /**
