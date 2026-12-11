@@ -19,6 +19,8 @@ export interface AskBody {
   page?: string | null;
   /** The "right now" moment the parent picked on Sage's welcome (lib/agent/moments.ts). */
   moment?: string | null;
+  /** Urdu families: also give the answer in English, under the Urdu ("Translate to English" in Sage). */
+  translateEn?: boolean;
 }
 
 /** Ask Sage and read the answer as it streams. Throws on a network failure (check isNetworkError) or a bad status. */

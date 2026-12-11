@@ -142,7 +142,7 @@ async function micProblem(page, behavior, perm, stopAfterMs = 0) {
     r.check("…and the mic button is disabled rather than dead", await p2.page.$eval(tid("sage-mic"), (b) => b.disabled).catch(() => false));
 
     // Every way voice typing fails gets a plain explanation, and the mic never stays stuck on "listening".
-    const ch = await userPage(browser, DEMO.newMother, { width: 520, height: 1000 }, { langs: "en.ur" });
+    const ch = await userPage(browser, DEMO.newMother, { width: 520, height: 1000 }, { langs: "en" });
     await ch.page.evaluateOnNewDocument(fakeBrowser, "Google Chrome");
     await withoutServerStt(ch.page);
     await ch.page.goto(`${BASE}/sage`, { waitUntil: "networkidle0", timeout: 120000 });
@@ -150,7 +150,7 @@ async function micProblem(page, behavior, perm, stopAfterMs = 0) {
     r.check("Chrome (which has a speech service) gets no 'use Chrome' warning", !(await ch.page.$(tid("mic-hint"))));
     let x = await micProblem(ch.page, "not-allowed", "prompt");
     r.check("Microphone refused → says it is blocked and how to allow it, as an alert", x.problem === "blocked" && /blocked/i.test(x.text) && x.role === "alert", `${x.problem}: ${x.text.slice(0, 70)}`);
-    r.check("…in each chosen language (English and Urdu here)", /مائیکروفون/.test(x.text) && /microphone/i.test(x.text));
+    r.check("…in the screen's language (English here; one language since 2026-12-11)", /microphone/i.test(x.text) && !/مائیکروفون/.test(x.text));
     x = await micProblem(ch.page, "not-allowed", "granted");
     r.check("Refused although the microphone is allowed → the speech service, not the parent's setting", x.problem === "service", x.problem);
     x = await micProblem(ch.page, "network", "granted");

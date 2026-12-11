@@ -53,15 +53,19 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await settle();
     const urCard = await page.$eval(tid("lang-ur"), (e) => e.innerText).catch(() => "");
     r.check("Each language is offered in its own script (اردو for Urdu)", urCard.includes("اردو"));
-    await click(page, "lang-en");
-    await click(page, "lang-roman");
+    // English or Urdu, one of them; no Roman Urdu on screen (user, 2026-12-11)
+    r.check("Only English and Urdu are offered (no Roman Urdu)", !(await page.$(tid("lang-roman"))) && !!(await page.$(tid("lang-en"))) && !!(await page.$(tid("lang-ur"))));
+    await click(page, "lang-ur");
+    await click(page, "lang-en"); // a second tap replaces the first: one language
+    const pressed = await page.$$eval("[data-testid^='lang-'][aria-pressed='true']", (els) => els.map((e) => e.dataset.testid));
+    r.check("Choosing a second language replaces the first (one at a time)", JSON.stringify(pressed) === JSON.stringify(["lang-en"]), pressed.join(" "));
     await click(page, "lang-continue");
     await waitPath(page, /^\/join$/);
     const langCookie = (await page.cookies()).find((c) => c.name === "b21_langs");
-    r.check("Choosing English then Roman Urdu stores both, in that order", langCookie?.value === "en.roman", langCookie?.value);
+    r.check("Choosing English stores English alone", langCookie?.value === "en", langCookie?.value);
     r.check("…and leads to sign-up", pathOf(page) === "/join");
     await settle();
-    r.check("The sign-up screen shows both chosen languages", !!(await page.$("[lang='ur-Latn']")) && (await page.evaluate(() => document.documentElement.lang)) === "en");
+    r.check("The sign-up screen is in English only", (await page.evaluate(() => document.documentElement.lang)) === "en" && !(await page.$("[lang='ur-Latn']")) && !(await page.$("[lang='ur']:not([data-testid])")));
 
     // sign up
     await click(page, "mode-new");
@@ -76,9 +80,9 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     r.check("The code signs the new parent in and opens Sage", atSage, pathOf(page));
     await settle();
     const welcome = await page.$eval(tid("sage-welcome-line"), (e) => e.innerText).catch(() => "");
-    r.check("Sage greets: 'Hi, I’m Sage' (and in Roman Urdu: 'Salaam! Main Sage hoon')", welcome.includes("Hi, I’m Sage") && welcome.includes("Salaam! Main Sage hoon"), welcome.replace(/\s+/g, " "));
+    r.check("Sage greets: 'Hi, I’m Sage' (in English only, no Roman Urdu)", welcome.includes("Hi, I’m Sage") && !welcome.includes("Salaam! Main Sage hoon"), welcome.replace(/\s+/g, " "));
     const u = await prisma.user.findUnique({ where: { phone: NEW_PHONE } });
-    r.check("The account keeps the name, relationship and languages", u?.name === NAME && u?.relationship === "mother" && u?.language === "en,roman", u ? `${u.name}, ${u.relationship}, ${u.language}` : "no account");
+    r.check("The account keeps the name, relationship and language", u?.name === NAME && u?.relationship === "mother" && u?.language === "en", u ? `${u.name}, ${u.relationship}, ${u.language}` : "no account");
     const sess = (await page.cookies()).find((c) => c.name === "b21_session");
     r.check("The sign-in cookie lasts a year (so families don't sign in again and again)", !!sess && sess.expires * 1000 > Date.now() + 360 * DAY && sess.httpOnly, sess ? `${Math.round((sess.expires * 1000 - Date.now()) / DAY)} days` : "none");
 
@@ -90,7 +94,7 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     again.__errors = []; again.on("pageerror", (e) => again.__errors.push(e.message));
     await again.goto(`${BASE}/`, { waitUntil: "networkidle2", timeout: 120000 });
     r.check("After closing and reopening the browser, the parent is still signed in (straight to Sage)", pathOf(again) === "/sage", pathOf(again));
-    r.check("…and the languages are remembered too", !!(await again.$("[lang='ur-Latn']")));
+    r.check("…and the language is remembered too (English)", (await again.evaluate(() => document.documentElement.lang)) === "en");
 
     // ------------------------------------------------- C. the session slides forward
     const row = await prisma.session.findFirst({ where: { userId: u.id }, orderBy: { createdAt: "desc" } });
@@ -114,12 +118,11 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await click(again, "change-languages");
     await waitPath(again, /^\/welcome$/);
     await settle();
-    await click(again, "lang-en"); await click(again, "lang-roman"); // untick both…
-    await click(again, "lang-ur"); // …and choose Urdu only
+    await click(again, "lang-ur"); // choose Urdu (it replaces English)
     await click(again, "lang-continue");
     await waitPath(again, /^\/settings$/);
     await settle();
-    r.check("Languages can be changed from Settings (Urdu only → right-to-left)", (await again.evaluate(() => document.documentElement.dir)) === "rtl");
+    r.check("The language can be changed from Settings (Urdu → right-to-left)", (await again.evaluate(() => document.documentElement.dir)) === "rtl");
     const u2 = await prisma.user.findUnique({ where: { phone: NEW_PHONE } });
     r.check("…and the choice is saved to the account for other devices", u2?.language === "ur", u2?.language);
     await click(again, "sign-out");

@@ -1,8 +1,8 @@
 "use client";
 import { createContext, useContext, type ReactNode } from "react";
-import { ALL_LANGS, type Lang } from "@/lib/i18n";
+import { UI_LANGS, type Lang } from "@/lib/i18n";
 
-const LangsContext = createContext<Lang[]>(ALL_LANGS);
+const LangsContext = createContext<Lang[]>(UI_LANGS);
 
 /** Provides the visitor's chosen languages (read from the b21_langs cookie by the root layout) to client components. */
 export function LangProvider({ langs, children }: { langs: Lang[]; children: ReactNode }) {

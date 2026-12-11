@@ -5,7 +5,10 @@ import type { Facility } from "@/components/doctors/FacilityCard";
 /** The "meta" event from /api/chat (see AssistantEvent in lib/agent/assistant.ts). */
 export interface Meta {
   lang: Lang;
+  /** The languages this answer is written in (Urdu, plus English when "Translate to English" is on). */
   langs: Lang[];
+  /** The parent's question in Urdu script, when they typed Roman Urdu (their bubble then shows it). */
+  question?: string;
   triage: { level: "emergency" | "urgent" | "none"; matched: string[]; source: string };
   specialists: Facility[];
   specialty: string | null;

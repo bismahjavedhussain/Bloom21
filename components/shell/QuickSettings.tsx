@@ -6,19 +6,11 @@ import { TEXT_SCALES, type TextSize } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { T, useTx } from "@/components/i18n/T";
 import { cx } from "@/components/ui/cx";
+import { Switch } from "@/components/ui/Switch";
 import { TEXT_STEPS, currentTextSize, currentTheme, setSpeakBack, setTextSize, setTheme, speakBack, themeAfterNight } from "@/components/settings/prefs";
 
 const C = S.common;
 
-/** A switch: a real button with role="switch", so screen readers announce on/off. */
-function Switch({ on, onChange, label, testId }: { on: boolean; onChange: (v: boolean) => void; label: string; testId: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} data-testid={testId}
-      className={cx("press flex h-8 w-[3.25rem] shrink-0 items-center rounded-full p-[3px] transition-colors duration-300", on ? "justify-end bg-sage" : "justify-start bg-line-strong")}>
-      <span aria-hidden="true" className="h-[1.6rem] w-[1.6rem] rounded-full bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.25)]" />
-    </button>
-  );
-}
 
 /**
  * The account button opens quick settings (MASTER.md v3): night light, reading answers aloud, text size, and a link to
