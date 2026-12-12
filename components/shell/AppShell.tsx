@@ -1,6 +1,11 @@
 "use client";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { fmt, fmtDate } from "@/lib/i18n";
+import { S } from "@/lib/i18n/strings";
+import { T } from "@/components/i18n/T";
+import { useLangs } from "@/components/i18n/LangProvider";
 import { ShellContext, type ShellUser } from "./ShellContext";
 import { TabBar } from "./TabBar";
 import { SageHelper } from "@/components/sage/SageHelper";
@@ -13,6 +18,18 @@ function moodOf(path: string): string {
   if (path.startsWith("/settings") || path.startsWith("/admin") || path.startsWith("/voice-check")) return "settings";
   if (path.startsWith("/emergency")) return "emergency";
   return "sage";
+}
+
+/** A slim reminder at the top of every screen when a paid membership is about to end or has just ended. */
+function RenewBanner({ by, ended }: { by: string; ended: boolean }) {
+  const langs = useLangs();
+  const date = fmtDate(by, langs, { day: "numeric", month: "long" });
+  return (
+    <div className="mx-4 mt-[calc(0.5rem+env(safe-area-inset-top))] flex items-center gap-3 rounded-2xl bg-sun-tint px-3 py-2 text-subhead" role="status" data-testid="renew-banner">
+      <span className="min-w-0 flex-1"><T s={fmt(ended ? S.membership.renewGrace : S.membership.renewSoon, { date })} variant="stack" /></span>
+      <Link href="/membership" className="press inline-flex min-h-9 shrink-0 items-center rounded-full bg-surface px-3 font-bold text-tint"><T s={S.membership.renewTitle} /></Link>
+    </div>
+  );
 }
 
 /** Soft leaf sprigs around the frame on wide screens. Decorative only. */
@@ -46,7 +63,10 @@ export function AppShell({ user, children }: { user: ShellUser | null; children:
       <OuterLeaves />
       <div className="app-frame" data-mood={moodOf(path)} data-testid="app-frame">
         {/* Signed in, the Sage helper's orb floats above the tab bar: leave room so the last item never sits under it. */}
-        <main id="main" className={user ? "min-h-dvh pb-[calc(var(--tabbar-h,0px)+5.5rem)]" : "min-h-dvh pb-[calc(var(--tabbar-h,0px)+1.5rem)]"}>{children}</main>
+        <main id="main" className={user ? "min-h-dvh pb-[calc(var(--tabbar-h,0px)+5.5rem)]" : "min-h-dvh pb-[calc(var(--tabbar-h,0px)+1.5rem)]"}>
+          {user?.renew && <RenewBanner by={user.renew.by} ended={user.renew.ended} />}
+          {children}
+        </main>
         {user && <TabBar staff={staff} />}
         {user && <SageHelper />}
       </div>

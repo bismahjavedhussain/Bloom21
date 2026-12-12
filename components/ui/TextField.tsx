@@ -20,11 +20,12 @@ export const inputClass = (invalid?: boolean) =>
   cx("w-full min-h-12 rounded-[14px] bg-grouped px-4 py-3 text-ink placeholder:text-ink-2/80 outline-none transition-shadow",
     "focus:bg-surface focus:ring-2 focus:ring-tint", invalid && "ring-2 ring-alert");
 
-export function TextField({ label, hint, error, className, ...rest }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; className?: string } & Omit<ComponentProps<"input">, "className">) {
+/** `className` styles the whole field (label, hint); `inputClassName` the input box alone (e.g. spaced PIN digits). */
+export function TextField({ label, hint, error, className, inputClassName, ...rest }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; className?: string; inputClassName?: string } & Omit<ComponentProps<"input">, "className">) {
   const id = useId();
   return (
     <Field label={label} hint={hint} error={error} className={className} htmlFor={id}>
-      <input id={id} aria-invalid={!!error || undefined} {...rest} className={inputClass(!!error)} />
+      <input id={id} aria-invalid={!!error || undefined} {...rest} className={cx(inputClass(!!error), inputClassName)} />
     </Field>
   );
 }

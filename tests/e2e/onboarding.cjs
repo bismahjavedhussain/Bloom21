@@ -1,14 +1,16 @@
 /**
- * Onboarding and remembered sign-in, as a family meets them: languages first → create an account → code → Sage;
- * still signed in after closing and reopening the browser; the session slides; the gates; errors; sign-out.
+ * Onboarding and remembered sign-in, as a family meets them: languages first → create an account (details → PIN →
+ * payment, here with the collaboration code) → Sage; no sign-in codes anywhere (user, 2026-12-12); still signed in
+ * after closing and reopening the browser; the session slides; the gates; errors; staff; sign-out.
  *   node tests/e2e/onboarding.cjs
  * Creates one new account (deleted at the end) and restores the demo users' language settings it touches.
+ * The paid path (card / bank transfer, the admin confirming, renewals) is tests/e2e/membership.cjs.
  */
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
-const { BASE, DEMO, TEST_PIN, staffPassword, launchBrowser, userPage, sleep, reporter } = require("./helpers.cjs");
+const { BASE, DEMO, TEST_PIN, COLLAB_CODE, staffPassword, launchBrowser, userPage, sleep, reporter } = require("./helpers.cjs");
 
 const prisma = new PrismaClient();
 const r = reporter("Onboarding & sign-in");
@@ -19,38 +21,18 @@ const click = async (page, id) => (await page.waitForSelector(tid(id), { timeout
 const settle = () => sleep(1200); // fresh pages: let React attach its handlers
 const pathOf = (page) => new URL(page.url()).pathname;
 const DAY = 86400000;
+const NO_CODES = /6-digit code|sign-in code|send code|text message|WhatsApp|SMS/i; // nothing about codes, anywhere
 
-/** The code step of /join: read the demo code shown on screen, type it, verify. */
-async function enterCode(page, code) {
-  await page.waitForSelector(tid("join-code"), { timeout: 20000 });
-  const shown = code || (await page.$eval(tid("dev-code"), (e) => (e.innerText.match(/\d{6}/) || [])[0]).catch(() => null));
-  await page.type(tid("join-code"), shown || "");
-  await click(page, "join-verify");
-  return shown;
-}
-/**
- * The PIN step after the code (lib/pin.ts), if it appears: a new account creates TEST_PIN, an account with a PIN
- * gives it, staff give the staff password. Returns the mode shown ("create" | "enter" | "staff"), or null (no step:
- * e.g. the shared demo family accounts in demo mode).
- */
-async function answerPin(page) {
-  const step = await page.waitForSelector(tid("join-pin-step"), { timeout: 8000 }).catch(() => null);
-  if (!step) return null;
-  const mode = await step.evaluate((e) => e.dataset.mode);
-  await sleep(300);
-  await page.type(tid("join-pin"), mode === "staff" ? staffPassword() : TEST_PIN);
-  if (mode === "create") await page.type(tid("join-pin2"), TEST_PIN);
-  await click(page, "join-pin-submit");
-  return mode;
-}
-async function signInViaJoin(page, phone, next) {
+/** /join → I have an account: the number and the PIN (staff: switch to the staff password first). */
+async function signInViaJoin(page, phone, next, pin) {
   await page.goto(`${BASE}/join${next ? `?next=${encodeURIComponent(next)}` : ""}`, { waitUntil: "networkidle2", timeout: 120000 });
   await settle();
   await click(page, "mode-back");
+  const staff = phone === DEMO.admin || phone === DEMO.healthWorker;
+  if (staff) await click(page, "join-staff-toggle");
   await page.type(tid("join-phone"), phone);
+  await page.type(tid("join-signin-pin"), pin ?? (staff ? staffPassword() : TEST_PIN));
   await click(page, "join-submit");
-  await enterCode(page);
-  return answerPin(page);
 }
 const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new RegExp(src).test(location.pathname), { polling: 300, timeout: ms }, re.source).then(() => true).catch(() => false);
 
@@ -90,25 +72,49 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await page.$eval("[role='radiogroup'] [role='radio']", (b) => b.click()); // first relationship: mother
     await click(page, "join-consent");
     // The child's sex and birth month are required: the family's community tag (lib/community-tag.ts)
+    r.check("The sign-up screen says nothing about codes by text message or WhatsApp", !NO_CODES.test(await page.evaluate(() => document.body.innerText)));
     await click(page, "join-submit");
     const childAsked = await page.waitForFunction(() => /Choose boy or girl/.test(document.body.innerText) && /month and year your child was born/.test(document.body.innerText), { polling: 300, timeout: 8000 }).then(() => true).catch(() => false);
-    r.check("Sign-up needs the child's sex and birth month (the community tag) before a code is sent", childAsked && pathOf(page) === "/join" && !(await page.$(tid("join-code"))));
+    r.check("Sign-up needs the child's sex and birth month (the community tag) before going on", childAsked && pathOf(page) === "/join" && !(await page.$(tid("join-pin-step"))));
     await click(page, "join-child-male");
     await page.select(tid("join-child-month"), "03");
     await page.select(tid("join-child-year"), "2024");
     await click(page, "join-submit");
-    const code = await enterCode(page);
-    r.check("A 6-digit code is sent (shown on screen in demo mode)", /^\d{6}$/.test(code || ""));
-    const pinMode = await answerPin(page);
-    r.check("A new account must create a PIN after the code (codes are on screen; the PIN protects the account)", pinMode === "create", String(pinMode));
+    const pinStep = await page.waitForSelector(tid("join-pin-step"), { timeout: 20000 }).then(() => true).catch(() => false);
+    r.check("Step 2 is creating a PIN (no code is sent or asked for)", pinStep && !(await page.$(tid("join-code"))) && /Step 2 of 3/.test(await page.$eval(tid("join-step"), (e) => e.innerText).catch(() => "")));
+    await page.type(tid("join-pin"), TEST_PIN);
+    await page.type(tid("join-pin2"), "1357");
+    await click(page, "join-pin-submit");
+    r.check("Two different PINs are caught", await page.waitForFunction(() => /not the same/.test(document.body.innerText), { polling: 300, timeout: 8000 }).then(() => true).catch(() => false));
+    await page.$eval(tid("join-pin2"), (e) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(e, ""); e.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.type(tid("join-pin2"), TEST_PIN);
+    await click(page, "join-pin-submit");
+    await page.waitForSelector(tid("join-payment-step"), { timeout: 20000 });
+    const payText = await page.$eval(tid("join-payment-step"), (e) => e.innerText);
+    r.check("Step 3 is payment: 2,000 rupees a month", /Rs 2,000 a month/.test(payText), payText.slice(0, 80).replace(/\s+/g, " "));
+    r.check("…by card or bank transfer", !!(await page.$(tid("pay-card"))) && !!(await page.$(tid("pay-bank"))));
+    r.check("…with the question: a collaboration code for free access?", /Do you have a collaboration code for free access\?/.test(payText));
+    r.check("…and still nothing about codes by text message or WhatsApp", !NO_CODES.test(payText));
+    await click(page, "pay-has-code");
+    await page.waitForSelector(tid("pay-code"), { timeout: 5000 });
+    r.check("Ticking it asks for the code instead of a payment", !(await page.$(tid("pay-reference"))) && !(await page.$(tid("pay-card"))));
+    await page.type(tid("pay-code"), "1234");
+    await click(page, "pay-submit");
+    r.check("A wrong collaboration code is refused, clearly", await page.waitForFunction(() => /code isn't right/.test(document.body.innerText), { polling: 300, timeout: 10000 }).then(() => true).catch(() => false));
+    r.check("…and no account is made", !(await prisma.user.findUnique({ where: { phone: NEW_PHONE } })));
+    await page.$eval(tid("pay-code"), (e) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(e, ""); e.dispatchEvent(new Event("input", { bubbles: true })); });
+    await page.type(tid("pay-code"), COLLAB_CODE);
+    await click(page, "pay-submit");
     const atSage = await waitPath(page, /^\/sage$/);
-    r.check("The code and the new PIN sign the new parent in and open Sage", atSage, pathOf(page));
+    r.check("Code 7671 skips payment: the account is made and Sage opens", atSage, pathOf(page));
     await settle();
     const welcome = await page.$eval(tid("sage-welcome-line"), (e) => e.innerText).catch(() => "");
     r.check("Sage greets: 'Hi, I’m Sage' (in English only, no Roman Urdu)", welcome.includes("Hi, I’m Sage") && !welcome.includes("Salaam! Main Sage hoon"), welcome.replace(/\s+/g, " "));
     const u = await prisma.user.findUnique({ where: { phone: NEW_PHONE } });
     r.check("The account keeps the name, relationship and language", u?.name === NAME && u?.relationship === "mother" && u?.language === "en", u ? `${u.name}, ${u.relationship}, ${u.language}` : "no account");
     r.check("…and the child's sex and birth month, for the community tag", u?.childSex === "male" && u?.childBorn === "2024-03", u ? `${u.childSex}, ${u.childBorn}` : "no account");
+    r.check("…free access with the collaboration code: no payment, no end date", u?.plan === "collab" && !u?.paidUntil && (await prisma.payment.count({ where: { userId: u?.id } })) === 0, u ? `${u.plan}, ${u.paidUntil}` : "no account");
+    r.check("Only a hash of the PIN is stored", !!u?.pinHash && u.pinHash.startsWith("s1$") && !u.pinHash.includes(TEST_PIN));
     const sess = (await page.cookies()).find((c) => c.name === "b21_session");
     r.check("The sign-in cookie lasts a year (so families don't sign in again and again)", !!sess && sess.expires * 1000 > Date.now() + 360 * DAY && sess.httpOnly, sess ? `${Math.round((sess.expires * 1000 - Date.now()) / DAY)} days` : "none");
 
@@ -184,19 +190,15 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await waitPath(evil.page, /^\/sage$/, 20000);
     r.check("A next= link can't send a parent to another site (/\\evil.example)", new URL(evil.page.url()).origin === new URL(BASE).origin && pathOf(evil.page) === "/sage", evil.page.url());
 
-    // wrong code, then the right one
+    // a wrong PIN, then the right one (the new account from A, which has a PIN)
     const w = await userPage(others.browser, null);
-    await w.page.goto(`${BASE}/join`, { waitUntil: "networkidle2" });
-    await settle();
-    await click(w.page, "mode-back");
-    await w.page.type(tid("join-phone"), DEMO.newMother);
+    await signInViaJoin(w.page, NEW_PHONE, null, "9753");
+    r.check("A wrong PIN shows a clear message (the same one an unknown number gets)", await w.page.waitForFunction(() => /number and PIN don't match/.test(document.body.innerText), { polling: 300, timeout: 10000 }).then(() => true).catch(() => false));
+    r.check("…and empties the PIN box", (await w.page.$eval(tid("join-signin-pin"), (e) => e.value)) === "");
+    await w.page.type(tid("join-signin-pin"), TEST_PIN);
     await click(w.page, "join-submit");
-    const real = await w.page.waitForSelector(tid("dev-code")).then((e) => e.evaluate((x) => (x.innerText.match(/\d{6}/) || [])[0]));
-    await enterCode(w.page, real === "111111" ? "222222" : "111111");
-    r.check("A wrong code shows a clear message", await w.page.waitForFunction(() => /not right/i.test(document.body.innerText), { polling: 300, timeout: 10000 }).then(() => true).catch(() => false));
-    await w.page.$eval(tid("join-code"), (e) => { const s = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; s.call(e, ""); e.dispatchEvent(new Event("input", { bubbles: true })); });
-    await enterCode(w.page, real);
-    r.check("The right code then works", await waitPath(w.page, /^\/sage$/));
+    r.check("The right PIN then signs in", await waitPath(w.page, /^\/sage$/));
+    r.check("…and the earlier wrong try is forgiven", (await prisma.user.findUnique({ where: { phone: NEW_PHONE } }))?.pinFails === 0);
 
     // invalid number
     const n = await userPage(others.browser, null);
@@ -204,39 +206,43 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await settle();
     await click(n.page, "mode-back");
     await n.page.type(tid("join-phone"), "12345");
+    await n.page.type(tid("join-signin-pin"), TEST_PIN);
     await click(n.page, "join-submit");
     r.check("An invalid number gets a helpful message", await n.page.waitForFunction(() => /Pakistani mobile number/.test(document.body.innerText), { polling: 300, timeout: 10000 }).then(() => true).catch(() => false));
 
+    // signing up with a number that already has an account
+    await n.page.goto(`${BASE}/join`, { waitUntil: "networkidle2" });
+    await settle();
+    await n.page.type(tid("join-name"), "Someone Else");
+    await n.page.type(tid("join-phone"), NEW_PHONE);
+    await click(n.page, "join-child-female");
+    await n.page.select(tid("join-child-month"), "05");
+    await n.page.select(tid("join-child-year"), "2025");
+    await click(n.page, "join-consent");
+    await click(n.page, "join-submit");
+    r.check("Signing up with a number that has an account says so, before any PIN or payment", await n.page.waitForFunction(() => /already has a Bloom 21 account/.test(document.body.innerText), { polling: 300, timeout: 10000 }).then(() => true).catch(() => false) && !(await n.page.$(tid("join-pin-step"))));
+
     // a health worker gives the staff password, then lands on the registry
     const hw = await userPage(others.browser, null);
-    const hwMode = await signInViaJoin(hw.page, DEMO.healthWorker);
-    r.check("A health worker is asked for the staff password after the code", hwMode === "staff", String(hwMode));
-    r.check("…and with it lands on the registry dashboard", await waitPath(hw.page, /^\/admin$/), pathOf(hw.page));
+    await signInViaJoin(hw.page, DEMO.healthWorker);
+    r.check("A health worker signs in with the number and the staff password, and lands on the registry", await waitPath(hw.page, /^\/admin$/), pathOf(hw.page));
 
     // ------------------------------------------------- E. the PIN and staff password protect accounts (lib/pin.ts)
     const api = await userPage(others.browser, null);
     await api.page.goto(`${BASE}/join`, { waitUntil: "networkidle2" });
-    const tryPin = (phone, extra) => api.page.evaluate(async (ph, ex) => {
-      const otp = (b) => fetch("/api/auth/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, ...(await r.json()) }));
-      const a = await otp({ phone: ph });
-      return otp({ phone: ph, code: a.devCode, ...ex });
-    }, phone, extra);
-    const noPw = await tryPin(DEMO.admin, {});
-    r.check("The admin's on-screen code alone doesn't sign in: the staff password is asked for", noPw.needsPin === true && noPw.staff === true && !noPw.ok, JSON.stringify(noPw));
-    const badPw = await tryPin(DEMO.admin, { pin: "not-the-password" });
-    r.check("A wrong staff password is refused", badPw.status === 401 && badPw.code === "wrong_pin", JSON.stringify(badPw));
-    await prisma.user.update({ where: { phone: DEMO.admin }, data: { pinFails: 0 } }); // don't leave the demo admin a strike down
-    const famNoPin = await tryPin(NEW_PHONE, {});
-    r.check("A family account with a PIN: the code alone asks for the PIN", famNoPin.needsPin === true && !famNoPin.staff && !famNoPin.ok, JSON.stringify(famNoPin));
-    let last = null;
-    for (let i = 0; i < 5; i++) last = await tryPin(NEW_PHONE, { pin: "0000" });
-    r.check("Five wrong PINs in a row lock the account for 30 minutes", last.status === 429 && last.code === "pin_locked" && last.minutes === 30, JSON.stringify(last));
-    const evenRight = await tryPin(NEW_PHONE, { pin: TEST_PIN });
-    r.check("…and while locked, even the right PIN is refused", evenRight.status === 429 && evenRight.code === "pin_locked", JSON.stringify(evenRight));
-    const stored = await prisma.user.findUnique({ where: { phone: NEW_PHONE }, select: { pinHash: true } });
-    r.check("Only a hash of the PIN is stored", !!stored?.pinHash && stored.pinHash.startsWith("s1$") && !stored.pinHash.includes(TEST_PIN));
-    const demoFam = await tryPin(DEMO.newMother, {});
+    const tryPin = (phone, pin) => api.page.evaluate(async (ph, p) => {
+      const res = await fetch("/api/auth/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: ph, pin: p }) });
+      return { status: res.status, ...(await res.json()) };
+    }, phone, pin);
+    const noPw = await tryPin(DEMO.admin, "");
+    r.check("The admin can't sign in with the number alone", noPw.status === 401 && noPw.code === "wrong_login" && !noPw.ok, JSON.stringify(noPw));
+    const famPin = await tryPin(DEMO.admin, TEST_PIN);
+    r.check("…nor with a family-style PIN: staff need the staff password", famPin.status === 401 && !famPin.ok, JSON.stringify(famPin));
+    await prisma.user.update({ where: { phone: DEMO.admin }, data: { pinFails: 0 } }); // don't leave the demo admin strikes down
+    const demoFam = await tryPin(DEMO.newMother, "");
     r.check("The shared demo family account (demo mode only) signs in without a PIN", demoFam.ok === true, JSON.stringify(demoFam));
+    const oldRoute = await api.page.evaluate(async () => (await fetch("/api/auth/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: "03003333333" }) })).status);
+    r.check("There is no 'send a code' route any more (404)", oldRoute === 404, String(oldRoute));
 
     const errs = [...errsA, ...[v, bare, evil, w, n, hw, api].flatMap((x) => x.page.__errors)];
     r.check("No page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
@@ -245,7 +251,6 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* ignore */ } }, 2500);
     for (const x of restore) await prisma.user.update({ where: { id: x.id }, data: { language: x.language } }).catch(() => {});
     const gone = await prisma.user.deleteMany({ where: { phone: NEW_PHONE } }); // sessions go with it
-    await prisma.otp.deleteMany({ where: { phone: NEW_PHONE } });
     console.log(`(cleaned up ${gone.count} test account; restored ${restore.length} demo users' languages)`);
     await prisma.$disconnect();
     r.done();

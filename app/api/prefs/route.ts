@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSessionUser } from "@/lib/auth";
+import { getAccount } from "@/lib/auth";
 import { LANG_COOKIE, ONE_YEAR, TEXT_COOKIE, THEME_COOKIE, THEMES, parseLangs, serializeLangs } from "@/lib/i18n";
 import { TEXT_SCALES } from "@/lib/i18n/server";
 
@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     const langs = parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : String(body.langs));
     if (!langs) return NextResponse.json({ error: "bad_langs" }, { status: 400 });
     res.cookies.set(LANG_COOKIE, serializeLangs(langs), { ...opts, httpOnly: false });
-    const user = await getSessionUser();
+    const user = await getAccount();
     if (user) await prisma.user.update({ where: { id: user.id }, data: { language: langs.join(",") } });
   }
   if (body.theme !== undefined) {

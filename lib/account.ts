@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
  * happens or nothing does. The privacy page (/privacy) describes exactly this, so keep the two in step.
  *
  * Deleted:
- *   - the account, its sign-in sessions and sign-in codes;
+ *   - the account, its sign-in sessions, old sign-in codes and membership payment records (they cascade);
  *   - Sage chats, community posts (with their voice notes and translations), appointments;
  *   - test reports the person uploaded, breathing checks they made, callback requests for their number;
  *   - children this person registered themselves when no other account is linked to the child, with everything
@@ -20,7 +20,7 @@ export type DeleteResult = { ok: true; childrenDeleted: number; childrenUnlinked
 export async function deleteAccount(userId: string): Promise<DeleteResult> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, phone: true } });
   if (!user) return { ok: false, code: "not_found" };
-  // In a demo deployment everyone shares these accounts (codes are shown on screen): one visitor must not
+  // In a demo deployment everyone shares these accounts (they open without a PIN): one visitor must not
   // delete them for everybody.
   if (process.env.SHOW_DEV_OTP === "true" && DEMO_PHONES.includes(user.phone)) return { ok: false, code: "demo_account" };
 
@@ -49,7 +49,7 @@ export async function deleteAccount(userId: string): Promise<DeleteResult> {
     prisma.post.deleteMany({ where: { userId } }),
     prisma.otp.deleteMany({ where: { OR: [{ userId }, { phone: user.phone }] } }),
     prisma.guardian.updateMany({ where: { userId }, data: { userId: null } }),
-    prisma.user.delete({ where: { id: userId } }), // sessions cascade
+    prisma.user.delete({ where: { id: userId } }), // sessions and payments cascade
   ]);
   return { ok: true, childrenDeleted: ownIds.length, childrenUnlinked: unlink.size };
 }

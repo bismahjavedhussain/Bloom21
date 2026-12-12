@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
+import { hasAccess } from "@/lib/membership";
 
 export const SESSION_COOKIE = "b21_session";
 /** The cookie's name before the rename to Bloom 21. Still read so nobody is signed out by the rename. */
@@ -15,11 +16,12 @@ export const sessionCookieOptions = () => ({
 });
 
 /**
- * The signed-in user, or null. Memoised per request, so the layout, header and page share one lookup.
+ * The signed-in account, member or not, or null. Memoised per request, so the layout, header and page share one lookup.
  * Sliding expiry: a family that keeps using Bloom 21 stays signed in. Each use moves the end date to a year
  * from now, with at most one database write a day. middleware.ts refreshes the cookie itself.
+ * Only for what a family without a membership may still do: /membership, sign-up/in, languages, deleting the account.
  */
-export const getSessionUser = cache(async () => {
+export const getAccount = cache(async () => {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value || store.get(LEGACY_SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -31,10 +33,20 @@ export const getSessionUser = cache(async () => {
   return s.user;
 });
 
-/** For signed-in pages: the user, or a redirect to /join that comes back here afterwards. */
+/**
+ * The signed-in user with access to Bloom 21 (lib/membership.ts), or null. A paid account whose month has run out
+ * (or whose first payment isn't confirmed yet) counts as signed out everywhere this is used: every API and page.
+ */
+export const getSessionUser = cache(async () => {
+  const user = await getAccount();
+  return user && hasAccess(user) ? user : null;
+});
+
+/** For signed-in pages: the user; else a redirect to /join that comes back here afterwards, or to /membership. */
 export async function requireUser(next?: string) {
-  const user = await getSessionUser();
+  const user = await getAccount();
   if (!user) redirect(next ? `/join?next=${encodeURIComponent(next)}` : "/join");
+  if (!hasAccess(user)) redirect("/membership");
   return user;
 }
 

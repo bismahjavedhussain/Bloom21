@@ -66,17 +66,16 @@ async function launchBrowser({ args = [], headless = true, profile: keepProfile 
   return { browser, close };
 }
 
-/** Sign in as a phone number using the dev OTP shown by the API (separate cookie jar per browser context). */
 /**
- * Sign in with the dev code shown in demo mode. A number with no account yet signs up the way /join does
- * (the server answers {needsProfile} first and keeps the code valid), using `profile` (default: "E2E Parent", mother).
- */
-/**
- * After the code, accounts need a PIN (families) or the staff password (staff) (lib/pin.ts, 2026-12-11). Tests use
- * TEST_PIN for every family account they sign in to (an account without a PIN gets it on its first sign-in), and
- * STAFF_PASSWORD from the environment or umeed/.env for staff accounts.
+ * Sign in the way /join does: the mobile number and the PIN (lib/pin.ts; there are no sign-in codes since 2026-12-12).
+ * Tests use TEST_PIN for every family account (an account without a PIN takes it on its first sign-in; the shared
+ * demo families need none in demo mode) and STAFF_PASSWORD (from the environment or .env) for staff accounts.
+ * A number with no account yet signs up with the collaboration code (lib/membership.ts), so it's a free member,
+ * using `profile` (default: "E2E Parent", mother). Separate cookie jar per browser context.
  */
 const TEST_PIN = "2468";
+const COLLAB_CODE = "7671";
+const STAFF_PHONES = ["03000000000", "03001111111"];
 function staffPassword() {
   if (process.env.STAFF_PASSWORD) return process.env.STAFF_PASSWORD;
   try { return (fs.readFileSync(path.join(__dirname, "..", "..", ".env"), "utf8").match(/^STAFF_PASSWORD=(.*)$/m) || [])[1]?.trim() || ""; } catch { return ""; }
@@ -84,18 +83,15 @@ function staffPassword() {
 
 async function signIn(page, phone, profile = { name: "E2E Parent", relationship: "mother", childSex: "female", childBorn: "2025-06" }) {
   await page.goto(`${BASE}/join`, { waitUntil: "networkidle0", timeout: 120000 });
-  const res = await page.evaluate(async (ph, prof, testPin, staffPw) => {
-    const otp = (body) => fetch("/api/auth/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
-    const a = await otp({ phone: ph });
-    if (!a.devCode) return { ok: false, why: "no devCode (is SHOW_DEV_OTP=true?)" };
-    let body = { phone: ph, code: a.devCode };
-    let v = await otp(body);
-    if (v.needsProfile) { body = { ...body, ...prof }; v = await otp(body); }
-    if (v.needsNewPin) v = await otp({ ...body, newPin: testPin });
-    else if (v.needsPin) v = await otp({ ...body, pin: v.staff ? staffPw : testPin });
-    return v;
-  }, phone, profile, TEST_PIN, staffPassword());
-  if (!res.ok) throw new Error(`sign-in failed for ${phone}: ${res.why || res.error || res.code}`);
+  const res = await page.evaluate(async (ph, prof, pin, newPin, collab) => {
+    const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(async (r) => ({ status: r.status, ...(await r.json().catch(() => ({}))) }));
+    const v = await post("/api/auth/signin", { phone: ph, pin });
+    if (v.ok || v.code !== "wrong_login") return v;
+    const s = await post("/api/auth/signup", { phone: ph, ...prof, newPin, collabCode: collab });
+    return s.code === "phone_taken" ? v : s; // taken: the account exists with another PIN
+  }, phone, profile, STAFF_PHONES.includes(phone) ? staffPassword() : TEST_PIN, TEST_PIN, COLLAB_CODE);
+  if (!res.ok) throw new Error(`sign-in failed for ${phone}: ${res.error || res.code}`);
   return res;
 }
 
@@ -136,4 +132,4 @@ function reporter(name) {
   };
 }
 
-module.exports = { BASE, DEMO, TEST_PIN, staffPassword, launchBrowser, signIn, setLangs, userPage, sleep, reporter };
+module.exports = { BASE, DEMO, TEST_PIN, COLLAB_CODE, staffPassword, launchBrowser, signIn, setLangs, userPage, sleep, reporter };

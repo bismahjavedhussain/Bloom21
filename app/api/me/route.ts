@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSessionUser, LEGACY_SESSION_COOKIE, SESSION_COOKIE } from "@/lib/auth";
+import { getAccount, getSessionUser, LEGACY_SESSION_COOKIE, SESSION_COOKIE } from "@/lib/auth";
 import { deleteAccount } from "@/lib/account";
 import { cityInfo } from "@/lib/geo";
 import { parseBornMonth } from "@/lib/community-tag";
@@ -42,7 +42,7 @@ export async function PATCH(req: NextRequest) {
  * and signs out. The confirm word stops a stray request from doing it.
  */
 export async function DELETE(req: NextRequest) {
-  const user = await getSessionUser();
+  const user = await getAccount(); // also an account without a membership (lib/membership.ts)
   if (!user) return NextResponse.json({ code: "signed_out", error: "Please sign in" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   if (body?.confirm !== "delete") return NextResponse.json({ code: "confirm", error: "Confirmation missing" }, { status: 400 });
