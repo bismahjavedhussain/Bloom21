@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Compass, EyeOff, LoaderCircle, ShieldCheck } from "lucide-react";
+import { Check, Compass, EyeOff, LoaderCircle, ShieldCheck, X } from "lucide-react";
 import { fmt, type Msg } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { T, useTx } from "@/components/i18n/T";
@@ -57,6 +57,31 @@ export function ModerationActions({ id }: { id: string }) {
       <button type="button" disabled={busy} onClick={() => act("keep")} aria-label={tx(A.keepThis)}
         className="press inline-flex min-h-9 items-center gap-1 rounded-xl bg-grouped px-3 text-footnote font-semibold text-ink disabled:opacity-50">
         <ShieldCheck size={14} aria-hidden="true" /><T s={A.keep} />
+      </button>
+    </div>
+  );
+}
+
+/** A registry admin's decision on a family's payment (lib/membership.ts): confirm (one more month) or reject. */
+export function PaymentActions({ id }: { id: string }) {
+  const router = useRouter();
+  const tx = useTx();
+  const [busy, setBusy] = useState(false);
+  const act = async (action: "confirm" | "reject") => {
+    setBusy(true);
+    try { await fetch(`/api/admin/payment/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) }); } catch { /* retry on next click */ }
+    setBusy(false);
+    router.refresh();
+  };
+  return (
+    <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+      <button type="button" disabled={busy} onClick={() => act("confirm")} aria-label={tx(A.payConfirmThis)} data-testid="payment-confirm"
+        className="press inline-flex min-h-9 items-center gap-1 rounded-xl bg-sage-tint px-3 text-footnote font-semibold text-sage-ink disabled:opacity-50">
+        <Check size={14} aria-hidden="true" /><T s={A.payConfirm} />
+      </button>
+      <button type="button" disabled={busy} onClick={() => act("reject")} aria-label={tx(A.payRejectThis)} data-testid="payment-reject"
+        className="press inline-flex min-h-9 items-center gap-1 rounded-xl bg-grouped px-3 text-footnote font-semibold text-ink disabled:opacity-50">
+        <X size={14} aria-hidden="true" /><T s={A.payReject} />
       </button>
     </div>
   );

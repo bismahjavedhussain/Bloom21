@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getSessionUser } from "@/lib/auth";
+import { getAccount } from "@/lib/auth";
 import { LANG_COOKIE, TEXT_COOKIE, TEXT_SCALES, THEME_COOKIE, UI_LANGS, parseLangs, type Lang, type TextSize, type Theme } from "./index";
 
 /**
@@ -11,7 +11,7 @@ export async function getLangs(): Promise<Lang[]> {
   const c = await cookies();
   const fromCookie = parseLangs(c.get(LANG_COOKIE)?.value);
   if (fromCookie) return fromCookie;
-  const user = await getSessionUser();
+  const user = await getAccount(); // an account without a membership keeps its language too
   return parseLangs(user?.language) ?? UI_LANGS;
 }
 

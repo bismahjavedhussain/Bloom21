@@ -48,4 +48,19 @@ export const admin = {
   byProvince: { en: "Registrations by province", roman: "Sobay ke hisaab se registrations", ur: "صوبے کے لحاظ سے رجسٹریشنز" },
   topDistricts: { en: "Top districts", roman: "Sab se zyada zile", ur: "سب سے زیادہ اضلاع" },
   childrenN: { en: "{n} children", roman: "{n} bachay", ur: "{n} بچے" },
+
+  // Payments to check (registry admins only; lib/membership.ts)
+  paymentsTitle: { en: "Payments to check", roman: "Check karne wali adaigiyan", ur: "چیک کرنے والی ادائیگیاں" },
+  paymentsHint: {
+    en: "Find each payment in the bank statement or the card partner's dashboard by its reference, then confirm it. Confirming opens the account for one month; rejecting asks the family to send it again.",
+    roman: "Har adaigi ko us ke reference se bank statement ya card partner ke dashboard mein dhoondein, phir tasdeeq karein. Tasdeeq se account ek mahine ke liye khul jata hai; rad karne par khandan se dobara bhejne ko kaha jata hai.",
+    ur: "ہر ادائیگی کو اس کے حوالہ نمبر سے بینک اسٹیٹمنٹ یا کارڈ پارٹنر کے ڈیش بورڈ میں ڈھونڈیں، پھر تصدیق کریں۔ تصدیق سے اکاؤنٹ ایک مہینے کے لیے کھل جاتا ہے؛ رد کرنے پر خاندان سے دوبارہ بھیجنے کو کہا جاتا ہے۔",
+  },
+  payConfirm: { en: "Confirm", roman: "Tasdeeq", ur: "تصدیق" },
+  payConfirmThis: { en: "Confirm this payment", roman: "Is adaigi ki tasdeeq karein", ur: "اس ادائیگی کی تصدیق کریں" },
+  payReject: { en: "Reject", roman: "Rad karein", ur: "رد کریں" },
+  payRejectThis: { en: "Reject this payment", roman: "Yeh adaigi rad karein", ur: "یہ ادائیگی رد کریں" },
+  payFirst: { en: "First month", roman: "Pehla mahina", ur: "پہلا مہینہ" },
+  payRenewal: { en: "Renewal", roman: "Tajdeed", ur: "تجدید" },
+  noPayments: { en: "No payments waiting.", roman: "Koi adaigi intezar mein nahi.", ur: "کوئی ادائیگی انتظار میں نہیں۔" },
 } satisfies Record<string, Msg>;

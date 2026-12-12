@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { getSessionUser } from "@/lib/auth";
+import { getAccount } from "@/lib/auth";
 import { S } from "@/lib/i18n/strings";
 import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,7 +15,7 @@ const L = S.legal;
 export const dynamic = "force-dynamic";
 
 export default async function DeleteAccountPage() {
-  const user = await getSessionUser();
+  const user = await getAccount(); // also an account without a membership (lib/membership.ts)
   return (
     <div>
       <PageHeader title={L.deleteTitle} icon={<Trash2 size={24} aria-hidden="true" />} hue="alert" />

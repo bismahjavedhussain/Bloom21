@@ -33,9 +33,9 @@ export default function PrivacyPage() {
       <div className="mx-auto max-w-[760px] space-y-4 px-4 pb-8" data-testid="privacy-page">
         <T s={L.intro} variant="block" />
         {demo && <div className="alert-panel rounded-2xl p-3 text-subhead font-semibold" data-testid="privacy-demo"><T s={L.demoNote} variant="block" /></div>}
-        <Section title={L.collectH} items={[L.collectAccount, L.collectChild, L.collectChats, L.collectBreathing, L.collectReports, L.collectCommunity, L.collectOther]} />
+        <Section title={L.collectH} items={[L.collectAccount, L.collectPayments, L.collectChild, L.collectChats, L.collectBreathing, L.collectReports, L.collectCommunity, L.collectOther]} />
         <Section title={L.useH} items={[L.useBody]} />
-        <Section title={L.sharedH} items={[L.sharedAi, L.sharedVoice, L.sharedHosting]} />
+        <Section title={L.sharedH} items={[L.sharedAi, L.sharedVoice, L.sharedHosting, L.sharedPayments]} />
         <Section title={L.deleteH} items={[L.deleteBody]}>
           <p className="text-subhead"><T s={L.deleteLinkLead} />{" "}
             <Link href="/delete-account" className="font-bold text-tint underline" data-testid="privacy-delete-link" dir="ltr">/delete-account</Link>

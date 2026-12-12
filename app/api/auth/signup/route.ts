@@ -1,0 +1,86 @@
+import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { normalizePhone, createSession } from "@/lib/auth";
+import { cityInfo } from "@/lib/geo";
+import { parseLangs } from "@/lib/i18n";
+import { PIN_RE, hashPin } from "@/lib/pin";
+import { parseBornMonth } from "@/lib/community-tag";
+import { checkCollabCode, MONTHLY_FEE_PKR, parsePaymentChoice, paymentConfig } from "@/lib/membership";
+import { clientIp, limited, record } from "@/lib/ratelimit";
+
+export const runtime = "nodejs";
+
+const RELATIONSHIPS = ["mother", "father", "grandparent", "other", "health_worker"];
+const fail = (code: string, error: string, status: number) => NextResponse.json({ code, error }, { status });
+const TAKEN = () => fail("phone_taken", "This number already has a Bloom 21 account. Sign in instead.", 409);
+
+/**
+ * Creating an account (/join → New here): details, then a PIN, then payment (lib/membership.ts).
+ *   POST {step:"check", phone}  → {ok} or phone_taken, after the details screen, so nobody fills in a payment for a
+ *                                 number that can't be used.
+ *   POST {phone, name, relationship, city?, childSex?, childBorn?, langs?, newPin, collabCode}  → a free account
+ *        (plan "collab") with a correct collaboration code, signed in → {ok, next:"/sage"}
+ *   POST {…same details, newPin, method:"card"|"bank", reference}  → a paid account waiting for its first payment to be
+ *        confirmed (plan "paid", no paidUntil yet), signed in → {ok, next:"/membership"}
+ *
+ * Without sign-in codes nothing proves the number belongs to whoever types it, so a number that already has an
+ * account has to say so (phone_taken). Limited per visitor, so nobody can check many numbers.
+ */
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({}));
+  const phone = normalizePhone(String(body.phone || ""));
+  if (!phone) return fail("bad_phone", "Enter a valid Pakistani mobile number, e.g. 03001234567", 400);
+
+  const ip = clientIp(req);
+  const perVisitor = process.env.SHOW_DEV_OTP === "true" ? 1000 : 20; // demo mode: the whole test suite runs from one PC
+  if (limited(`signup:${ip}`, perVisitor, 15 * 60000)) return fail("too_many", "Too many tries. Please wait 15 minutes.", 429);
+  record(`signup:${ip}`);
+  if (await prisma.user.findUnique({ where: { phone }, select: { id: true } })) return TAKEN();
+  if (body.step === "check") return NextResponse.json({ ok: true });
+
+  const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (!name) return fail("bad_name", "Please write your name.", 400);
+  const relationship = RELATIONSHIPS.includes(body.relationship) ? body.relationship : "other";
+  const cityRaw = String(body.city || "").trim().slice(0, 60);
+  const city = cityRaw ? cityInfo(cityRaw)?.name ?? cityRaw : null;
+  const langs = parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : body.langs);
+  // The child's sex and birth month: the family's community tag (lib/community-tag.ts). Not asked of health workers.
+  const childSex = body.childSex === "male" || body.childSex === "female" ? body.childSex : null;
+  const childBorn = parseBornMonth(body.childBorn);
+  if (relationship !== "health_worker" && (!childSex || !childBorn)) return fail("child_info", "Please choose your child's sex and birth month.", 400);
+  const newPin = String(body.newPin ?? "").trim();
+  if (!PIN_RE.test(newPin)) return fail("bad_pin", "Use 4 to 6 digits.", 400);
+
+  const choice = parsePaymentChoice(body, paymentConfig());
+  if ("error" in choice) {
+    const msg = { payment_required: "Choose how to pay, or enter a collaboration code.", method_unavailable: "That way of paying isn't open yet.", bad_reference: "Write the receipt or transaction number." };
+    return fail(choice.error, msg[choice.error], 400);
+  }
+  if (choice.kind === "collab") {
+    const c = checkCollabCode(choice.code, ip);
+    if (c === "too_many") return fail("too_many", "Too many wrong codes. Please wait 15 minutes.", 429);
+    if (c === "wrong") return fail("bad_collab", "That collaboration code isn't right.", 400);
+  }
+
+  const free = choice.kind === "collab";
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: {
+        phone, name, relationship, city, language: langs ? langs.join(",") : "ur", pinHash: hashPin(newPin),
+        ...(relationship === "health_worker" ? {} : { childSex, childBorn }),
+        plan: free ? "collab" : "paid",
+        ...(choice.kind === "pay" ? { payments: { create: { method: choice.method, reference: choice.reference, amountPkr: MONTHLY_FEE_PKR } } } : {}),
+      },
+    });
+  } catch (e) {
+    // two sign-ups for one number at the same moment
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return TAKEN();
+    throw e;
+  }
+  // Link any registry entries where this phone is the guardian.
+  await prisma.guardian.updateMany({ where: { phone, userId: null }, data: { userId: user.id } });
+  await createSession(user.id);
+  return NextResponse.json({ ok: true, role: user.role, plan: user.plan, next: free ? "/sage" : "/membership" });
+}

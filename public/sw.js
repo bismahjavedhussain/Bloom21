@@ -105,10 +105,12 @@ self.addEventListener("fetch", (event) => {
   if (req.method === "POST" && url.pathname === "/api/auth/logout") { event.respondWith(authChange(event, true)); return; }
   // Deleting the account signs out too: drop the saved pages that show the deleted person's name and children.
   if (req.method === "DELETE" && url.pathname === "/api/me") { event.respondWith(authChange(event, true)); return; }
-  if (req.method === "POST" && url.pathname === "/api/auth/otp") {
-    // Only the second step (the code check) signs someone in.
-    const isSignIn = req.clone().json().then((b) => !!(b && b.code)).catch(() => false);
-    event.respondWith(authChange(event, isSignIn));
+  // Signing in (number + PIN), or creating an account (not its "is this number free?" check), changes who is
+  // signed in: drop the saved pages that show the previous person.
+  if (req.method === "POST" && url.pathname === "/api/auth/signin") { event.respondWith(authChange(event, true)); return; }
+  if (req.method === "POST" && url.pathname === "/api/auth/signup") {
+    const creates = req.clone().json().then((b) => !!b && b.step !== "check").catch(() => false);
+    event.respondWith(authChange(event, creates));
     return;
   }
   if (req.method !== "GET" || url.pathname.startsWith("/api/")) return;

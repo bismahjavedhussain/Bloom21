@@ -27,6 +27,12 @@ model User {
   pinHash        String?
   pinFails       Int       @default(0)
   pinLockedUntil DateTime? // after 5 wrong PINs in a row: locked for 30 minutes
+  // Membership (lib/membership.ts, 2026-12-12): "paid" (2000 PKR a month; open until paidUntil + 7 days),
+  // "collab" (joined free with a collaboration code) or "free". The default "free" covers the accounts from before
+  // paid sign-up, staff and the demo accounts: /api/auth/signup always sets the plan, and nothing else creates families.
+  plan          String    @default("free")
+  paidUntil     DateTime? // "paid": the end of the last confirmed month
+  payments      Payment[]
   createdAt     DateTime  @default(now())
   sessions      Session[]
   appointments  Appointment[]
@@ -37,6 +43,26 @@ model User {
   otps          Otp[]
 }
 
+/// A membership payment (lib/membership.ts): one month, by card (the payment partner's own page) or bank transfer,
+/// checked by hand by an admin (/admin). Card numbers never reach Bloom 21: only the receipt or transaction number
+/// the family types. Deleted with the account.
+model Payment {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method     String // card | bank
+  amountPkr  Int
+  reference  String // the receipt / transaction number from the bank or the card payment page
+  status     String    @default("pending") // pending | confirmed | rejected
+  createdAt  DateTime  @default(now())
+  reviewedAt DateTime?
+  reviewedBy String? // the admin's name
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// Sign-in codes: no longer used (sign-in is the number and the PIN since 2026-12-12). Kept so old rows can be
+/// deleted with an account and no destructive migration is needed.
 model Otp {
   id        String   @id @default(cuid())
   phone     String

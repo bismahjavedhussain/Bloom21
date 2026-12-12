@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardList, Compass, Phone, ShieldAlert, Volume2 } from "lucide-react";
+import { ClipboardList, Compass, Phone, ShieldAlert, Volume2, Wallet } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { scanRegistry } from "@/lib/care/navigator";
@@ -15,7 +15,7 @@ import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
-import { AdminActions, CallbackDone, ModerationActions } from "@/components/AdminActions";
+import { AdminActions, CallbackDone, ModerationActions, PaymentActions } from "@/components/AdminActions";
 import { VoicePlayer } from "@/components/VoiceNote";
 import { groupText } from "@/components/community/groups";
 
@@ -63,6 +63,10 @@ export default async function Admin() {
     prisma.conversation.count(),
     prisma.message.count({ where: { role: "assistant", triage: { contains: "\"level\":\"emergency\"" } } }),
   ]);
+  // Payments to check (lib/membership.ts): registry admins only, oldest first
+  const payments = user.role === "admin"
+    ? await prisma.payment.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" }, take: 50, include: { user: { select: { name: true, phone: true, paidUntil: true } } } })
+    : [];
   const reminders = await scanRegistry();
   const high = reminders.filter((r) => r.risk === "high");
   const prio = { urgent: 0, high: 1, normal: 2 } as Record<string, number>;
@@ -97,6 +101,27 @@ export default async function Admin() {
             </div>
           ))}
         </div>
+
+        {user.role === "admin" && (
+          <Section id="payments" title={A.paymentsTitle} hint={A.paymentsHint} icon={<Wallet size={18} className="text-ink-2" aria-hidden="true" />}>
+            <ul className="max-h-[28rem] divide-y divide-line overflow-auto" data-testid="payments">
+              {payments.map((p) => (
+                <li key={p.id} data-payment-id={p.id} className="flex items-start gap-3 py-3 text-subhead">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div><b dir="auto">{p.user.name || "—"}</b> · <span dir="ltr">{p.user.phone}</span></div>
+                    <div className="text-footnote text-ink-2">
+                      <T s={p.method === "card" ? S.membership.card : S.membership.bank} /> · <T s={fmt(S.membership.amountValue, { amount: p.amountPkr.toLocaleString("en-US") })} /> ·{" "}
+                      <T s={p.user.paidUntil ? A.payRenewal : A.payFirst} /> · {when(p.createdAt)}
+                    </div>
+                    <div className="break-all font-mono font-semibold" dir="ltr">{p.reference}</div>
+                  </div>
+                  <PaymentActions id={p.id} />
+                </li>
+              ))}
+              {!payments.length && <li className="py-2 text-subhead text-ink-2"><T s={A.noPayments} /></li>}
+            </ul>
+          </Section>
+        )}
 
         <div className="grid gap-5 lg:grid-cols-2">
           <Section title={A.callbacks} hint={A.callbacksHint} icon={<Phone size={18} className="text-ink-2" aria-hidden="true" />}>

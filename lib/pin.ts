@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 
 /**
- * Sign-in PIN and staff password (2026-12-11). While sign-in codes are shown on screen (no SMS yet), the code alone
- * would let anyone who knows a phone number open that family's records, or the registry. So:
- *   - families choose a 4–6 digit PIN when they first sign in, and give it on every new phone;
+ * Sign-in PIN and staff password (2026-12-11). Since 2026-12-12 there are no sign-in codes at all (user: nothing by
+ * text message or WhatsApp): the mobile number and this PIN are the whole sign-in (app/api/auth/signin). So:
+ *   - families choose a 4–6 digit PIN when they create their account (/join step 2), and give it on every new phone;
  *   - staff (any role but "parent") give STAFF_PASSWORD, set by the owner in the server's environment; without it set,
  *     staff can't sign in at all;
  *   - 5 wrong in a row lock the account for 30 minutes (a 4-digit PIN can't be guessed by trying them all);

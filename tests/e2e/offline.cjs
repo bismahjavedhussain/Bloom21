@@ -145,7 +145,7 @@ async function pagesMentioning(page, words) {
       await press(page, "breath-see-result");
       const result = await waitText(page, "below the fast-breathing limit", 10000);
       r.check("Counting breaths works fully offline and gives the result", result);
-      r.check("…and says it is kept on the phone until back online", await has(page, "saved on this phone"));
+      r.check("…and says it is kept until back online", await waitText(page, "The result is saved and added to the record", 5000));
     }
 
     const cm = await visit(page, "/community/newborn");

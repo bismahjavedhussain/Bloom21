@@ -25,7 +25,8 @@ export const onboarding = {
   yourName: { en: "Your name", roman: "Aap ka naam", ur: "آپ کا نام" },
   yourNameHint: { en: "Other parents see this name in the community.", roman: "Community mein doosre walidain yahi naam dekhenge.", ur: "کمیونٹی میں دوسرے والدین یہی نام دیکھیں گے۔" },
   mobile: { en: "Mobile number", roman: "Mobile number", ur: "موبائل نمبر" },
-  mobileHint: { en: "We send a 6-digit code to this number. We never share it.", roman: "Is number par 6 hindson ka code bhejenge. Hum yeh number kisi ko nahi dete.", ur: "اس نمبر پر 6 ہندسوں کا کوڈ بھیجیں گے۔ ہم یہ نمبر کسی کو نہیں دیتے۔" },
+  mobileHint: { en: "You'll sign in with this number and a PIN. We never share it.", roman: "Aap is number aur PIN se sign in karenge. Hum yeh number kisi ko nahi dete.", ur: "آپ اس نمبر اور پن سے سائن اِن کریں گے۔ ہم یہ نمبر کسی کو نہیں دیتے۔" },
+  mobileBackHint: { en: "The number you joined Bloom 21 with.", roman: "Woh number jis se aap Bloom 21 mein shamil hue.", ur: "وہ نمبر جس سے آپ بلوم 21 میں شامل ہوئے۔" },
   relationship: { en: "Your relationship to the child", roman: "Bachay se aap ka rishta", ur: "بچے سے آپ کا رشتہ" },
   relMother: { en: "Mother", roman: "Ammi", ur: "والدہ" },
   relFather: { en: "Father", roman: "Abbu", ur: "والد" },
@@ -44,24 +45,28 @@ export const onboarding = {
     roman: "Main razi hoon ke Bloom 21 meri maloomat mehfooz rakhe aur sirf mere bachay ki dekhbhaal ke liye istemal kare.",
     ur: "میں راضی ہوں کہ بلوم 21 میری معلومات محفوظ رکھے اور صرف میرے بچے کی دیکھ بھال کے لیے استعمال کرے۔",
   },
-  sendCode: { en: "Send code", roman: "Code bhejein", ur: "کوڈ بھیجیں" },
-  codeSent: { en: "We sent a 6-digit code to {phone}.", roman: "Humne {phone} par 6 hindson ka code bheja hai.", ur: "ہم نے {phone} پر 6 ہندسوں کا کوڈ بھیجا ہے۔" },
-  code: { en: "6-digit code", roman: "6 hindson ka code", ur: "6 ہندسوں کا کوڈ" },
-  verify: { en: "Confirm and continue", roman: "Tasdeeq kar ke aage barhein", ur: "تصدیق کر کے آگے بڑھیں" },
-  resend: { en: "Send a new code", roman: "Naya code bhejein", ur: "نیا کوڈ بھیجیں" },
-  changeNumber: { en: "Change number", roman: "Number badlein", ur: "نمبر بدلیں" },
+  next: { en: "Continue", roman: "Aage barhein", ur: "آگے بڑھیں" },
+  back: { en: "Back", roman: "Wapas", ur: "واپس" },
+  stepOf: { en: "Step {n} of 3", roman: "Qadam {n} (3 mein se)", ur: "مرحلہ {n} (3 میں سے)" },
+  signIn: { en: "Sign in", roman: "Sign in karein", ur: "سائن اِن کریں" },
   changeLanguage: { en: "Change language", roman: "Zaban badlein", ur: "زبان بدلیں" },
-  devCode: { en: "Your sign-in code: {code}", roman: "Aap ka sign-in code: {code}", ur: "آپ کا سائن اِن کوڈ: {code}" },
-  needsProfile: {
-    en: "This number is new to Bloom 21. Tell us your name to finish creating your account.",
-    roman: "Yeh number Bloom 21 par naya hai. Account mukammal karne ke liye apna naam batayein.",
-    ur: "یہ نمبر بلوم 21 پر نیا ہے۔ اکاؤنٹ مکمل کرنے کے لیے اپنا نام بتائیں۔",
-  },
   rememberNote: {
-    en: "You'll stay signed in on this phone, so you won't need a code each time.",
-    roman: "Aap is phone par sign in rahenge, har dafa code ki zaroorat nahi hogi.",
-    ur: "آپ اس فون پر سائن ان رہیں گے، ہر دفعہ کوڈ کی ضرورت نہیں ہوگی۔",
+    en: "You'll stay signed in on this phone.",
+    roman: "Aap is phone par sign in rahenge.",
+    ur: "آپ اس فون پر سائن اِن رہیں گے۔",
   },
+  errPhoneTaken: {
+    en: "This number already has a Bloom 21 account. Choose “I have an account” to sign in.",
+    roman: "Is number ka Bloom 21 account pehle se hai. Sign in ke liye “Mera account hai” chunein.",
+    ur: "اس نمبر کا بلوم 21 اکاؤنٹ پہلے سے ہے۔ سائن اِن کے لیے «میرا اکاؤنٹ ہے» چنیں۔",
+  },
+  errWrongLogin: {
+    en: "That number and PIN don't match an account. Please check both.",
+    roman: "Yeh number aur PIN kisi account se nahi milte. Dono check karein.",
+    ur: "یہ نمبر اور پن کسی اکاؤنٹ سے نہیں ملتے۔ دونوں چیک کریں۔",
+  },
+  staffSwitch: { en: "Staff member? Use your staff password", roman: "Staff member hain? Staff password istemal karein", ur: "اسٹاف ممبر ہیں؟ اسٹاف پاس ورڈ استعمال کریں" },
+  familySwitch: { en: "Family? Sign in with your PIN", roman: "Khandan? Apne PIN se sign in karein", ur: "خاندان؟ اپنے پن سے سائن اِن کریں" },
   errName: { en: "Please write your name.", roman: "Apna naam likhein.", ur: "اپنا نام لکھیں۔" },
   // The child, asked at sign-up for the community tag (lib/community-tag.ts). Not asked of health workers.
   childTitle: { en: "Your child with Down syndrome", roman: "Aap ka Down syndrome wala bacha", ur: "آپ کا ڈاؤن سنڈروم والا بچہ" },
@@ -77,12 +82,9 @@ export const onboarding = {
   errChildBorn: { en: "Choose the month and year your child was born.", roman: "Bachay ki paidaish ka mahina aur saal chunein.", ur: "بچے کی پیدائش کا مہینہ اور سال چنیں۔" },
   errPhone: { en: "Enter a Pakistani mobile number, e.g. 0300 1234567.", roman: "Pakistani mobile number likhein, jaise 0300 1234567.", ur: "پاکستانی موبائل نمبر لکھیں، جیسے ⁦0300 1234567⁩۔" }, // isolated: inside Urdu the two groups showed reversed
   errConsent: { en: "Please agree to continue.", roman: "Aage barhne ke liye razamandi dein.", ur: "آگے بڑھنے کے لیے رضامندی دیں۔" },
-  errCode: { en: "Enter the 6-digit code.", roman: "6 hindson ka code likhein.", ur: "6 ہندسوں کا کوڈ لکھیں۔" },
-  errWrongCode: { en: "That code is not right. Please check it and try again.", roman: "Yeh code durust nahi. Check kar ke dobara likhein.", ur: "یہ کوڈ درست نہیں۔ چیک کر کے دوبارہ لکھیں۔" },
-  errExpired: { en: "This code has expired. Please ask for a new one.", roman: "Is code ki muddat khatam ho gayi. Naya code mangwayein.", ur: "اس کوڈ کی مدت ختم ہو گئی۔ نیا کوڈ منگوائیں۔" },
   errTooMany: { en: "Too many tries. Please wait 15 minutes and try again.", roman: "Bohat zyada koshishen. 15 minute baad dobara koshish karein.", ur: "بہت زیادہ کوششیں۔ 15 منٹ بعد دوبارہ کوشش کریں۔" },
 
-  // PIN and staff password after the code (lib/pin.ts)
+  // The PIN (families) and staff password (staff): lib/pin.ts
   pinEnterTitle: { en: "Enter your PIN", roman: "Apna PIN likhein", ur: "اپنا پن درج کریں" },
   pinEnterHint: {
     en: "The 4-digit PIN you chose when you joined Bloom 21.",

@@ -25,9 +25,22 @@ services:
         value: "768"
       - key: GEMINI_REASONING_EFFORT # from `npm run gemini:check`; leave empty if it printed none
         sync: false
-      # Demo deployment: sign-in codes are shown on screen (there is no SMS service yet). Demo accounts only.
+      # Demo mode: the shared demo family accounts open without a PIN (sign-in is the number + PIN; no codes).
       - key: SHOW_DEV_OTP
         value: "true"
+      # Membership, 2000 PKR a month (lib/membership.ts). Each way of paying shows once its values are set here;
+      # the admin confirms payments in /admin. Card: the payment partner's hosted payment page (https).
+      - key: CARD_PAYMENT_URL
+        sync: false
+      - key: BANK_NAME
+        sync: false
+      - key: BANK_ACCOUNT_TITLE
+        sync: false
+      - key: BANK_IBAN
+        sync: false
+      # Collaboration codes for free access, comma-separated; unset or empty = 7671, "none" = no codes.
+      - key: COLLAB_CODES
+        sync: false
       # Demo accounts, fake children and staged posts: "1" for this public demo; "0" for KDSP's real service
       # (then only hospitals and community groups are created).
       - key: SEED_DEMO
@@ -36,8 +49,8 @@ services:
       # parent in crisis, the breathing check and the emergency page are never limited). Remove to switch it off.
       - key: SAGE_DAILY_LIMIT
         value: "20"
-      # Staff (admin, health workers) must give this password after the sign-in code, so the on-screen codes can't
-      # open the registry. Set it in Render → Environment; share it only with KDSP staff.
+      # Staff (admin, health workers) sign in with their number and this password. Set it in Render → Environment;
+      # share it only with KDSP staff.
       - key: STAFF_PASSWORD
         sync: false
       # Google Play (docs/PLAY_STORE.md): filled in after building the Android app; empty until then.

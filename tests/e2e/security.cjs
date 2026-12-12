@@ -4,20 +4,17 @@
  * Every request carries b21_langs=en (as a browser that finished the welcome screen would).
  */
 const { PrismaClient } = require("@prisma/client");
-const { BASE, DEMO, TEST_PIN, staffPassword, reporter } = require("./helpers.cjs");
+const { BASE, DEMO, TEST_PIN, COLLAB_CODE, staffPassword, reporter } = require("./helpers.cjs");
 
 const prisma = new PrismaClient();
 const r = reporter("Security & privacy");
 const LANGS = "b21_langs=en";
 
+/** Number + PIN (staff: the staff password), as /join does (lib/pin.ts). Returns the raw response. */
+const signInRes = (phone, pin) => fetch(`${BASE}/api/auth/signin`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, pin }) });
 async function signInCookie(phone) {
-  const otp = (body) => fetch(`${BASE}/api/auth/otp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const a = await otp({ phone }).then((x) => x.json());
-  let res = await otp({ phone, code: a.devCode });
-  // After the code: the staff password (staff) or the PIN (families), as helpers.signIn does (lib/pin.ts)
-  const step = await res.clone().json().catch(() => ({}));
-  if (step.needsNewPin) res = await otp({ phone, code: a.devCode, newPin: TEST_PIN });
-  else if (step.needsPin) res = await otp({ phone, code: a.devCode, pin: step.staff ? staffPassword() : TEST_PIN });
+  const staff = phone === DEMO.admin || phone === DEMO.healthWorker;
+  const res = await signInRes(phone, staff ? staffPassword() : TEST_PIN);
   const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("b21_session="));
   if (!cookie) throw new Error(`no session for ${phone}`);
   return cookie;
@@ -34,11 +31,7 @@ const isRedirect = (res) => [302, 303, 307, 308].includes(res.status);
   const ali = await prisma.child.findFirst({ where: { name: "Ali" }, include: { careTasks: true } });
 
   // --- the session cookie
-  const raw = await (async () => {
-    const a = await fetch(`${BASE}/api/auth/otp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: DEMO.mentor }) }).then((x) => x.json());
-    const res = await fetch(`${BASE}/api/auth/otp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: DEMO.mentor, code: a.devCode }) });
-    return res.headers.getSetCookie().find((c) => c.startsWith("b21_session=")) || "";
-  })();
+  const raw = (await signInRes(DEMO.mentor, TEST_PIN)).headers.getSetCookie().find((c) => c.startsWith("b21_session=")) || "";
   r.check("The session cookie is httpOnly and SameSite=Lax (scripts can't read it)", /HttpOnly/i.test(raw) && /SameSite=Lax/i.test(raw));
   const maxAge = Number((raw.match(/Max-Age=(\d+)/i) || [])[1] || 0);
   r.check("Sign-in is remembered for a year (Max-Age 365 days)", maxAge >= 364 * 86400, `${Math.round(maxAge / 86400)} days`);
@@ -100,12 +93,34 @@ const isRedirect = (res) => [302, 303, 307, 308].includes(res.status);
   const anonEmergency = await send("POST", "/api/chat", { message: "my baby's lips are turning blue" });
   r.check("…even an emergency sentence there (emergency help is on the public SOS page, by rules on the phone)", anonEmergency.status === 401);
 
-  // --- OTP brute force: after 5 wrong codes the code must stop working
+  // --- No sign-in codes any more (user, 2026-12-12): the old code route is gone
+  const oldOtp = await send("POST", "/api/auth/otp", { phone: DEMO.mentor });
+  r.check("The old 'send a code' route no longer exists (404)", oldOtp.status === 404, `status ${oldOtp.status}`);
+
+  // --- A family account made through the real sign-up (collaboration code), so its PIN is TEST_PIN
   const victim = "03007777777";
-  const otp = await fetch(`${BASE}/api/auth/otp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: victim }) }).then((x) => x.json());
-  for (let i = 0; i < 6; i++) await send("POST", "/api/auth/otp", { phone: victim, code: String(100000 + i) });
-  const late = await send("POST", "/api/auth/otp", { phone: victim, code: otp.devCode });
-  r.check("A sign-in code stops working after repeated wrong guesses", late.status !== 200, `status ${late.status}`);
+  const nobody = `03008${String(Date.now()).slice(-6)}`; // no account; new each run (the server remembers its tries for 30 minutes)
+  await prisma.user.deleteMany({ where: { phone: { in: [victim, nobody] } } });
+  const made = await send("POST", "/api/auth/signup", { phone: victim, name: "E2E Victim", relationship: "mother", childSex: "female", childBorn: "2025-06", newPin: TEST_PIN, collabCode: COLLAB_CODE });
+  r.check("(setup) a family account is created with a PIN", made.status === 200, `status ${made.status}`);
+  const json = async (res) => ({ status: res.status, ...(await res.json()) });
+
+  // --- Privacy: a wrong PIN and a number with no account look exactly the same (no telling who has a DS child)
+  const someone = await json(await signInRes(victim, "9999"));
+  const noAccount = await json(await signInRes(nobody, "9999"));
+  r.check("A wrong PIN and an unknown number get the same answer", someone.status === 401 && someone.status === noAccount.status && someone.code === noAccount.code && someone.error === noAccount.error,
+    `${JSON.stringify(someone)} vs ${JSON.stringify(noAccount)}`);
+
+  // --- PIN guessing: five wrong PINs lock the account, even against the right PIN afterwards
+  let fifth = null;
+  for (let i = 0; i < 4; i++) fifth = await json(await signInRes(victim, String(1000 + i))); // tries 2-5
+  const late = await json(await signInRes(victim, TEST_PIN));
+  r.check("Five wrong PINs in a row lock the account for 30 minutes", fifth.code === "pin_locked" && fifth.minutes === 30, JSON.stringify(fifth));
+  r.check("…and while locked, even the right PIN is refused", late.status === 429 && late.code === "pin_locked", JSON.stringify(late));
+  let ghost = null;
+  for (let i = 0; i < 4; i++) ghost = await json(await signInRes(nobody, String(5000 + i)));
+  r.check("…an unknown number 'locks' after five tries too, exactly like a real account", ghost.code === "pin_locked" && ghost.minutes === 30 && ghost.status === fifth.status, JSON.stringify(ghost));
+  r.check("No account was created by trying to sign in", !(await prisma.user.findUnique({ where: { phone: nobody } })));
 
   // --- logout ends the session
   const tmp = await signInCookie(DEMO.newMother);
@@ -114,8 +129,7 @@ const isRedirect = (res) => [302, 303, 307, 308].includes(res.status);
   r.check("After signing out, the old session no longer works", isRedirect(await get("/child", tmp)));
 
   // cleanup test users/registrations
-  await prisma.otp.deleteMany({ where: { phone: victim } });
-  await prisma.user.deleteMany({ where: { phone: victim } });
+  await prisma.user.deleteMany({ where: { phone: { in: [victim, nobody] } } });
   await prisma.$disconnect();
   r.done();
 })().catch(async (e) => { console.error("TEST CRASHED:", e); await prisma.$disconnect(); process.exit(1); });

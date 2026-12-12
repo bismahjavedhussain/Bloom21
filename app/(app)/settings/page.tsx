@@ -1,4 +1,4 @@
-import { CircleUserRound, Globe, Info, LayoutDashboard, Languages, LogOut, MapPin, Palette, Phone, Settings as SettingsIcon, ShieldCheck, Tag, UserRound } from "lucide-react";
+import { CircleUserRound, Globe, Info, LayoutDashboard, Languages, LogOut, MapPin, Palette, Phone, Settings as SettingsIcon, ShieldCheck, Tag, UserRound, Wallet } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { postInclude } from "@/lib/community";
 import { communityTag, tagMsg } from "@/lib/community-tag";
@@ -6,7 +6,7 @@ import { DeleteAccountRow } from "@/components/settings/DeleteAccount";
 import { InstallApp } from "@/components/InstallApp";
 import { requireUser } from "@/lib/auth";
 import { getLangs, getTextSize, getTheme } from "@/lib/i18n/server";
-import { LANG_META, same } from "@/lib/i18n";
+import { LANG_META, fmt, fmtDate, same } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { CITIES } from "@/lib/geo";
 import { T } from "@/components/i18n/T";
@@ -58,6 +58,15 @@ export default async function Settings() {
         <Panel icon={<Palette size={18} />} hue="lav" title={<T s={ST.display} />}>
           <DisplayControls theme={theme} size={size} />
         </Panel>
+
+        {user.role === "parent" && (
+          <List header={<T s={S.membership.title} />} icon={<Wallet size={18} />} hue="mint">
+            <ListRow icon={<IconChip hue="mint"><Wallet size={17} /></IconChip>} title={<T s={S.membership.title} />} href="/membership" testId="membership-row"
+              accessory={<span className="text-ink-2"><T s={user.plan === "collab" ? S.membership.settingsCollab : user.plan === "paid" && user.paidUntil
+                ? fmt(S.membership.paidUntil, { date: fmtDate(user.paidUntil, langs, { day: "numeric", month: "short", year: "numeric" }) })
+                : user.plan === "paid" ? S.membership.pendingTitle : S.membership.settingsFree} /></span>} />
+          </List>
+        )}
 
         {user.role !== "parent" && (
           <List header={<T s={ST.staff} />} icon={<LayoutDashboard size={18} />} hue="teal">

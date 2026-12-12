@@ -66,6 +66,7 @@ const settle = () => sleep(1500); // React attaches its handlers after the page 
     await prisma.report.create({ data: { childId: hw.id, createdById: user.id, kind: "thyroid", status: "saved", readNote: "typed" } });
     await prisma.breathCheck.create({ data: { childId: hw.id, userId: user.id, ageMonths: 1, tapBpm: 40, threshold: 60, result: "not_fast_by_count" } });
     await prisma.callback.create({ data: { childId: hw.id, phone: PHONE, reason: `${MARK} callback` } });
+    await prisma.payment.create({ data: { userId: user.id, method: "bank", amountPkr: 2000, reference: `${MARK}-REF` } });
 
     // ---------------------------------------------- C. delete it from Settings
     await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" });
@@ -107,9 +108,10 @@ const settle = () => sleep(1500); // React attaches its handlers after the page 
       reports: await prisma.report.count({ where: { createdById: user.id } }),
       breath: await prisma.breathCheck.count({ where: { userId: user.id } }),
       callbacks: await prisma.callback.count({ where: { phone: PHONE } }),
+      payments: await prisma.payment.count({ where: { userId: user.id } }),
     };
     const leftovers = Object.entries(left).filter(([, n]) => n > 0);
-    r.check("Account, sessions, codes, chats, posts, appointments, reports, breathing checks and callbacks are all gone", leftovers.length === 0, JSON.stringify(left));
+    r.check("Account, sessions, old codes, payments, chats, posts, appointments, reports, breathing checks and callbacks are all gone", leftovers.length === 0, JSON.stringify(left));
     r.check("The child the parent registered is deleted with its care plan", left.ownChild === 0 && left.careTasks === 0);
     const hwNow = await prisma.child.findUnique({ where: { id: hw.id }, include: { guardians: true } });
     r.check("The child a health worker registered stays in the registry, with the parent unlinked", !!hwNow && hwNow.guardians.length === 1 && hwNow.guardians[0].userId === null);

@@ -142,7 +142,7 @@ To add knowledge, drop a markdown file with the same frontmatter into `knowledge
   - only the child's guardians and health staff can see a registry record; the duplicate check never names another family's child
   - appointments are visible only to the family that saved them
   - test reports are visible only to the child's parents (not health workers, registry staff or the community), after consent, and can be deleted at any time
-  - the sign-in code request doesn't reveal whether a number is registered; sign-in links can't redirect to another site
+  - sign-in is the mobile number and a PIN (no codes by text message or WhatsApp); a wrong PIN and an unregistered number get the same answer, five wrong tries lock the account for 30 minutes, and sign-in links can't redirect to another site
   - consent is recorded at registration, and only the data that is needed is collected
 - **Local context limit:** the local model is pinned to an 8K context window (`scripts/ollama/Modelfile`). Otherwise Ollama can silently cut the start of a long Urdu prompt, which is where the safety rules are.
 - **No invented services:** Sage and the Doctors tab name hospitals only from the verified directory, and never claim a hospital offers a specific test unless a source says so. Where the directory has a gap (speech therapy), the app says so.
@@ -321,7 +321,9 @@ On a phone on the same Wi-Fi, open `http://<your-PC-IP>:3000`. Voice typing need
 
 **Development vs production speed.** `npm run dev` builds each screen the first time it is opened and sends unoptimised code, so it feels slow: measured on this laptop, a tab's first visit took 0.2–2.0 s and opening the app 0.9–1.4 s. The production build is the real speed: `npm run prod:test` (http://localhost:3001) took 47–75 ms per tab and 107–140 ms to open the app. Use it for demos. Sage's answers are a separate matter: they take 5–15 s on the local 4B model, plus 6–10 s for each extra language.
 
-**Demo accounts.** With `SHOW_DEV_OTP=true` the one-time code is shown on screen (there is no SMS service yet).
+**Membership.** Accounts cost 2000 PKR a month, paid by card (on the payment partner's own page) or bank transfer; a family with a collaboration code from a partner organisation joins free. Each payment's receipt or transaction number is checked by the admin in `/admin` before the month starts (`lib/membership.ts`; settings in `.env.example`). Accounts created before paid sign-up stay free.
+
+**Demo accounts.** Sign in with the number and a PIN. In demo mode (`SHOW_DEV_OTP=true`) the two demo families need no PIN; staff use `STAFF_PASSWORD`.
 
 | Phone | Role |
 |---|---|
@@ -380,7 +382,8 @@ tests/             run-all.cjs · e2e/*.cjs · fixtures/ (a made-up lab report: 
 
 - [ ] Clinical review of all content by a pediatrician; native-speaker review of the Urdu and Roman Urdu (the interface strings and the translation glossary)
 - [ ] WhatsApp Business channel with voice notes in and out (how most families already communicate)
-- [ ] A real SMS gateway for the sign-in code, the Care Navigator reminders and appointment reminders
+- [ ] A payment gateway's API, so card payments confirm themselves instead of waiting for the admin
+- [ ] A real SMS gateway for the Care Navigator reminders and appointment reminders
 - [ ] Server-side transcription of voice notes, so phone notes are checked too
 - [ ] Partnership with a provincial health department or the Lady Health Worker programme, for registration at birth in hospitals and at home
 - [ ] Pashto, Sindhi, Punjabi and Saraiki voice support
