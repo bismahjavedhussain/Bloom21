@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { moderate, noteJSON } from "@/lib/moderation";
 import { publicPost, postInclude } from "@/lib/community";
+import { wakeGroup } from "@/lib/community-feed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,5 +42,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gro
     },
     include: postInclude,
   });
+  wakeGroup(groupId); // readers with the group open get it now
   return NextResponse.json({ post: publicPost(post), moderation: { status: mod.status, reason: mod.reason } });
 }

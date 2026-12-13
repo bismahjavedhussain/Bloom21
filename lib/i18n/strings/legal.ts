@@ -72,9 +72,20 @@ export const legal = {
 
   sharedH: { en: "Services that process it for us", roman: "Woh services jo hamare liye kaam karti hain", ur: "وہ سروسز جو ہمارے لیے کام کرتی ہیں" },
   sharedAi: {
-    en: "Google (Gemini AI): your questions with the recent chat, photos you attach, report files you upload, your voice when your browser can't type speech, and community posts (checked for safety, and translated when someone asks), so the AI can answer, read or check them. During this test phase we use Gemini's free service, under which Google may use what is sent to improve its products.",
-    roman: "Google (Gemini AI): aap ke sawal haaliya chat ke saath, aap ki lagayi tasveerein, aap ki upload ki hui report files, aap ki awaz jab aap ka browser bol kar likh na sake, aur community posts (hifazat ke liye jaanchi jaati hain, aur koi kahe to tarjuma hoti hain), taake AI jawab de, parh sake ya jaanch sake. Is test ke dauran hum Gemini ki muft service istemal karte hain, jis ke tehat Google bheji gayi cheezon ko apni products behtar karne ke liye istemal kar sakta hai.",
-    ur: "گوگل (Gemini AI): آپ کے سوال حالیہ چیٹ کے ساتھ، آپ کی لگائی تصویریں، آپ کی اپ لوڈ کی ہوئی رپورٹ فائلیں، آپ کی آواز جب آپ کا براؤزر بول کر لکھ نہ سکے، اور کمیونٹی پوسٹس (حفاظت کے لیے جانچی جاتی ہیں، اور کوئی کہے تو ترجمہ ہوتی ہیں)، تاکہ AI جواب دے، پڑھ سکے یا جانچ سکے۔ اس ٹیسٹ کے دوران ہم Gemini کی مفت سروس استعمال کرتے ہیں، جس کے تحت گوگل بھیجی گئی چیزوں کو اپنی پروڈکٹس بہتر کرنے کے لیے استعمال کر سکتا ہے۔",
+    en: "Google (Gemini AI): your questions with the recent chat, photos you attach, report files you upload, your voice when your browser can't type speech, and community posts (checked for safety, and translated when someone asks), so the AI can answer, read or check them.",
+    roman: "Google (Gemini AI): aap ke sawal haaliya chat ke saath, aap ki lagayi tasveerein, aap ki upload ki hui report files, aap ki awaz jab aap ka browser bol kar likh na sake, aur community posts (hifazat ke liye jaanchi jaati hain, aur koi kahe to tarjuma hoti hain), taake AI jawab de, parh sake ya jaanch sake.",
+    ur: "گوگل (Gemini AI): آپ کے سوال حالیہ چیٹ کے ساتھ، آپ کی لگائی تصویریں، آپ کی اپ لوڈ کی ہوئی رپورٹ فائلیں، آپ کی آواز جب آپ کا براؤزر بول کر لکھ نہ سکے، اور کمیونٹی پوسٹس (حفاظت کے لیے جانچی جاتی ہیں، اور کوئی کہے تو ترجمہ ہوتی ہیں)، تاکہ AI جواب دے، پڑھ سکے یا جانچ سکے۔",
+  },
+  // The sentence after sharedAi, by GEMINI_BILLING (app/(app)/privacy/page.tsx): keep it true to the key in use.
+  sharedAiFree: {
+    en: "During this test phase we use Gemini's free service, under which Google may use what is sent to improve its products.",
+    roman: "Is test ke dauran hum Gemini ki muft service istemal karte hain, jis ke tehat Google bheji gayi cheezon ko apni products behtar karne ke liye istemal kar sakta hai.",
+    ur: "اس ٹیسٹ کے دوران ہم Gemini کی مفت سروس استعمال کرتے ہیں، جس کے تحت گوگل بھیجی گئی چیزوں کو اپنی پروڈکٹس بہتر کرنے کے لیے استعمال کر سکتا ہے۔",
+  },
+  sharedAiPaid: {
+    en: "We use Gemini's paid service: Google does not use what is sent to improve its products, and keeps it only for a limited time to detect misuse.",
+    roman: "Hum Gemini ki paid service istemal karte hain: Google bheji gayi cheezon ko apni products behtar karne ke liye istemal nahi karta, aur unhein sirf kuch arse ke liye ghalat istemal pakarne ke liye rakhta hai.",
+    ur: "ہم Gemini کی ادا شدہ سروس استعمال کرتے ہیں: گوگل بھیجی گئی چیزوں کو اپنی پروڈکٹس بہتر کرنے کے لیے استعمال نہیں کرتا، اور انہیں صرف کچھ عرصے کے لیے غلط استعمال پکڑنے کے لیے رکھتا ہے۔",
   },
   sharedVoice: {
     en: "Microsoft: the text of answers read aloud, when your phone has no Urdu voice of its own, to make the spoken voice. Your browser: when you type by voice, your speech goes to your browser's speech service (for Chrome, Google).",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { S } from "@/lib/i18n/strings";
-import type { Msg } from "@/lib/i18n";
+import { joinMsg, type Msg } from "@/lib/i18n";
 import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -27,6 +27,7 @@ function Section({ title, items, children }: { title: Msg; items: Msg[]; childre
 export default function PrivacyPage() {
   const email = process.env.PRIVACY_CONTACT_EMAIL?.trim();
   const demo = process.env.SHOW_DEV_OTP === "true";
+  const paidAi = process.env.GEMINI_BILLING === "paid"; // a paid Google project: Google doesn't use what is sent
   return (
     <div>
       <PageHeader title={L.privacyTitle} subtitle={L.updated} icon={<ShieldCheck size={24} aria-hidden="true" />} hue="amber" />
@@ -35,7 +36,7 @@ export default function PrivacyPage() {
         {demo && <div className="alert-panel rounded-2xl p-3 text-subhead font-semibold" data-testid="privacy-demo"><T s={L.demoNote} variant="block" /></div>}
         <Section title={L.collectH} items={[L.collectAccount, L.collectPayments, L.collectChild, L.collectChats, L.collectBreathing, L.collectReports, L.collectCommunity, L.collectOther]} />
         <Section title={L.useH} items={[L.useBody]} />
-        <Section title={L.sharedH} items={[L.sharedAi, L.sharedVoice, L.sharedHosting, L.sharedPayments]} />
+        <Section title={L.sharedH} items={[joinMsg([L.sharedAi, paidAi ? L.sharedAiPaid : L.sharedAiFree], " "), L.sharedVoice, L.sharedHosting, L.sharedPayments]} />
         <Section title={L.deleteH} items={[L.deleteBody]}>
           <p className="text-subhead"><T s={L.deleteLinkLead} />{" "}
             <Link href="/delete-account" className="font-bold text-tint underline" data-testid="privacy-delete-link" dir="ltr">/delete-account</Link>

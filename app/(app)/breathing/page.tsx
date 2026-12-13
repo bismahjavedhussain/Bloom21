@@ -1,5 +1,5 @@
 import BreathingCheck from "@/components/BreathingCheck";
-import { getSessionUser, childrenForUser } from "@/lib/auth";
+import { sessionUserIfReachable, childrenForUser } from "@/lib/auth";
 import { ageInMonths, ageMsg } from "@/lib/care/schedule";
 import { tx } from "@/lib/i18n";
 import { getLangs } from "@/lib/i18n/server";
@@ -8,10 +8,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 
 export const dynamic = "force-dynamic";
 
-/** The breathing check. Public (no account needed) and available offline, like the danger signs. */
+/**
+ * The breathing check. Public (no account needed) and available offline, like the danger signs. Opens even when the
+ * database can't be reached: then without the child picker, as for a signed-out visitor.
+ */
 export default async function BreathingPage() {
-  const [user, langs] = await Promise.all([getSessionUser(), getLangs()]);
-  const kids = user && user.role === "parent" ? await childrenForUser(user) : [];
+  const [user, langs] = await Promise.all([sessionUserIfReachable(), getLangs()]);
+  const kids = user && user.role === "parent" ? await childrenForUser(user).catch(() => []) : [];
   const options = kids
     .map((k) => ({ id: k.id, label: `${k.name || k.registryNo} · ${tx(ageMsg(k.dateOfBirth), langs)}`, ageMonths: Math.round(ageInMonths(k.dateOfBirth) * 10) / 10 }))
     .filter((k) => k.ageMonths < 60);

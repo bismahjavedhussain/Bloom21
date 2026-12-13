@@ -42,6 +42,21 @@ export const getSessionUser = cache(async () => {
   return user && hasAccess(user) ? user : null;
 });
 
+/**
+ * For the screens that must always open (Emergency, Breathing) and the tab shell around every screen: the member, or
+ * null when signed out OR when the database can't be reached (an outage, or the free database's monthly allowance
+ * used up). Emergency help must never depend on the database: those screens then show their signed-out version
+ * instead of an error page (and the offline copy can't stand in, because the server did answer, with an error).
+ */
+export async function sessionUserIfReachable() {
+  try {
+    return await getSessionUser();
+  } catch (e) {
+    console.error("[auth] database unreachable, showing the signed-out version:", (e as Error).message);
+    return null;
+  }
+}
+
 /** For signed-in pages: the user; else a redirect to /join that comes back here afterwards, or to /membership. */
 export async function requireUser(next?: string) {
   const user = await getAccount();

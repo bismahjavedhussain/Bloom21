@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, CircleAlert, Droplet, HeartPulse, Moon, PersonStanding, Phone, Siren, Stethoscope, Sun, Thermometer, Wind, Zap, type LucideIcon } from "lucide-react";
-import { getSessionUser } from "@/lib/auth";
+import { sessionUserIfReachable } from "@/lib/auth";
 import { S } from "@/lib/i18n/strings";
 import type { Msg } from "@/lib/i18n";
 import { T } from "@/components/i18n/T";
@@ -15,9 +15,12 @@ const SIGNS: [LucideIcon, Msg][] = [
   [Moon, E.signWake], [Sun, E.signYellow], [Droplet, E.signBleed], [PersonStanding, E.signNeck], [CircleAlert, E.signChoke],
 ];
 
-/** Public on purpose: no account, works offline (precached by the service worker), shows all languages before one is chosen. */
+/**
+ * Public on purpose: no account, works offline (precached by the service worker), shows all languages before one is
+ * chosen, and opens even when the database can't be reached (sessionUserIfReachable: the signed-out version).
+ */
 export default async function EmergencyPage() {
-  const user = await getSessionUser();
+  const user = await sessionUserIfReachable();
   return (
     <div>
       <PageHeader title={E.title} subtitle={E.subtitle} icon={<Siren size={24} aria-hidden="true" />} hue="alert" />

@@ -21,6 +21,7 @@ type Translation = { state: "loading" | "shown" | "hidden" | "failed"; texts: Pa
 
 const isUrdu = (s: string) => /[؀-ۿ]/.test(s);
 const RUN_GAP_MS = 10 * 60_000; // messages from one person within 10 minutes form one run (one name, one avatar)
+const IDLE_MS = 20 * 60_000; // live updates pause after 20 minutes without a touch, a key or a scroll
 
 /** Server error codes → what the parent reads. */
 const ERRORS: Record<string, Msg> = {
@@ -83,6 +84,7 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
   const [notice, setNotice] = useState<Msg | null>(null);
   const [listening, setListening] = useState(false);
   const [tr, setTr] = useState<Record<string, Translation>>({});
+  const [live, setLive] = useState(false); // the live stream is open (data-live, for the tests)
   const endRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const postsRef = useRef<Post[]>(initial);
@@ -94,15 +96,40 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
   useEffect(() => { setPosts((xs) => mergePosts(xs, initial)); }, [initial]);
 
   useEffect(() => {
-    // Ask the live stream for everything after the newest message this screen already has.
-    const newest = mergePosts(postsRef.current, initial).at(-1)?.createdAt;
-    const after = newest || new Date().toISOString();
-    const es = new EventSource(`/api/community/${groupId}/stream?after=${encodeURIComponent(after)}`);
-    es.onmessage = (e) => {
-      const p: Post = JSON.parse(e.data);
-      setPosts((xs) => mergePosts(xs, [p]));
+    // The live stream runs only while someone is looking: hidden (another tab or app, a locked phone) or untouched
+    // for IDLE_MS, the screen closes it, so a chat left open can't keep the server and the database awake all day
+    // (the free database has about 400 hours a month). Back on the screen, it reopens and asks for everything after
+    // the newest message this screen already has, so nothing is missed.
+    let es: EventSource | null = null;
+    let idle: ReturnType<typeof setTimeout> | null = null;
+    const open = () => {
+      if (es) return;
+      const newest = mergePosts(postsRef.current, initial).at(-1)?.createdAt;
+      const after = newest || new Date().toISOString();
+      es = new EventSource(`/api/community/${groupId}/stream?after=${encodeURIComponent(after)}`);
+      es.onmessage = (e) => {
+        const p: Post = JSON.parse(e.data);
+        setPosts((xs) => mergePosts(xs, [p]));
+      };
+      setLive(true);
     };
-    return () => es.close();
+    const close = () => { es?.close(); es = null; setLive(false); };
+    const active = () => {
+      if (idle) clearTimeout(idle);
+      idle = setTimeout(close, IDLE_MS);
+      if (document.visibilityState === "visible") open();
+    };
+    const onVisibility = () => (document.visibilityState === "visible" ? active() : close());
+    const acts = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    active();
+    document.addEventListener("visibilitychange", onVisibility);
+    for (const a of acts) window.addEventListener(a, active, { passive: true, capture: true });
+    return () => {
+      close();
+      if (idle) clearTimeout(idle);
+      document.removeEventListener("visibilitychange", onVisibility);
+      for (const a of acts) window.removeEventListener(a, active, { capture: true });
+    };
   }, [groupId, initial]);
 
   useEffect(() => {
@@ -217,7 +244,7 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
   const canTranslate = (p: Post) => !!p.content && !p.isBot && (langs.length > 1 || detectLang(p.content) !== langs[0]);
 
   return (
-    <div className="flex min-h-[calc(100dvh-16rem)] flex-col">
+    <div className="flex min-h-[calc(100dvh-16rem)] flex-col" data-testid="community-chat" data-live={live ? "on" : "off"}>
       <div className="flex-1 pb-4" aria-live="polite" aria-relevant="additions">
         {posts.length === 0 && (
           <div className="card mt-2 p-5 text-center text-ink-2" data-testid="community-empty"><T s={C.empty} variant="stack" /></div>

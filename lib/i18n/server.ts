@@ -11,8 +11,10 @@ export async function getLangs(): Promise<Lang[]> {
   const c = await cookies();
   const fromCookie = parseLangs(c.get(LANG_COOKIE)?.value);
   if (fromCookie) return fromCookie;
-  const user = await getAccount(); // an account without a membership keeps its language too
-  return parseLangs(user?.language) ?? UI_LANGS;
+  // An account without a membership keeps its language too. The database unreachable: both languages, never an error
+  // page (every screen asks for the language, the emergency screen too).
+  const saved = await getAccount().then((u) => u?.language, () => null);
+  return parseLangs(saved) ?? UI_LANGS;
 }
 
 export async function hasChosenLangs(): Promise<boolean> {
