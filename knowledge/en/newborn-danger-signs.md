@@ -28,18 +28,18 @@ Babies with Down syndrome have a higher chance of heart defects, bowel blockages
 
 **Breathing and colour**
 - **Blue, grey, very pale or blotchy lips, tongue or skin.** On darker skin, check the lips, tongue, palms and soles.
-- **Fast breathing, hard breathing, grunting, or the tummy/ribs sucking in** with each breath.
+- **Very fast breathing, hard breathing, grunting, or the tummy/ribs sucking in** with each breath (NHS). In a baby under 2 months, **60 or more breaths in one full minute** is an emergency (WHO).
 - Pauses in breathing.
 
 **Feeding (often a heart warning sign)**
-- **Sweating, breathing fast or getting very tired during feeds**, or stopping feeds to breathe. With a heart defect, these are signs of heart failure (AAP; Down's Syndrome Association).
+- **Too tired or breathless to feed**, or **sweating and getting very tired together** during feeds, or fast breathing with sweating during feeds. With a heart defect, these are signs of heart failure (AAP; Down's Syndrome Association).
 - **Not feeding**, or much less feeding than usual.
-- Choking or colour change with feeds.
+- Turning blue or grey, or not breathing, during or after a feed.
 
 **Tummy and bowel**
 - **Green (bile-coloured) vomit**, or forceful/repeated vomiting – this can mean a **bowel blockage** and needs surgery.
 - Red, black or brown vomit.
-- **Swollen, hard or tight belly.**
+- **Swollen, hard belly with vomiting, no stool, or crying in pain.**
 - **Has not passed the first stool (meconium) in the first day or two**, or no stool for days with a swollen belly. A delay can be a sign of Hirschsprung disease (AAP).
 - No wet nappy for 12 hours (NHS).
 
@@ -65,11 +65,15 @@ Babies with Down syndrome have a higher chance of heart defects, bowel blockages
 
 ## Signs to see a doctor the same day
 
-Feeding slowly, poor weight gain, cough or cold that is getting worse, fewer wet nappies, constipation with pain, or you simply feel something is wrong.
+- **Breathing that seems faster than usual**, without the emergency signs above: count it for one full minute while the baby is calm or asleep. 50 or more (2–12 months) or 40 or more (1–5 years) means a doctor today (WHO). See "Checking your baby's breathing at home".
+- **Sweating on the head or getting tired during feeds** (one sign on its own), taking very long to finish feeds: see the doctor, or the heart doctor if your baby has a heart defect, within a day.
+- **A tight or swollen tummy** without vomiting, often wind or constipation; see a doctor if it stays swollen or hard.
+- **Coughing or choking during feeds**: ask for a feeding and swallowing check.
+- Feeding slowly, poor weight gain, cough or cold that is getting worse, fewer wet nappies, constipation with pain, or you simply feel something is wrong.
 
 ## Which specialist
 
 Go to the nearest **emergency department / children's hospital** first. Later care may involve a paediatric cardiologist, paediatric surgeon, haematologist or neurologist.
 
 ## اردو خلاصہ
-اگر بچے کے ہونٹ، زبان یا جلد نیلی یا سرمئی ہو، سانس تیز یا مشکل سے لے، پسلیاں اندر دھنسیں تو فوراً ہسپتال جائیں۔ دودھ پیتے وقت پسینہ آنا، تھک جانا یا سانس پھولنا دل کی کمزوری کی نشانی ہو سکتی ہے۔ سبز یا زور دار الٹی، پیٹ پھولنا، یا پہلے ایک دو دن میں پاخانہ نہ آنا آنتوں کی رکاوٹ ہو سکتی ہے، یہ ایمرجنسی ہے۔ تین مہینے سے چھوٹے بچے کو 38 ڈگری یا زیادہ بخار ہو تو فوراً ہسپتال لے جائیں۔ بچہ معمول سے زیادہ سست، ڈھیلا ہو یا جاگ نہ رہا ہو، جھٹکے لگیں، یا جسم پر نیل اور خون کے دھبے ہوں تو دیر نہ کریں۔ پیلا رنگ (یرقان) بڑھ رہا ہو تو بھی ڈاکٹر کو دکھائیں۔ گھریلو ٹوٹکے یا گھٹی نہ دیں۔ اگر دل میں ڈر ہو تو انتظار نہ کریں، ہسپتال جائیں۔
+اگر بچے کے ہونٹ، زبان یا جلد نیلی یا سرمئی ہو، سانس بہت تیز یا مشکل سے لے، پسلیاں اندر دھنسیں تو فوراً ہسپتال جائیں۔ اگر سانس صرف معمول سے تیز لگے تو پورے ایک منٹ گنیں: دو مہینے سے چھوٹے بچے میں 60 یا زیادہ ہو تو فوراً ہسپتال، ورنہ 50 یا زیادہ (2 سے 12 مہینے) یا 40 یا زیادہ (1 سے 5 سال) ہو تو آج ہی ڈاکٹر۔ دودھ پیتے وقت پسینہ آنا، تھک جانا یا سانس پھولنا دل کی کمزوری کی نشانی ہو سکتی ہے: آج ہی ڈاکٹر کو دکھائیں، اور اگر بچہ اتنا تھکا ہو کہ دودھ نہ پی سکے تو فوراً ہسپتال۔ سبز یا زور دار الٹی، الٹی کے ساتھ پیٹ پھولنا، یا پہلے ایک دو دن میں پاخانہ نہ آنا آنتوں کی رکاوٹ ہو سکتی ہے، یہ ایمرجنسی ہے۔ تین مہینے سے چھوٹے بچے کو 38 ڈگری یا زیادہ بخار ہو تو فوراً ہسپتال لے جائیں۔ بچہ معمول سے زیادہ سست، ڈھیلا ہو یا جاگ نہ رہا ہو، جھٹکے لگیں، یا جسم پر نیل اور خون کے دھبے ہوں تو دیر نہ کریں۔ پیلا رنگ (یرقان) بڑھ رہا ہو تو بھی ڈاکٹر کو دکھائیں۔ گھریلو ٹوٹکے یا گھٹی نہ دیں۔ اگر دل میں ڈر ہو تو انتظار نہ کریں، ہسپتال جائیں۔

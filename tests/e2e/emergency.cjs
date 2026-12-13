@@ -43,6 +43,16 @@ const tid = (id) => `[data-testid='${id}']`;
     const wn = await v.page.waitForSelector(tid("describe-warning"), { timeout: 3000 }).then((e) => e.evaluate((x) => x.innerText)).catch(() => "");
     const wnCall = !!(await v.page.$(`${tid("describe-warning")} a[href="tel:1122"]`));
     r.check("Shivering gets fixed advice, offline too: check for fever, a fit or not, a doctor today, and a 1122 button", /38/.test(wn) && /\bfit\b/i.test(wn) && /doctor today/i.test(wn) && wnCall, wn.replace(/\s+/g, " ").slice(0, 90));
+    // Asking whether the breathing is too fast is not an emergency (owner, 2026-12-13): it gets how to count for a
+    // minute, the numbers, and when to go now, offline too.
+    await describe("Is my baby breathing too fast?");
+    const br = await v.page.waitForSelector(tid("describe-warning"), { timeout: 3000 }).then((e) => e.evaluate((x) => x.innerText)).catch(() => "");
+    const brEmergency = !!(await v.page.$(tid("describe-emergency")));
+    r.check("'Is my baby breathing too fast?' gets help, not the emergency reply: count for one minute, 60 / 50 / 40, when to go now",
+      !brEmergency && /one full minute/.test(br) && /60/.test(br) && /50/.test(br) && /40/.test(br) && /1122/.test(br), br.replace(/\s+/g, " ").slice(0, 90));
+    await describe("my baby is breathing very fast and his chest is pulling in");
+    const em2 = await v.page.waitForSelector(tid("describe-emergency"), { timeout: 3000 }).then((e) => e.evaluate((x) => x.innerText)).catch(() => "");
+    r.check("…while very fast breathing with the chest pulling in stays an emergency", /1122/.test(em2), em2.replace(/\s+/g, " ").slice(0, 90));
     await v.page.setOfflineMode(false);
     r.check("A breathing check is one tap away", !!(await v.page.$(`${tid("emergency-breathing")}[href='/breathing']`)));
 
@@ -71,6 +81,23 @@ const tid = (id) => `[data-testid='${id}']`;
     await p.page.waitForFunction(() => location.pathname === "/emergency", { polling: 300, timeout: 15000 }).catch(() => null);
     r.check("Tapping SOS opens emergency help", new URL(p.page.url()).pathname === "/emergency");
     r.check("On the emergency screen itself the SOS button steps aside (the call button is the action)", !(await p.page.$(tid("sos"))) && !!(await p.page.$(`${tid("call-1122")}`)));
+
+    // 4. Sage itself (owner, 2026-12-13): help first, the emergency reply only for a real danger sign.
+    const askSage = (message) => p.page.evaluate(async (m) => {
+      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: m, langs: ["en"] }) });
+      const events = (await res.text()).split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return {}; } });
+      return { emergency: events.some((e) => e.type === "emergency"), text: events.filter((e) => e.type === "token").map((e) => e.text).join(""), urgency: events.find((e) => e.type === "meta")?.triage?.level ?? null };
+    }, message);
+    const q1 = await askSage("Is my baby breathing too fast?");
+    r.check("Sage: 'Is my baby breathing too fast?' gets no emergency card", !q1.emergency, `urgency ${q1.urgency}`);
+    r.check("…but the fixed help: count for one full minute (the Breathing check), the numbers, when to go now (1122)",
+      /one full minute/.test(q1.text) && /Breathing check/.test(q1.text) && /\b60\b/.test(q1.text) && /1122/.test(q1.text), q1.text.replace(/\s+/g, " ").slice(0, 100));
+    r.check("…and Sage's own words after it never call it normal or say not to worry", !/\bnormal\b|don'?t worry/i.test(q1.text.split("saline")[1] || ""), (q1.text.split("saline")[1] || "").replace(/\s+/g, " ").slice(0, 120));
+    const q2 = await askSage("What do infantile spasms look like?");
+    r.check("Sage: a question about infantile spasms gets an answer (no emergency card) that opens with 'if this is happening right now… 1122'",
+      !q2.emergency && /^If your child has any of these signs right now/.test(q2.text.trim()) && q2.text.length > 300, q2.text.replace(/\s+/g, " ").slice(0, 100));
+    const q3 = await askSage("my baby's lips are blue");
+    r.check("Sage: blue lips still get the emergency card at once", q3.emergency);
 
     const errs = [v, p].flatMap((x) => x.page.__errors);
     r.check("No page errors", errs.length === 0, errs.slice(0, 2).join(" | "));

@@ -5,7 +5,7 @@ import { fmt, LANG_META, same, type Lang, type Msg } from "@/lib/i18n";
 import type { HistoryMsg } from "@/lib/conversations";
 import { S } from "@/lib/i18n/strings";
 // The danger-sign rules are plain code with no AI, so they also run on the phone when there is no internet.
-import { triageRules, emergencyMessage, doctorBriefing } from "@/lib/agent/triage";
+import { triageRules, emergencyMessage, doctorBriefing, ifNowMessage } from "@/lib/agent/triage";
 import { T, useTx } from "@/components/i18n/T";
 import { useLangs } from "@/components/i18n/LangProvider";
 import { SageSprout } from "@/components/ui/Brand";
@@ -306,7 +306,9 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
       return; // fully answered on the phone: nothing to send later
     }
     const warn = q && !crisis ? warningSigns(q).signs[0] : undefined;
-    update(aid, (m) => ({ ...m, pending: false, queued: true, texts: fromEntries(langs, (l) => (warn ? WARNING_TEXT[warn][l] + "\n\n" : "") + offlineNote(l, tri?.level === "urgent" || !!warn, hadPhoto)), pendingLangs: [], failedLangs: [] }));
+    // A question about danger signs (triage.ts tier 3): the fixed "if this is happening right now" line, even offline.
+    const note = (l: Lang) => (warn ? WARNING_TEXT[warn][l] + "\n\n" : tri?.asked?.length ? ifNowMessage(tri.asked, l) + "\n\n" : "");
+    update(aid, (m) => ({ ...m, pending: false, queued: true, texts: fromEntries(langs, (l) => note(l) + offlineNote(l, tri?.level === "urgent" || !!warn, hadPhoto)), pendingLangs: [], failedLangs: [] }));
     if (say && warn) enqueueSpeech(WARNING_TEXT[warn][speakLang], speakLang);
     if (q) setQueue((xs) => [...xs, { q, aid, at: Date.now(), childId: cid }]);
   }

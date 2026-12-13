@@ -14,7 +14,7 @@ const LANGS = "b21_langs=en";
 const signInRes = (phone, pin) => fetch(`${BASE}/api/auth/signin`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, pin }) });
 async function signInCookie(phone) {
   const staff = phone === DEMO.admin || phone === DEMO.healthWorker;
-  const res = await signInRes(phone, staff ? staffPassword() : TEST_PIN);
+  const res = await signInRes(phone, staff ? staffPassword(phone) : TEST_PIN);
   const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("b21_session="));
   if (!cookie) throw new Error(`no session for ${phone}`);
   return cookie;

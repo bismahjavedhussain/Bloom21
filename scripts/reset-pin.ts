@@ -13,7 +13,7 @@ async function main() {
   if (!phone) throw new Error("Give a Pakistani mobile number, e.g. 03001234567");
   const user = await prisma.user.findUnique({ where: { phone }, select: { id: true, name: true, role: true } });
   if (!user) throw new Error(`No account for ${phone}`);
-  if (user.role !== "parent") console.log("Note: staff accounts use STAFF_PASSWORD, not a PIN; this only lifts a lock.");
+  if (user.role !== "parent") console.log("Note: staff accounts use the staff password (STAFF_PASSWORD; admins ADMIN_PASSWORD when set), not a PIN; this only lifts a lock.");
   await prisma.user.update({ where: { id: user.id }, data: { pinHash: null, pinFails: 0, pinLockedUntil: null } });
   console.log(`PIN reset for ${user.name || "(no name)"} (${phone}): they create a new PIN at their next sign-in.`);
 }

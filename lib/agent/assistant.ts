@@ -1,6 +1,6 @@
 import { chatJSON, chatStream, failureKind } from "@/lib/llm/provider";
 import { detectLang, type Lang } from "./lang";
-import { triageRules, emergencyMessage, doctorBriefing, CATEGORY_SPECIALTY, type TriageResult } from "./triage";
+import { triageRules, emergencyMessage, doctorBriefing, ifNowMessage, CATEGORY_SPECIALTY, type TriageResult } from "./triage";
 import { formatAge } from "@/lib/care/schedule";
 import { PLANNER_SYSTEM, PLANNER_EXAMPLES, answerSystem } from "./prompts";
 import {
@@ -14,7 +14,7 @@ import { ScriptGuard } from "@/lib/i18n/script";
 import { relevantResults } from "@/lib/reports/relevance";
 import { appGuide, isAppQuestion, PAGE_NAME, type AppPage } from "./appHelp";
 import { isParentCrisis, parentSupportFollowUp, parentSupportMessage } from "./parentSupport";
-import { DropNextStep, warningSigns, WARNING_NEXT, WARNING_PROMPT, WARNING_SPECIALTY, WARNING_TEXT, type WarningSign } from "./warnings";
+import { DropNextStep, DropReassurance, warningSigns, WARNING_NEXT, WARNING_PROMPT, WARNING_SPECIALTY, WARNING_TEXT, type WarningSign } from "./warnings";
 import { MOMENT_CONTEXT, type MomentId } from "./moments";
 import { fmt, type Msg } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
@@ -207,6 +207,9 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     //     answer opens with its fixed text (when to go now, see a doctor today), and the urgency is "urgent".
     const warning: WarningSign | null = triage.level === "none" && !parentCrisis ? warningSigns(message).signs[0] ?? null : null;
     if (warning) { triage.level = "urgent"; triage.source = "rules"; triage.matched = warningSigns(message).matched; }
+    // 1a') A question ABOUT danger signs ("what do infantile spasms look like?"): a normal, helpful answer that opens
+    //      with the fixed "if this is happening right now, go now or call 1122" line (triage.ts, tier 3).
+    const asked = !warning && !parentCrisis && triage.level === "none" && triage.asked?.length ? triage.asked : null;
 
     // 2) Planner (LLM) — skipped for greetings and for rule-detected emergencies
     //    (an emergency must never wait for, or depend on, the model).
@@ -365,6 +368,8 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
         ? `\n\nIMPORTANT: This may be urgent. ${WARNING_PROMPT[warning]}`
       : triage.level === "urgent"
         ? "\n\nIMPORTANT: This may be urgent. Advise seeing a doctor today, and going to emergency (1122) at once if there is trouble breathing, blue lips, fits, or the child is hard to wake."
+      : asked
+        ? "\n\nThe parent is asking ABOUT warning signs, not saying they are happening now. A fixed line shown before your words already says to go to the hospital now or call 1122 if these signs are happening right now: do not repeat it. Answer the question itself helpfully and concretely: what the signs look like, how common they are and why they matter in Down syndrome, what the parent can do, and when to see a doctor."
         : isGreeting
           ? "\n\nThe parent is just greeting or thanking you. Reply warmly in 1-2 sentences and invite them to ask anything about their child."
           : appHelp && input.page
@@ -395,6 +400,12 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       full += line;
       yield { type: "token", text: line };
     }
+    // A question about danger signs: the fixed "if this is happening right now" line opens the answer.
+    if (asked) {
+      const line = ifNowMessage(asked, lang) + "\n\n";
+      full += line;
+      yield { type: "token", text: line };
+    }
     // A sign that needs a doctor today: its fixed text opens the answer (after the medicine line), never the model's.
     if (warning) {
       const line = WARNING_TEXT[warning][lang] + "\n\n";
@@ -420,9 +431,11 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     // "lậtayen" or "sلاتay" in Roman Urdu. SCRIPT_GUARD=off shows the model's raw text (the eval's before/after).
     const guard = process.env.SCRIPT_GUARD !== "off" ? new ScriptGuard(lang) : null;
     const dropNext = warning ? new DropNextStep() : null; // a warning sign's "Next step" is fixed (added below)
+    const calm = warning ? new DropReassurance() : null; // and never "this is normal" under its note
     for await (const raw of chatStream(msgs, { maxTokens: 650, temperature: 0.3 })) {
       const guarded = guard ? guard.push(raw) : raw;
-      const tok = dropNext ? dropNext.push(guarded) : guarded;
+      const stepped = dropNext ? dropNext.push(guarded) : guarded;
+      const tok = calm ? calm.push(stepped) : stepped;
       if (!tok) continue; // Urdu text held back until the guard sees where it ends
       full += tok;
       body += tok;
@@ -431,9 +444,10 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       // (Spaces, not \b, around the word: \b only knows ASCII letters, and Urdu loops must be caught too.)
       if (/(?:^|\s)([\p{L}\p{N}']+)(?:\s+\1){5}\s*$/u.test(body.slice(-300))) break;
     }
-    if (guard || dropNext) {
+    if (guard || dropNext || calm) {
       const held = guard ? guard.flush() : "";
-      const rest = dropNext ? dropNext.push(held) + dropNext.flush() : held;
+      const stepped = dropNext ? dropNext.push(held) + dropNext.flush() : held;
+      const rest = calm ? calm.push(stepped) + calm.flush() : stepped;
       if (rest) { full += rest; body += rest; yield { type: "token", text: rest }; }
     }
     if (guard) {
@@ -475,7 +489,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     for (const l of extraLangs) {
       const tr = await translate(body.trim(), lang, l, { sourceCount: sources.length });
       const text = tr.ok
-        ? `${medLine ? MED_SAFETY[l] + "\n\n" : ""}${warning ? WARNING_TEXT[warning][l] + "\n\n" : ""}${urgentMsg ? urgentMsg[l] + "\n\n" : ""}${tr.text}${warning ? "\n\n" + WARNING_NEXT[warning][l] : ""}${doctorMsg ? "\n\n" + doctorMsg[l] : ""}${askCity ? "\n\n" + ASK_CITY[l] : ""}`
+        ? `${medLine ? MED_SAFETY[l] + "\n\n" : ""}${asked ? ifNowMessage(asked, l) + "\n\n" : ""}${warning ? WARNING_TEXT[warning][l] + "\n\n" : ""}${urgentMsg ? urgentMsg[l] + "\n\n" : ""}${tr.text}${warning ? "\n\n" + WARNING_NEXT[warning][l] : ""}${doctorMsg ? "\n\n" + doctorMsg[l] : ""}${askCity ? "\n\n" + ASK_CITY[l] : ""}`
         : "";
       if (tr.ok) texts[l] = text;
       else console.warn(`[assistant] ${l} translation rejected: ${tr.why}`);
@@ -490,8 +504,9 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     if (triage.level === "emergency" && !emergencySent) for (const l of langs) yield { type: "emergency", lang: l, text: emergencyMessage(triage, l) };
     // A warning sign's fixed text needs no AI either: it stays in the reply (shown first if it wasn't yet).
     const warn = triage.level === "emergency" || isParentCrisis(message) ? null : warningSigns(message).signs[0] ?? null;
-    const warnText = (l: Lang) => (warn ? WARNING_TEXT[warn][l] + "\n\n" : "");
-    if (warn && !warningSent) yield { type: "token", text: warnText(lang) };
+    const askedNow = !warn && triage.level !== "emergency" && triage.asked?.length ? triage.asked : null; // tier 3
+    const warnText = (l: Lang) => (warn ? WARNING_TEXT[warn][l] + "\n\n" : askedNow ? ifNowMessage(askedNow, l) + "\n\n" : "");
+    if ((warn && !warningSent) || askedNow) yield { type: "token", text: warnText(lang) };
     // Every free model used up or overloaded for now (free plan): a fixed, warm "resting" reply, not an error.
     const kind = failureKind(e);
     if (kind === "daily" || kind === "busy") {

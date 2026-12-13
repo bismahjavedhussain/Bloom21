@@ -15,7 +15,8 @@ const LOCKED = (minutes: number) => fail("pin_locked", `Too many wrong tries. Tr
 const LOCK_MS = PIN_LOCK_MINUTES * 60000;
 
 /**
- * POST {phone, pin, langs?}: signs in with the mobile number and the PIN (families) or STAFF_PASSWORD (staff accounts).
+ * POST {phone, pin, langs?}: signs in with the mobile number and the PIN (families) or the staff password (staff
+ * accounts: STAFF_PASSWORD, or ADMIN_PASSWORD for admins when set; lib/pin.ts staffPasswordOk).
  * There are no sign-in codes any more (user, 2026-12-12: no codes by text message or WhatsApp).
  *
  * Privacy: Bloom 21 must never reveal whether a number has an account (that would reveal a child with Down
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
   let setPin: string | null = null;
   let ok: boolean;
   if (user.role !== "parent") {
-    const staff = staffPasswordOk(pin);
+    const staff = staffPasswordOk(pin, user.role);
     if (staff === null) return fail("staff_not_set_up", "Staff sign-in isn't set up yet.", 403);
     ok = staff;
   } else if (isDemoFamily(phone)) {

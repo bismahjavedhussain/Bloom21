@@ -31,7 +31,7 @@ async function signInViaJoin(page, phone, next, pin) {
   const staff = phone === DEMO.admin || phone === DEMO.healthWorker;
   if (staff) await click(page, "join-staff-toggle");
   await page.type(tid("join-phone"), phone);
-  await page.type(tid("join-signin-pin"), pin ?? (staff ? staffPassword() : TEST_PIN));
+  await page.type(tid("join-signin-pin"), pin ?? (staff ? staffPassword(phone) : TEST_PIN));
   await click(page, "join-submit");
 }
 const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new RegExp(src).test(location.pathname), { polling: 300, timeout: ms }, re.source).then(() => true).catch(() => false);
