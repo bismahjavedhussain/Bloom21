@@ -59,6 +59,26 @@ const postIdOf = (page, text) => page.evaluate((t) => [...document.querySelector
       r.check(`${who} sees each message once`, txt.split(m1).length === 2 && txt.split(m2).length === 2);
     }
 
+    // 2b. A chat nobody is looking at (another tab, a locked phone) closes its live connection, so a screen left open
+    //     can't keep the server and the free database awake all day; coming back reopens it and catches up.
+    const setVisible = (page, visible) => page.evaluate((v) => {
+      if (v) delete document.visibilityState; // back to the browser's own value
+      else Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, visible);
+    const liveOf = (page) => page.$eval("[data-testid=community-chat]", (el) => el.getAttribute("data-live")).catch(() => null);
+    r.check("An open chat has its live connection on", (await liveOf(B.page)) === "on");
+    await setVisible(B.page, false);
+    await sleep(500);
+    r.check("Hidden (another tab, a locked phone), the chat closes its live connection", (await liveOf(B.page)) === "off");
+    const mHidden = `${MARK} sent while Fatima looked away`;
+    await post(A.page, mHidden);
+    await sleep(5000); // the shared feed would have delivered it within ~2 s if B were still connected
+    r.check("…and gets nothing while hidden", !(await sees(B.page, mHidden)));
+    await setVisible(B.page, true);
+    const latBack = await waitSee(B.page, mHidden);
+    r.check("Back on the screen, it reconnects and shows what was missed", (await liveOf(B.page)) === "on" && latBack != null, latBack != null ? `${(latBack / 1000).toFixed(1)} s` : "never arrived");
+
     // 3. Own messages on the right in yellow, others on the left (like WhatsApp)
     const side = await A.page.evaluate((mine, other) => {
       const at = (t) => [...document.querySelectorAll("[data-post-id]")].find((d) => d.innerText.includes(t));

@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { clientIp, limited, record } from "@/lib/ratelimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,11 +35,56 @@ function runPython(args: string[], timeoutMs = 120000): Promise<string> {
   });
 }
 
+/**
+ * How many checks run at once (BREATHING_MAX_PARALLEL, default 2). Each one is a Python process of up to ~77 MB plus
+ * the upload, so without a limit a busy hour (or someone sending many videos) could run the server out of memory and
+ * take everyone's app down. A check waits up to WAIT_MS for its turn, then answers "busy": the video can only
+ * escalate, so the screen goes ahead with the parent's tap count, as it does when the check fails.
+ */
+const MAX_PARALLEL = Math.max(1, Number(process.env.BREATHING_MAX_PARALLEL) || 2);
+const WAIT_MS = 45000;
+// Checks per visitor per 10 minutes (the breathing check is open without an account). Demo mode: the test suite runs
+// every check from one PC.
+const PER_VISITOR = process.env.SHOW_DEV_OTP === "true" ? 200 : 6;
+const slots = ((globalThis as unknown as { b21RrSlots?: { active: number; queue: (() => void)[] } }).b21RrSlots ??= { active: 0, queue: [] });
+
+function takeSlot(): Promise<(() => void) | null> {
+  const release = () => {
+    const next = slots.queue.shift();
+    if (next) next(); // hands this slot straight to the next in line
+    else slots.active--;
+  };
+  if (slots.active < MAX_PARALLEL) { slots.active++; return Promise.resolve(release); }
+  return new Promise((resolve) => {
+    const turn = () => { clearTimeout(timer); resolve(release); };
+    const timer = setTimeout(() => {
+      const i = slots.queue.indexOf(turn);
+      if (i >= 0) slots.queue.splice(i, 1);
+      resolve(null);
+    }, WAIT_MS);
+    slots.queue.push(turn);
+  });
+}
+
 export async function POST(req: NextRequest) {
   // BREATHING_VIDEO=off: an emergency switch only (the numpy-only model peaks near 77 MB, so it fits Render's free
   // 512 MB next to the app). Answered before the upload is read. The video can only escalate, so the check stays
   // safe without it: the screen shows its "automatic check didn't run" path and the parent's tap count decides.
   if (process.env.BREATHING_VIDEO === "off") return NextResponse.json({ ok: false, reason: "off" }, { status: 503 });
+  const visitor = `rr:${clientIp(req)}`;
+  if (limited(visitor, PER_VISITOR, 10 * 60000)) return NextResponse.json({ ok: false, reason: "too_many" }, { status: 429 });
+  record(visitor);
+  // Wait for a turn BEFORE reading the upload, so waiting checks don't each hold a video in memory.
+  const release = await takeSlot();
+  if (!release) return NextResponse.json({ ok: false, reason: "busy" }, { status: 503 });
+  try {
+    return await analyse(req);
+  } finally {
+    release();
+  }
+}
+
+async function analyse(req: NextRequest) {
   const form = await req.formData().catch(() => null);
   const file = form?.get("video");
   if (!form || !(file instanceof File)) return NextResponse.json({ ok: false, reason: "no_video" }, { status: 400 });

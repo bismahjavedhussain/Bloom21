@@ -62,3 +62,11 @@ services:
         sync: false
       # The breathing video model is ON: it runs with numpy only (~77 MB per check next to the app's ~200 MB).
       # BREATHING_VIDEO=off would skip it (the tap count still decides); only for emergencies.
+      # BREATHING_MAX_PARALLEL (default 2): checks at once; the rest wait, then the tap count decides alone.
+      #
+      # THIS SERVICE IS THE PUBLIC DEMO (demo accounts, demo mode). The real service for families is a SEPARATE
+      # Render service with its own, new Neon database, set up by hand (docs/DEPLOY.md "Going live"); it is not in
+      # this file on purpose, so a push can never create a paid service. Its settings differ from the ones above:
+      #   SHOW_DEV_OTP=false, SEED_DEMO=0, ADMIN_PHONES=<your number>, COLLAB_CODES=<your own code or none>,
+      #   STAFF_PASSWORD=<12+ characters>, GEMINI_BILLING=paid (a billing-enabled Google project), the real payment
+      #   details, SITE_URL=<its address>. Its start-up log warns about any of these that are unsafe.
