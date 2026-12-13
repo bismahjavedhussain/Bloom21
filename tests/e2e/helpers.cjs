@@ -76,10 +76,12 @@ async function launchBrowser({ args = [], headless = true, profile: keepProfile 
 const TEST_PIN = "2468";
 const COLLAB_CODE = "7671";
 const STAFF_PHONES = ["03000000000", "03001111111"];
-function staffPassword() {
-  if (process.env.STAFF_PASSWORD) return process.env.STAFF_PASSWORD;
-  try { return (fs.readFileSync(path.join(__dirname, "..", "..", ".env"), "utf8").match(/^STAFF_PASSWORD=(.*)$/m) || [])[1]?.trim() || ""; } catch { return ""; }
-}
+const fromEnv = (key) => {
+  if (process.env[key]) return process.env[key];
+  try { return (fs.readFileSync(path.join(__dirname, "..", "..", ".env"), "utf8").match(new RegExp(`^${key}=(.*)$`, "m")) || [])[1]?.trim() || ""; } catch { return ""; }
+};
+// lib/pin.ts: the admin uses ADMIN_PASSWORD when it is set, every other staff account STAFF_PASSWORD.
+const staffPassword = (phone) => (phone === "03000000000" && fromEnv("ADMIN_PASSWORD")) || fromEnv("STAFF_PASSWORD");
 
 async function signIn(page, phone, profile = { name: "E2E Parent", relationship: "mother", childSex: "female", childBorn: "2025-06" }) {
   await page.goto(`${BASE}/join`, { waitUntil: "networkidle0", timeout: 120000 });
@@ -90,7 +92,7 @@ async function signIn(page, phone, profile = { name: "E2E Parent", relationship:
     if (v.ok || v.code !== "wrong_login") return v;
     const s = await post("/api/auth/signup", { phone: ph, ...prof, newPin, collabCode: collab });
     return s.code === "phone_taken" ? v : s; // taken: the account exists with another PIN
-  }, phone, profile, STAFF_PHONES.includes(phone) ? staffPassword() : TEST_PIN, TEST_PIN, COLLAB_CODE);
+  }, phone, profile, STAFF_PHONES.includes(phone) ? staffPassword(phone) : TEST_PIN, TEST_PIN, COLLAB_CODE);
   if (!res.ok) throw new Error(`sign-in failed for ${phone}: ${res.error || res.code}`);
   return res;
 }

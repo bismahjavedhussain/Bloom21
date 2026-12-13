@@ -67,6 +67,7 @@ services:
       # THIS SERVICE IS THE PUBLIC DEMO (demo accounts, demo mode). The real service for families is a SEPARATE
       # Render service with its own, new Neon database, set up by hand (docs/DEPLOY.md "Going live"); it is not in
       # this file on purpose, so a push can never create a paid service. Its settings differ from the ones above:
-      #   SHOW_DEV_OTP=false, SEED_DEMO=0, ADMIN_PHONES=<your number>, COLLAB_CODES=<your own code or none>,
-      #   STAFF_PASSWORD=<12+ characters>, GEMINI_BILLING=paid (a billing-enabled Google project), the real payment
-      #   details, SITE_URL=<its address>. Its start-up log warns about any of these that are unsafe.
+      #   SHOW_DEV_OTP=false, SEED_DEMO=0, ADMIN_PHONES=<your number>, HEALTH_WORKER_PHONES=<their numbers>,
+      #   COLLAB_CODES=<your own code or none>, STAFF_PASSWORD and a different ADMIN_PASSWORD (12+ characters each),
+      #   GEMINI_BILLING=paid (a billing-enabled Google project), payment details if families pay, SITE_URL=<its
+      #   address>. Its start-up log warns about any of these that are unsafe.

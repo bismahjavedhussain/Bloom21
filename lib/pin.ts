@@ -4,8 +4,9 @@ import crypto from "node:crypto";
  * Sign-in PIN and staff password (2026-12-11). Since 2026-12-12 there are no sign-in codes at all (user: nothing by
  * text message or WhatsApp): the mobile number and this PIN are the whole sign-in (app/api/auth/signin). So:
  *   - families choose a 4–6 digit PIN when they create their account (/join step 2), and give it on every new phone;
- *   - staff (any role but "parent") give STAFF_PASSWORD, set by the owner in the server's environment; without it set,
- *     staff can't sign in at all;
+ *   - staff (any role but "parent") give a password set by the owner in the server's environment: health workers
+ *     STAFF_PASSWORD; admins ADMIN_PASSWORD when it is set, else STAFF_PASSWORD too. Without one, they can't sign in.
+ *     Who is staff comes from ADMIN_PHONES / HEALTH_WORKER_PHONES (lib/staff.ts);
  *   - 5 wrong in a row lock the account for 30 minutes (a 4-digit PIN can't be guessed by trying them all);
  *   - the two shared demo family accounts skip the PIN in demo mode (everyone uses them; they hold demo data only).
  * Only a scrypt hash of a PIN is stored.
@@ -29,9 +30,15 @@ export function verifyPin(pin: string, stored: string): boolean {
   return got.length === want.length && crypto.timingSafeEqual(got, want);
 }
 
-/** null = staff sign-in isn't set up (no STAFF_PASSWORD of at least 8 characters); else whether `given` matches. */
-export function staffPasswordOk(given: string): boolean | null {
-  const want = process.env.STAFF_PASSWORD?.trim();
+/**
+ * Whether `given` is the password for a staff account with this `role`; null = not set up (no password of at least 8
+ * characters). Admins use ADMIN_PASSWORD when it is set (even a too-short one: then they can't sign in, rather than
+ * quietly falling back), else STAFF_PASSWORD. Keep the two different on a real service: every health worker knows
+ * STAFF_PASSWORD, and an admin account also sees payments and moderation.
+ */
+export function staffPasswordOk(given: string, role: string): boolean | null {
+  const admin = process.env.ADMIN_PASSWORD?.trim();
+  const want = role === "admin" && admin ? admin : process.env.STAFF_PASSWORD?.trim();
   if (!want || want.length < 8) return null;
   const a = crypto.createHash("sha256").update(given).digest();
   const b = crypto.createHash("sha256").update(want).digest();

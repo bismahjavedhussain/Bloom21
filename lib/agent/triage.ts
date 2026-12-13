@@ -1,9 +1,30 @@
 import type { Lang } from "./lang";
+import {
+  BELLY_SWOLLEN, BREATH_FAST, CHOKE_SEVERE, FEED_CHOKE, FEED_RE, FEED_SWEAT, FEED_TIRED, NO_STOOL,
+  breathCount, isInfoQuestion, isWhetherQuestion, matchesAny,
+} from "./signs";
 
 /**
  * Rules-first emergency triage. Deterministic, fast, and always runs before the LLM.
  * A rule match ALWAYS produces an emergency response; the LLM can only add urgency, never remove it.
  * Patterns cover English, Roman Urdu (with common spelling variants) and Urdu script.
+ *
+ * What is an emergency (owner, 2026-12-13: "Is my baby breathing too fast?" got the emergency reply; Sage must help
+ * first and send to hospital only at a truly serious point). Three tiers, tested in scripts/test-triage-balance.ts:
+ *   1. EMERGENCY (here, fixed text, 1122): a danger sign reported now: blue or grey colour, struggling to breathe,
+ *      chest pulling in, grunting, pauses, breathing "very fast" stated as fact (NHS: "breathing very fast or has
+ *      difficulty breathing" → 999), 60+ breaths a minute when the baby may be under 2 months, two heart signs
+ *      together (fast breathing or tiring with sweating during feeds), fits, green vomit, a swollen hard belly WITH
+ *      vomiting, no poo or pain, fever under 3 months, very hard to wake, a rash that doesn't fade...
+ *   2. CHECK NOW, DOCTOR TODAY (lib/agent/warnings.ts, fixed text + a helpful answer): signs a parent can check or
+ *      ease at home first: "fast" breathing or "is it too fast?" (count for a minute), sweating OR tiring during
+ *      feeds, a tight or swollen tummy alone, coughing or choking on milk.
+ *   3. A QUESTION ABOUT a danger sign ("what do infantile spasms look like?", "are babies with Down syndrome more
+ *      likely to have seizures?"): a normal, helpful answer that opens with one fixed line, "if this is happening
+ *      right now, go to the hospital or call 1122" (TriageResult.asked, ifNowMessage). "How do I help a choking
+ *      baby?" asks for help, not about signs: it keeps the fixed first aid.
+ * Sources: NHS "When to get urgent medical help for babies and children under 5" (reviewed 2026-08); WHO IMCI
+ * (fast breathing: 60+ under 2 months, 50+ at 2-12 months, 40+ at 1-5 years; lib/breathing.ts).
  */
 
 export type EmergencyCategory =
@@ -23,14 +44,15 @@ export interface TriageResult {
   categories: EmergencyCategory[];
   matched: string[];
   source: "rules" | "llm" | "vision" | "none";
+  /** A question ABOUT these danger signs, not a report (tier 3 above): the answer opens with ifNowMessage. */
+  asked?: EmergencyCategory[];
 }
 
 type Rule = { cat: EmergencyCategory; any?: RegExp[]; all?: RegExp[][]; label: string };
 
 const R = (s: string) => new RegExp(s, "i");
 
-// Reusable fragments
-const FEED = "(feed|feeding|breastfe|drink|drinking|milk|doodh|dudh|dood|pee?t[ae]y?|peete|pilat|پیت|پلات|دودھ|فیڈ)";
+// Reusable fragments (shared with warnings.ts: lib/agent/signs.ts)
 
 const RULES: Rule[] = [
   // ---- Breathing / heart ----
@@ -43,25 +65,39 @@ const RULES: Rule[] = [
     /(ہونٹ|چہرہ|چہرے|زبان|ناخن).{0,25}(نیل|کالے|کالا|سیاہ)/,
     /(نیل).{0,25}(ہونٹ|چہرہ|چہرے|زبان|پڑ)/,
   ]},
+  // Fast, heavy or noisy breathing ON ITS OWN is tier 2 (warnings.ts "breathing": count for a minute); "very fast" stated
+  // as fact is the next rule.
   { cat: "breathing_heart", label: "difficulty breathing", any: [
-    R("\\b(can'?t|cannot|unable to|struggling to|difficult(y)? (to )?|hard to|trouble) breath"),
-    R("\\bbreath(ing)?\\b.{0,25}\\b(fast|rapid|hard|heavy|noisy|difficult|labou?red|stopp|pause|grunt)"),
-    R("\\b(fast|rapid|hard|heavy|labou?red)\\s+breath"),
+    R("\\b(can'?t|cannot|unable to|struggling to|difficult(y)? (to )?|hard to|trouble|working hard to) breath"),
+    R("\\bbreath(e|es|ing)?\\b.{0,25}\\b(hard|difficult|labou?red|stopp|pause|grunt)"),
+    R("\\b(hard|labou?red)\\s+breath"),
+    R("\\b(head|heads?)\\s+(bobbing|bobs|nodding|nods)\\b.{0,30}\\bbreath"),
     // "not breathing", "stopped breathing" (found 2026-12-11: only "breathing has stopped" was caught), but not
     // "not breathing fast", which is a parent describing calm breathing.
     R("\\b(not|isn'?t|is not|wasn'?t|was not|stopped|stops|has stopped|had stopped|no longer)\\s+(really\\s+|properly\\s+)?breath(e|es|ing)?\\b(?!\\s+(fast|quickly|rapidly|so fast|that fast|too fast|hard|heavily|noisily|through))"),
     R("\\b(gasp|grunting|chest (is )?(pulling|sinking|caving)|ribs? (pull|show|sink)|retraction|nostrils? flar)"),
-    R("\\b(sans|saans|saas|saans?)\\b.{0,30}\\b(tez|tezz|phool|phul|ruk|rukh|mushkil|nahi|nai|nahin|ukhar|ukhr|khinch|atak|band)"),
-    R("\\b(tez|mushkil|ukhri|ukhra|phooli|phooli hui|ruk ruk)\\b.{0,20}\\b(sans|saans|saas)"),
+    R("\\b(sans|saans|saas|saans?)\\b.{0,30}\\b(phool|phul|ruk|rukh|mushkil|nahi|nai|nahin|ukhar|ukhr|khinch|atak|band)"),
+    R("\\b(mushkil|ukhri|ukhra|phooli|phooli hui|ruk ruk)\\b.{0,20}\\b(sans|saans|saas)"),
     R("\\b(pasli|pasliyan|pasliyaan|seena|sina)\\b.{0,30}\\b(andar|chal|khinch|dhans|beth|baith)"),
-    /سانس.{0,30}(تیز|پھول|رک|مشکل|نہیں|اکھڑ|کھنچ|اٹک|بند)/,
-    /(تیز|مشکل|اکھڑی|اکھڑا|پھولی).{0,20}سانس/,
+    /سانس.{0,30}(پھول|رک|مشکل|نہیں|اکھڑ|کھنچ|اٹک|بند)/,
+    /(مشکل|اکھڑی|اکھڑا|پھولی).{0,20}سانس/,
     /(پسلی|پسلیاں|سینہ).{0,30}(اندر|چل|کھنچ|دھنس)/,
   ]},
-  { cat: "breathing_heart", label: "sweating / tiring during feeds", all: [
-    [R("\\b(sweat|sweating|sweaty|paseen|pasee?na|pasina|paseenay|pasinay|tired|exhaust|thak|thakk)"), /(پسین|تھک)/],
-    [R(FEED), /(دودھ|پیت|پلات|فیڈ)/],
+  // "Very fast" stated as fact (NHS: call 999). Not when the parent asks WHETHER it is too fast ("Is my baby breathing too
+  // fast?", "kya saans bohat tez hai?"): that is tier 2, where the fixed text says how to count and when to go now.
+  { cat: "breathing_heart", label: "breathing very fast", any: [
+    R("\\bbreath(e|es|ing)?\\b.{0,15}\\b(very|so|really|extremely|super|too|terribly|incredibly)\\s+(fast|rapid\\w*|quick\\w*)"),
+    R("\\b(very|so|really|extremely|super)\\s+(fast|rapid|quick)\\s+breath"),
+    R("\\b(sans|saans|saas)\\b.{0,20}\\b(bohat|bahut|bohot|boht|bht|buhat|bohat hi|kaafi|intehai|zyada)\\s+(tez|tezz)"),
+    R("\\b(bohat|bahut|bohot|boht|bht|buhat|intehai)\\s+(tez|tezz)\\b.{0,15}\\b(sans|saans|saas)"),
+    /سانس.{0,20}(بہت|انتہائی|بہت ہی|کافی)\s*تیز/,
+    /(بہت|انتہائی)\s*تیز.{0,15}سانس/,
   ]},
+  // Sweating AND tiring (or stopping) during feeds: two heart-failure signs together (AAP, Down's Syndrome Association).
+  // One of them alone is tier 2 (warnings.ts "feeding_effort").
+  { cat: "breathing_heart", label: "sweating and tiring during feeds", all: [FEED_SWEAT, FEED_TIRED, FEED_RE] },
+  // Fast breathing together with sweating or tiring during feeds: the heart is working hard (two signs at once).
+  { cat: "breathing_heart", label: "fast breathing with sweating or tiring during feeds", all: [BREATH_FAST, [...FEED_SWEAT, ...FEED_TIRED], FEED_RE] },
 
   // ---- Gut obstruction ----
   { cat: "gut_obstruction", label: "green / bile vomiting", any: [
@@ -73,20 +109,30 @@ const RULES: Rule[] = [
     /(الٹی|قے|قئے).{0,20}(ہری|ہرا|سبز)/,
     R("\\b(projectile|forceful|every feed)\\b.{0,20}\\b(vomit)"),
   ]},
-  { cat: "gut_obstruction", label: "swollen hard belly", any: [
-    R("\\b(swollen|bloated|distended|hard|tight)\\b.{0,15}\\b(belly|tummy|stomach|abdomen)"),
-    R("\\b(pet|paet|pait|pate)\\b.{0,20}\\b(phool|phul|phula|phoola|sakht|tight|tait)"),
-    /پیٹ.{0,20}(پھول|سخت)/,
-  ]},
-  { cat: "gut_obstruction", label: "newborn not passing stool", all: [
+  // A swollen or hard belly WITH vomiting, no poo, pain or not feeding. A tight or swollen tummy alone is tier 2
+  // (warnings.ts "tummy": wind and constipation are the usual causes, and the fixed text says when to go now).
+  { cat: "gut_obstruction", label: "swollen hard belly with vomiting, no stool or pain", all: [
+    BELLY_SWOLLEN,
     [
-      R("\\b(no|not|hasn'?t|has not|hasnt|without|never)\\b.{0,20}\\b(poo|poop|pooped|stool|bowel|meconium|passed (a )?stool|dirty nappy|dirty diaper)"),
-      R("\\b(potty|pakhana|pakhaana|paxana|latrine)\\b.{0,25}\\b(nahi|nai|nahin|nhi)\\b"),
-      /(پاخانہ|پوٹی|ٹٹی|اجابت).{0,25}(نہیں|نہ)/,
+      R("\\b(vomit\\w*|throw\\w* up|threw up|thrown up|being sick|puk\\w*|ulti\\w*|qai|qay)\\b"),
+      R("\\b(cry\\w*|scream\\w*|in pain|painful|pain|won'?t feed|not feeding|refus\\w*|very sleepy)\\b"),
+      R("\\b(ro raha|ro rahi|rota|roti|cheekh\\w*|dard|doodh nahi)\\b"),
+      /(الٹی|قے|رو رہا|رو رہی|روتا|روتی|درد|دودھ نہیں)/,
+      ...NO_STOOL,
     ],
+  ]},
+  // A newborn (first days) who hasn't passed stool. "Hasn't pooped in 2 days" alone is not this: the "2 days" is
+  // how long, not the baby's age (an older baby's constipation gets a normal answer). Also from the child profile.
+  { cat: "gut_obstruction", label: "newborn not passing stool", all: [
+    NO_STOOL,
     [
-      R("\\b(newborn|new born|since birth|born|birth|meconium|48 ?h|24 ?h|(1|2|one|two) days?|paida|peda|janam)\\b"),
+      R("\\b(newborn|new born|new-born|since birth|meconium|just born)\\b"),
+      R("\\b(born|birth)\\b.{0,20}\\b(ago|yesterday|today|this morning|last night)\\b"),
+      R("\\b(\\d|one|two|three|four|five)[- ]days?[- ]old\\b"),
+      R("\\b(paida|peda|janam)\\b"),
+      R("\\b(\\d|ek|do|teen|chaar)\\s*din\\s*(ka|ki|ke)\\b"),
       /(پیدائش|پیدا|نومولود|جنم)/,
+      /(\d|ایک|دو|تین|چار).{0,3}دن.{0,3}(کا|کی|کے)/,
     ],
   ]},
   // ---- Fever in young infant ----
@@ -116,12 +162,14 @@ const RULES: Rule[] = [
   ]},
 
   // ---- Neck / spine (atlanto-axial instability) ----
+  // A "weak neck" in a baby is low muscle tone (head control: "when will he hold his head up?"), not this; the new
+  // weakness that matters is in the arms or legs (the second pattern).
   { cat: "neck_spine", label: "neck pain with weakness / walking change", any: [
-    R("\\b(neck)\\b.{0,40}\\b(pain|stiff|tilt|weak|numb|injur|fell|fall)"),
+    R("\\b(neck)\\b.{0,40}\\b(pain|stiff|tilt|numb|injur|fell|fall|hurt)"),
     R("\\b(suddenly|sudden|stopped)\\b.{0,25}\\b(can'?t walk|cannot walk|not walking|limp|weak (arm|leg)|clumsy|lost bladder|wetting again)"),
-    R("\\b(gardan|gardn)\\b.{0,30}\\b(dard|akar|akad|tehri|terhi|kamzor|gir)"),
+    R("\\b(gardan|gardn)\\b.{0,30}\\b(dard|akar|akad|tehri|terhi|gir)"),
     R("\\b(achanak)\\b.{0,30}\\b(chalna band|chal nahi|kamzor|lang)"),
-    /گردن.{0,30}(درد|اکڑ|ٹیڑھی|کمزور|گر)/,
+    /گردن.{0,30}(درد|اکڑ|ٹیڑھی|گر)/,
     /اچانک.{0,30}(چلنا بند|چل نہیں|کمزور)/,
   ]},
 
@@ -189,21 +237,49 @@ const RULES: Rule[] = [
 export function triageRules(text: string, childAgeMonths?: number | null): TriageResult {
   // Phone keyboards often insert curly apostrophes ("doesn’t") — normalise so the rules still match.
   const t = text.normalize("NFC").replace(/[‘’ʼ`]/g, "'");
-  const cats = new Set<EmergencyCategory>();
-  const matched: string[] = [];
+  const hits: { cat: EmergencyCategory; label: string }[] = [];
   for (const rule of RULES) {
     let hit = false;
     if (rule.any) hit = rule.any.some((r) => r.test(t));
     if (!hit && rule.all) hit = rule.all.every((group) => group.some((r) => r.test(t)));
-    if (hit) { cats.add(rule.cat); matched.push(rule.label); }
+    if (hit) hits.push({ cat: rule.cat, label: rule.label });
   }
+  const drop = (label: string) => { const i = hits.findIndex((h) => h.label === label); if (i >= 0) hits.splice(i, 1); };
+  // "Is my baby breathing too fast?": asking whether, not saying so (tier 2: the fixed text says how to count).
+  if (isWhetherQuestion(t)) drop("breathing very fast");
+  // Coughing or choking on milk during feeds (common with low muscle tone) is tier 2, unless it is serious now:
+  // something stuck, or the child can't breathe, cry or cough, or is turning blue.
+  if (hits.some((h) => h.cat === "choking") && matchesAny(FEED_RE, t) && matchesAny(FEED_CHOKE, t) && !matchesAny(CHOKE_SEVERE, t)) drop("choking");
+  // A count the parent gives: 60 or more a minute when the baby is under 2 months, or when we don't know the age
+  // (WHO IMCI: fast breathing under 2 months is an emergency; lib/breathing.ts decides the same way).
+  const count = breathCount(t);
+  if (count != null && count >= 60 && (childAgeMonths == null || childAgeMonths < 2)) hits.push({ cat: "breathing_heart", label: "breathing 60 or more a minute" });
   // Any fever in a registered baby under 3 months is an emergency.
-  if (!cats.has("infant_fever") && childAgeMonths != null && childAgeMonths < 3 &&
+  if (!hits.some((h) => h.cat === "infant_fever") && childAgeMonths != null && childAgeMonths < 3 &&
       (/\b(fever|temperature|bukhar|bukhaar|garam)\b/i.test(t) || /بخار/.test(t))) {
-    cats.add("infant_fever"); matched.push("fever under 3 months (from child profile)");
+    hits.push({ cat: "infant_fever", label: "fever under 3 months (from child profile)" });
   }
-  if (cats.size) return { level: "emergency", categories: [...cats], matched, source: "rules" };
+  // No poo in a registered baby in the first week: a newborn not passing stool.
+  if (!hits.some((h) => h.label === "newborn not passing stool") && childAgeMonths != null && childAgeMonths < 0.25 && matchesAny(NO_STOOL, t)) {
+    hits.push({ cat: "gut_obstruction", label: "newborn not passing stool (from child profile)" });
+  }
+  // A question ABOUT danger signs, with nothing saying they are happening to this child now: a helpful answer that
+  // opens with the fixed "if this is happening right now" line (tier 3). ("How do I help a choking baby?" is not such a
+  // question: asking for help is not in signs.ts's list, so it keeps the fixed first aid.)
+  if (hits.length && isInfoQuestion(t)) return { level: "none", categories: [], matched: [], source: "none", asked: [...new Set(hits.map((h) => h.cat))] };
+  if (hits.length) return { level: "emergency", categories: [...new Set(hits.map((h) => h.cat))], matched: [...new Set(hits.map((h) => h.label))], source: "rules" };
   return { level: "none", categories: [], matched: [], source: "none" };
+}
+
+const IF_NOW = {
+  en: (signs: string) => `If your child has any of these signs right now (${signs}), go to the hospital now or call 1122.`,
+  roman: (signs: string) => `Agar bachay mein yeh alamaat abhi hain (${signs}), to abhi hospital jayein ya 1122 par call karein.`,
+  ur: (signs: string) => `اگر بچے میں یہ علامات ابھی ہیں (${signs})، تو ابھی ہسپتال جائیں یا 1122 پر کال کریں۔`,
+};
+
+/** The fixed line a question about danger signs opens with (TriageResult.asked): when it is happening now, go now. */
+export function ifNowMessage(asked: EmergencyCategory[], lang: Lang): string {
+  return IF_NOW[lang](asked.map((c) => SIGN_LABEL[c][lang]).join(lang === "ur" ? "؛ " : "; "));
 }
 
 // ---------- Deterministic emergency messages (no LLM dependency) ----------
@@ -293,11 +369,15 @@ const SIGN_LABEL: Record<EmergencyCategory, { en: string; roman: string; ur: str
 // Translations of the individual rule labels, so the briefing lists only the signs actually detected.
 const RULE_LABEL: Record<string, { roman: string; ur: string }> = {
   "blue/grey lips or skin": { roman: "hont ya jild neeli", ur: "ہونٹ یا جلد نیلی" },
-  "difficulty breathing": { roman: "saans tez ya mushkil", ur: "سانس تیز یا مشکل" },
-  "sweating / tiring during feeds": { roman: "doodh peetay paseena ya thakan", ur: "دودھ پیتے پسینہ یا تھکن" },
+  "difficulty breathing": { roman: "saans lene mein mushkil", ur: "سانس لینے میں مشکل" },
+  "breathing very fast": { roman: "saans bohat tez", ur: "سانس بہت تیز" },
+  "breathing 60 or more a minute": { roman: "ek minute mein 60 ya zyada saansein", ur: "ایک منٹ میں 60 یا زیادہ سانسیں" },
+  "sweating and tiring during feeds": { roman: "doodh peetay paseena aur thakan", ur: "دودھ پیتے پسینہ اور تھکن" },
+  "fast breathing with sweating or tiring during feeds": { roman: "tez saans ke saath doodh peetay paseena ya thakan", ur: "تیز سانس کے ساتھ دودھ پیتے پسینہ یا تھکن" },
   "green / bile vomiting": { roman: "hari ulti", ur: "ہری الٹی" },
-  "swollen hard belly": { roman: "pet phoola ya sakht", ur: "پیٹ پھولا یا سخت" },
+  "swollen hard belly with vomiting, no stool or pain": { roman: "pet phoola ya sakht, saath ulti, pakhana nahi ya dard", ur: "پیٹ پھولا یا سخت، ساتھ الٹی، پاخانہ نہیں یا درد" },
   "newborn not passing stool": { roman: "pakhana nahi aaya", ur: "پاخانہ نہیں آیا" },
+  "newborn not passing stool (from child profile)": { roman: "naye bachay ne pakhana nahi kiya", ur: "نومولود نے پاخانہ نہیں کیا" },
   "fever in a young baby": { roman: "chhotay bachay ko bukhar", ur: "چھوٹے بچے کو بخار" },
   "very high fever": { roman: "bohat tez bukhar", ur: "بہت تیز بخار" },
   "fever under 3 months (from child profile)": { roman: "3 mahine se kam umar mein bukhar", ur: "تین مہینے سے کم عمر میں بخار" },
