@@ -76,7 +76,8 @@ function ChatList({ list, failed, currentId, onOpen, onDelete, testPrefix = "", 
                       className={cx("press flex min-w-0 flex-1 items-center gap-3 text-start", compact ? "min-h-12 rounded-xl px-2.5 py-2 hover:bg-grouped" : "min-h-14 px-4 py-2.5")}>
                       {!compact && <MessageCircle size={18} className="shrink-0 text-tint" aria-hidden="true" />}
                       <span className="min-w-0 flex-1">
-                        <span dir="auto" className={cx("block truncate font-medium", compact && "text-subhead", isUrdu(c.title) && "font-urdu")}>
+                        {/* the whole title (lib/conversations.ts caps it at 80 characters), wrapped, never cut */}
+                        <span dir="auto" className={cx("block font-medium leading-snug", compact && "text-subhead", isUrdu(c.title) && "font-urdu")}>
                           {c.photo && <Camera size={13} className="me-1 inline align-[-1px] text-ink-2" aria-hidden="true" />}{c.title}
                         </span>
                         <span className="block text-footnote text-ink-2" suppressHydrationWarning>

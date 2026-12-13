@@ -64,7 +64,7 @@ export default async function ChildList() {
             )}
             <div className={staff ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>
               {cards.map(({ k, done, overdue, comingUp, next }) => (
-                <Link key={k.id} href={`/child/${k.id}`} data-testid="child-card" className="card press flex items-center gap-3 p-4 hover:border-line-strong">
+                <Link key={k.id} href={`/child/${k.id}`} data-testid="child-card" className="card press flex flex-wrap items-center gap-3 p-4 hover:border-line-strong">
                   {/* The child's growth garden in small: leaves for checkups done, buds for the next ones (no score) */}
                   <GardenPlant leaves={done} buds={Math.min(3, comingUp)} size={76} label={tx(done === 1 ? C.gardenLeaf1 : fmt(C.gardenLeaves, { n: done }), langs)} />
                   <span className="min-w-0 flex-1">
@@ -75,15 +75,16 @@ export default async function ChildList() {
                         ? <Badge tone="warn"><CalendarDays size={13} aria-hidden="true" /><T s={fmt(C.toPlan, { n: overdue })} variant="stack" /></Badge>
                         : <Badge tone="ok"><Sprout size={13} aria-hidden="true" /><T s={C.allUpToDate} variant="stack" /></Badge>}
                     </span>
-                    {next && !staff && (
-                      <span className="card-2 mt-2 flex items-start gap-2 px-2.5 py-2 text-footnote">
-                        <CalendarClock size={15} className="mt-0.5 shrink-0 text-tint" aria-hidden="true" />
-                        <span className="min-w-0 text-ink-body"><span className="font-semibold text-ink"><T s={C.nextLabel} />: </span><T s={shortTitle(taskTitle(next))} /></span>
-                      </span>
-                    )}
                     <span className="mt-1.5 inline-block rounded-md bg-grouped px-1.5 py-0.5 font-mono text-caption text-ink-2" dir="ltr">{k.registryNo}</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-ink-2 rtl:rotate-180" aria-hidden="true" />
+                  {/* the whole card's width (beside the plant it split words at large text sizes) */}
+                  {next && !staff && (
+                    <span className="card-2 flex w-full items-start gap-2 px-2.5 py-2 text-footnote">
+                      <CalendarClock size={15} className="mt-0.5 shrink-0 text-tint" aria-hidden="true" />
+                      <span className="min-w-0 text-ink-body"><span className="font-semibold text-ink"><T s={C.nextLabel} />: </span><T s={shortTitle(taskTitle(next))} /></span>
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>

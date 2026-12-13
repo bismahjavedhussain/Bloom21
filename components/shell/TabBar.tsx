@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { S } from "@/lib/i18n/strings";
 import { T, useTx } from "@/components/i18n/T";
 import { cx } from "@/components/ui/cx";
+import { useRefit } from "@/components/ui/useRefit";
 import { STAFF_TAB, TABS, isActive } from "./nav";
 
 /** The small leaf above the open tab (decorative). */
@@ -35,6 +36,23 @@ export function TabBar({ staff }: { staff: boolean }) {
     ro.observe(el);
     return () => { ro.disconnect(); document.documentElement.style.removeProperty("--tabbar-h"); };
   }, []);
+  // At large text sizes a one-word label ("Community") is wider than its tab: shrink all labels together, just enough
+  // for the widest to fit (never below 60%), rather than letting it run into the next tab.
+  useRefit(ref, (el) => {
+    el.style.setProperty("--tab-fit", "1");
+    let fit = 1;
+    for (const label of el.querySelectorAll<HTMLElement>(".tab-label")) {
+      const link = label.parentElement;
+      if (!link) continue;
+      const cs = getComputedStyle(link);
+      const room = link.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const need = Math.max(0, ...[...range.getClientRects()].map((r) => r.width));
+      if (need > room) fit = Math.min(fit, room / need);
+    }
+    el.style.setProperty("--tab-fit", String(Math.max(0.6, Math.floor(fit * 100) / 100)));
+  });
   return (
     <nav ref={ref} aria-label={tx(S.common.navLabel)} data-testid="tabbar"
       className="material frame-x fixed bottom-0 z-40 border-t border-line" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
@@ -50,7 +68,7 @@ export function TabBar({ staff }: { staff: boolean }) {
                 <span className={cx("grid h-8 w-14 place-items-center rounded-full transition-colors duration-300", on && "bg-[var(--nav-pill)]")}>
                   <Icon size={22} strokeWidth={on ? 2.2 : 1.8} aria-hidden="true" />
                 </span>
-                <T s={t.label} variant="stack" className={cx("t-even max-w-full text-[0.7rem] leading-tight", on ? "font-extrabold" : "font-semibold")} />
+                <T s={t.label} variant="stack" className={cx("tab-label t-even max-w-full leading-tight", on ? "font-extrabold" : "font-semibold")} />
               </Link>
             </li>
           );

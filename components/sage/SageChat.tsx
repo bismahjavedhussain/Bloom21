@@ -414,9 +414,10 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
           <InstallApp />
           {childOptions.length > 0 && (
             // Compact: snug around the child's name and age. A real <select> sits over it for every input method.
-            <div className="relative inline-flex h-11 max-w-full items-center gap-2 rounded-full border border-line bg-surface pe-3 ps-1.5 shadow-[var(--shadow-card)] focus-within:outline focus-within:outline-2 focus-within:outline-tint">
+            // Grows and wraps (never cuts the name) when a long name meets a large text size.
+            <div className="relative inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-line bg-surface py-1 pe-3 ps-1.5 shadow-[var(--shadow-card)] focus-within:outline focus-within:outline-2 focus-within:outline-tint">
               <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sun-tint text-sun-ink"><Baby size={17} /></span>
-              <span aria-hidden="true" className="min-w-0 truncate text-subhead" lang={main.htmlLang}>
+              <span aria-hidden="true" className="min-w-0 text-subhead leading-snug" lang={main.htmlLang}>
                 {child ? <><b className="font-extrabold">{child.name || child.label}</b>{child.age && <span className="text-ink-2"> • <span className={primary === "ur" ? "font-urdu" : undefined}>{child.age[primary]}</span></span>}</> : <span className="font-bold">{tx(G.noChild)}</span>}
               </span>
               <ChevronDown size={16} className="shrink-0 text-ink-2" aria-hidden="true" />

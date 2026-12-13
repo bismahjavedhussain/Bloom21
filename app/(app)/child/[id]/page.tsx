@@ -186,7 +186,7 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
           <section className="card max-w-[760px] overflow-hidden" data-testid="breathing-history" aria-labelledby="breath-h">
             <header className="flex flex-wrap items-center gap-3 px-4 pb-2 pt-4 sm:px-5">
               <HueChip hue="sky"><Wind size={18} /></HueChip>
-              <h2 id="breath-h" className="min-w-0 flex-1 text-headline"><T s={C.breathHistory} /></h2>
+              <h2 id="breath-h" className="min-w-0 flex-[1_1_7rem] text-headline"><T s={C.breathHistory} /></h2>
               <ButtonLink href="/breathing" variant="primary" size="sm" icon={<Wind size={16} aria-hidden="true" />}><T s={C.newCheck} /></ButtonLink>
             </header>
             {child.breathChecks.length ? (
@@ -197,7 +197,7 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
                     return (
                       <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-subhead sm:px-5" data-testid="breath-row">
                         <span className="shrink-0 rounded-lg bg-grouped px-2 py-1 text-footnote font-semibold text-ink-2" suppressHydrationWarning><T s={fmtDate(b.createdAt, langs, { day: "numeric", month: "short" })} /></span>
-                        <span className="min-w-0 flex-1 text-ink-body">
+                        <span className="min-w-0 flex-[1_1_8rem] text-ink-body">
                           {b.tapBpm != null ? <T s={fmt(C.counted, { n: b.tapBpm })} /> : <T s={C.noCount} />}
                           {b.videoBpm != null && <span className="text-ink-2"> · <T s={fmt(C.videoAbout, { n: Math.round(b.videoBpm) })} /></span>}
                         </span>

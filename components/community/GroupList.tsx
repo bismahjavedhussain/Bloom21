@@ -59,8 +59,9 @@ export default function GroupList({ groups, hue = "amber", bare = false }: { gro
             className="press flex min-h-[4.5rem] items-start gap-3 px-4 py-3 hover:bg-raised/60">
             <HueChip hue={hue} className="mt-0.5 h-11 w-11 rounded-[13px]"><Icon size={22} /></HueChip>
             <span className="min-w-0 flex-1">
-              <span className="flex items-baseline gap-2">
-                <span className="min-w-0 flex-1 font-semibold leading-snug"><T s={text.name} variant="stack" /></span>
+              {/* the time drops under the name when both don't fit (large text), instead of splitting the name's words */}
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                <span className="min-w-0 flex-[1_1_8rem] font-semibold leading-snug"><T s={text.name} variant="stack" /></span>
                 {g.last && (
                   <span suppressHydrationWarning className={cx("shrink-0 text-end text-footnote", unread ? "font-semibold text-ink" : "text-ink-2")}>
                     <When iso={g.last.createdAt} />
@@ -69,7 +70,9 @@ export default function GroupList({ groups, hue = "amber", bare = false }: { gro
               </span>
               <span className="mt-0.5 flex items-start gap-2">
                 {g.last ? (
-                  <span className="line-clamp-2 min-w-0 flex-1 text-subhead text-ink-2">
+                  // The latest message is a two-line preview on purpose (the whole post is one tap away); data-snippet
+                  // tells the cut-text test (tests/e2e/textfit.cjs) that this clamp is meant.
+                  <span className="line-clamp-2 min-w-0 flex-1 text-subhead text-ink-2" data-snippet>
                     <span className="font-medium text-ink">{g.last.authorName.split(" ")[0]}: </span>
                     {g.last.voiceSec != null && (
                       <>
@@ -82,7 +85,7 @@ export default function GroupList({ groups, hue = "amber", bare = false }: { gro
                     {preview && <span dir="auto" className={isUrdu(preview) ? "font-urdu" : undefined}>{preview}</span>}
                   </span>
                 ) : (
-                  <span className="line-clamp-2 min-w-0 flex-1 text-subhead text-ink-2"><T s={text.description} /></span>
+                  <span className="min-w-0 flex-1 text-subhead text-ink-2"><T s={text.description} /></span>
                 )}
                 {unread > 0 && (
                   <span data-testid="unread" aria-label={tx(fmt(C.newCount, { n: unread }))}

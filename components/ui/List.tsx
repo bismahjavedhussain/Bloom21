@@ -41,11 +41,15 @@ export function ListRow({ icon, title, subtitle, accessory, href, onClick, chevr
   const body = (
     <>
       {icon}
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium">{title}</span>
-        {subtitle && <span className="mt-0.5 block text-subhead text-ink-2">{subtitle}</span>}
+      {/* The value (a phone number, a tag) sits at the end of the row, or under the title when the two don't fit side
+          by side: at large text sizes a long value squeezed the title to nothing (Settings, 2026-12-13). */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
+        <span className="min-w-0 flex-[1_1_auto]">
+          <span className="block font-medium">{title}</span>
+          {subtitle && <span className="mt-0.5 block text-subhead text-ink-2">{subtitle}</span>}
+        </span>
+        {accessory && <span className="block min-w-0">{accessory}</span>}
       </span>
-      {accessory}
       {(chevron ?? !!href) && <ChevronRight size={18} className="text-ink-2 rtl:rotate-180" aria-hidden="true" />}
     </>
   );

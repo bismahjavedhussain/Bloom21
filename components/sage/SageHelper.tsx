@@ -216,7 +216,7 @@ function MiniChat({ page, childId, onClose }: { page: AppPage; childId: string |
         <SageMark size={38} className="shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="text-headline"><T s={H.open} /></p>
-          <p className="truncate text-footnote text-ink-2" data-testid="helper-page"><T s={fmt(H.helping, { page: info.name })} /></p>
+          <p className="text-footnote text-ink-2" data-testid="helper-page"><T s={fmt(H.helping, { page: info.name })} /></p>
         </div>
         <button type="button" onClick={openInSage} aria-label={tx(H.openInSage)} title={tx(H.openInSage)} data-testid="helper-open-sage"
           className="press grid h-9 w-9 place-items-center rounded-full text-ink-2 hover:bg-grouped"><Maximize2 size={17} aria-hidden="true" /></button>

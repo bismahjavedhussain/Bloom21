@@ -135,7 +135,8 @@ export function ReportsPanel({ child, initial, consented, tasks, cloud }: {
     <section className="max-w-[760px] space-y-4" data-testid="reports-panel">
       <div className="flex flex-wrap items-center gap-3 px-1">
         <HueChip hue="lav"><FileText size={18} /></HueChip>
-        <h2 className="min-w-0 flex-1 text-headline"><T s={R.seg} /></h2>
+        {/* a basis, so the button wraps to its own line at large text sizes instead of squeezing the title */}
+        <h2 className="min-w-0 flex-[1_1_7rem] text-headline"><T s={R.seg} /></h2>
         <Button variant="tinted" size="sm" onClick={() => { setAddErr(null); setAgree(false); setAdding(true); }} icon={<FilePlus2 size={16} aria-hidden="true" />} data-testid="report-add">
           <T s={R.add} />
         </Button>

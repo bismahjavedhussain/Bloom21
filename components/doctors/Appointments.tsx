@@ -168,7 +168,7 @@ export function AppointmentList({ appointments, onChange, onAdd, notice }: { app
     <section className="card overflow-hidden" id="appointments" data-testid="appt-list" aria-labelledby="appts-title">
       <header className="flex flex-wrap items-center gap-3 px-4 pb-2 pt-4 sm:px-5">
         <HueChip hue="amber"><CalendarDays size={18} /></HueChip>
-        <h2 id="appts-title" className="min-w-0 flex-1 text-headline"><T s={D.yourAppts} /></h2>
+        <h2 id="appts-title" className="min-w-0 flex-[1_1_7rem] text-headline"><T s={D.yourAppts} /></h2>
         <Button variant="tinted" size="sm" onClick={onAdd} data-testid="appt-add" icon={<CalendarPlus size={16} aria-hidden="true" />} className="py-1.5"><T s={D.addAppt} variant="stack" /></Button>
       </header>
       <div className="space-y-2 px-4 pb-4 sm:px-5">

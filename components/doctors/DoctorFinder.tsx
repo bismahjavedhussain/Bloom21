@@ -116,7 +116,7 @@ export function DoctorFinder({ facilities, cities, initialNeed, initialCity, kid
                 <T s={locating ? D.locating : D.useLocation} variant="stack" />
               </button>
               <select value={city || ""} onChange={(e) => { setCity(e.target.value || null); setFrom(null); }} aria-label={tx(D.chooseCity)} data-testid="city-select"
-                className="chip min-h-11 min-w-0 flex-1 rounded-full px-4 font-semibold sm:flex-none">
+                className="chip min-h-11 min-w-0 flex-[1_1_9rem] rounded-full px-4 font-semibold">
                 <option value="">{tx(D.chooseCity)}</option>
                 {cities.map((c) => <option key={c.name} value={c.name}>{cityLabel(c.name)}</option>)}
               </select>

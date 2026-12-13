@@ -39,7 +39,8 @@ export function QuickSettings({ initials }: { initials: string }) {
     setSize(TEXT_STEPS[i]); setTextSize(TEXT_STEPS[i]);
   };
   const row = "flex items-center gap-3 rounded-2xl bg-grouped px-3 py-2.5";
-  const chip = "grid h-9 w-9 shrink-0 place-items-center rounded-xl";
+  // in px, like the icon inside it: at large text sizes the words get the room, not a bigger empty chip
+  const chip = "grid h-[36px] w-[36px] shrink-0 place-items-center rounded-xl";
   return (
     <div className="relative">
       <button ref={btn} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog"
@@ -49,7 +50,8 @@ export function QuickSettings({ initials }: { initials: string }) {
       </button>
       {open && (
         <div ref={panel} role="dialog" aria-label={tx(C.quickSettings)} data-testid="quick-settings"
-          className="float-shadow absolute end-0 top-[calc(100%+0.5rem)] z-50 w-[19rem] max-w-[calc(100vw-1.5rem)] space-y-2 rounded-[24px] border border-line bg-surface p-3 [animation:pop-in_.24s_var(--ease-out)]">
+          /* At large text sizes the panel can be taller than the screen above the tab bar: it scrolls instead of hiding its last rows. */
+          className="float-shadow absolute end-0 top-[calc(100%+0.5rem)] z-50 max-h-[calc(100dvh-var(--tabbar-h,0px)-5.5rem)] w-[19rem] max-w-[calc(100vw-1.5rem)] space-y-2 overflow-y-auto overscroll-contain rounded-[24px] border border-line bg-surface p-3 [animation:pop-in_.24s_var(--ease-out)]">
           <div className="flex items-center justify-between gap-2 px-1 pb-0.5">
             <p className="text-headline"><T s={C.quickSettings} /></p>
             <button type="button" onClick={() => { setOpen(false); btn.current?.focus(); }} aria-label={tx(C.close)}
@@ -65,13 +67,16 @@ export function QuickSettings({ initials }: { initials: string }) {
             <span className="min-w-0 flex-1"><span className="block text-subhead font-bold"><T s={C.readAloud} /></span><span className="block text-footnote text-ink-2"><T s={C.readAloudSub} /></span></span>
             <Switch on={aloud} label={tx(C.readAloud)} testId="qs-aloud" onChange={(v) => { setAloud(v); setSpeakBack(v); }} />
           </div>
-          <div className={row}>
+          {/* at large text sizes the two buttons move under the label instead of squeezing it to nothing */}
+          <div className={cx(row, "flex-wrap")}>
             <span aria-hidden="true" className={cx(chip, "bg-sun-tint text-sun-ink")}><Type size={18} /></span>
-            <span className="min-w-0 flex-1 text-subhead font-bold"><T s={C.textSize} /> <span className="font-semibold text-ink-2" dir="ltr">{Math.round(TEXT_SCALES[size] * 100)}%</span></span>
+            <span className="min-w-0 flex-[1_1_6.5rem] text-subhead font-bold"><T s={C.textSize} /> <span className="whitespace-nowrap font-semibold text-ink-2" dir="ltr">{Math.round(TEXT_SCALES[size] * 100)}%</span></span>
+            <span className="ms-auto flex shrink-0 gap-3">
             <button type="button" onClick={() => step(-1)} disabled={size === TEXT_STEPS[0]} aria-label={tx(C.textSmaller)} data-testid="qs-smaller"
               className="press grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-subhead font-extrabold disabled:opacity-40">A−</button>
             <button type="button" onClick={() => step(1)} disabled={size === TEXT_STEPS[TEXT_STEPS.length - 1]} aria-label={tx(C.textBigger)} data-testid="qs-bigger"
               className="press grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-[1.1rem] font-extrabold disabled:opacity-40">A+</button>
+            </span>
           </div>
           <Link href="/settings" onClick={() => setOpen(false)} data-testid="qs-all-settings"
             className="press flex min-h-11 items-center justify-between rounded-2xl px-3 font-bold text-tint hover:bg-grouped">

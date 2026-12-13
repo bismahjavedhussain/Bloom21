@@ -61,7 +61,7 @@ export function ReportDetails({ report, tasks, onClose, onEdit, onDeleted }: {
             <ul className="card divide-y divide-line overflow-hidden p-0" data-testid="details-results">
               {report.findings.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5" data-testid="details-row" data-flag={f.flag}>
-                  <span className="min-w-0 flex-1 font-medium" dir="auto">{f.name}</span>
+                  <span className="min-w-0 flex-[1_1_8rem] font-medium" dir="auto">{f.name}</span>
                   <span className="font-semibold" dir="ltr">{f.value}{f.unit ? ` ${f.unit}` : ""}</span>
                   {f.refRange && <span className="w-full text-footnote text-ink-2 sm:w-auto"><T s={R.colRange} />: <span dir="ltr">{f.refRange}</span></span>}
                   <FlagChip flag={f.flag} />
