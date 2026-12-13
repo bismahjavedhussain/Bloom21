@@ -48,7 +48,8 @@ export function PageHeader({ title, subtitle, back, accessory, actions = true, i
             {back ? (
               <Link href={back.href} aria-label={tx(back.label)} className="press -ms-2 inline-flex min-h-11 min-w-0 max-w-[45%] items-center gap-0.5 rounded-xl px-2 font-bold text-tint">
                 <ChevronLeft size={22} className="shrink-0 rtl:rotate-180" aria-hidden="true" />
-                <span className="min-w-0 truncate"><T s={back.label} /></span>
+                {/* wraps rather than cutting the label short at large text sizes */}
+                <span className="min-w-0 py-1 leading-tight"><T s={back.label} /></span>
               </Link>
             ) : leading ?? (
               <span className="hidden shrink-0 min-[400px]:block" aria-hidden="true"><BloomMark size={32} /></span>
@@ -61,7 +62,7 @@ export function PageHeader({ title, subtitle, back, accessory, actions = true, i
       <header className="relative">
         <div className={cx("px-4", showTitle ? "pb-4 pt-1" : "sr-only")}>
           {showTitle && <div ref={topMark} aria-hidden="true" />}
-          <div className="flex items-start gap-3">
+          <div className="title-fit flex items-start gap-3">
             {icon && <HueChip hue={hue} className="mt-0.5 h-11 w-11 rounded-[15px]">{icon}</HueChip>}
             <h1 className="read min-w-0 text-large-title"><T s={title} variant="stack" /></h1>
           </div>

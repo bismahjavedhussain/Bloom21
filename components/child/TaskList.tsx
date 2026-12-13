@@ -90,8 +90,9 @@ export function TaskList({ tasks, canEdit, childName }: { tasks: Task[]; canEdit
           const { head, detail } = split(t.title);
           return (
           <article key={t.id} data-task-code={t.code} className="card space-y-2 p-4">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="min-w-0 font-extrabold leading-snug text-pretty"><T s={head} variant="stack" /></h3>
+            {/* the "Important" badge moves under the title when the two don't fit side by side (large text) */}
+            <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1.5">
+              <h3 className="min-w-[min(100%,11rem)] flex-1 font-extrabold leading-snug text-pretty"><T s={head} variant="stack" /></h3>
               {t.critical && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sun-tint px-2.5 py-1 text-footnote font-extrabold text-sun-ink"><Star size={12} fill="currentColor" aria-hidden="true" /><T s={C.important} /></span>}
             </div>
             {detail && <p className="text-footnote text-ink-2 text-pretty"><T s={detail} /></p>}

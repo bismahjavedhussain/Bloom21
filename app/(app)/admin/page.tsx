@@ -93,7 +93,8 @@ export default async function Admin() {
           </div>
         } />
       <div className="mx-auto max-w-[1100px] space-y-5 px-4 sm:px-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="admin-stats">
+        {/* two columns, or one when the text is too large for two ("emergencies" split at 140% on a small phone) */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3" data-testid="admin-stats">
           {stats.map((s) => (
             <div key={s.label.en} className="card p-4">
               <div className={cx("text-title-1 tabular-nums", s.alert ? "text-alert-ink" : "text-ink")}>{s.n}</div>
@@ -106,8 +107,8 @@ export default async function Admin() {
           <Section id="payments" title={A.paymentsTitle} hint={A.paymentsHint} icon={<Wallet size={18} className="text-ink-2" aria-hidden="true" />}>
             <ul className="max-h-[28rem] divide-y divide-line overflow-auto" data-testid="payments">
               {payments.map((p) => (
-                <li key={p.id} data-payment-id={p.id} className="flex items-start gap-3 py-3 text-subhead">
-                  <div className="min-w-0 flex-1 space-y-0.5">
+                <li key={p.id} data-payment-id={p.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 text-subhead">
+                  <div className="min-w-0 flex-[1_1_12rem] space-y-0.5">
                     <div><b dir="auto">{p.user.name || "—"}</b> · <span dir="ltr">{p.user.phone}</span></div>
                     <div className="text-footnote text-ink-2">
                       <T s={p.method === "card" ? S.membership.card : S.membership.bank} /> · <T s={fmt(S.membership.amountValue, { amount: p.amountPkr.toLocaleString("en-US") })} /> ·{" "}
@@ -123,15 +124,17 @@ export default async function Admin() {
           </Section>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-2">
+        {/* grid-cols-1, not an implicit column: that grew to its widest word and made the page scroll sideways */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Section title={A.callbacks} hint={A.callbacksHint} icon={<Phone size={18} className="text-ink-2" aria-hidden="true" />}>
             <ul className="max-h-96 divide-y divide-line overflow-auto" data-testid="callbacks">
               {callbacks.map((c) => {
                 const p = PRIORITY[c.priority] ?? PRIORITY.normal;
                 return (
-                  <li key={c.id} className="flex items-start gap-3 py-2.5 text-subhead">
+                  // wraps at large text sizes (Done moves under the text) instead of squeezing the reason to a sliver
+                  <li key={c.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-2.5 text-subhead">
                     <span className={cx("mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-caption font-bold", p.cls)}><T s={p.label} /></span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-[1_1_10rem]">
                       <div dir="auto">{c.reason}</div>
                       <div className="mt-0.5 text-footnote text-ink-2">
                         {c.child ? <Link className="font-mono text-tint underline" href={`/child/${c.child.id}`}>{c.child.registryNo}</Link> : <T s={A.noAccount} />}
@@ -170,8 +173,8 @@ export default async function Admin() {
             {flagged.map((p) => {
               const note = (() => { try { return p.modNote ? noteMsg(JSON.parse(p.modNote)) : null; } catch { return null; } })();
               return (
-                <li key={p.id} data-post-id={p.id} className="flex items-start gap-3 py-3 text-subhead">
-                  <div className="min-w-0 flex-1 space-y-1">
+                <li key={p.id} data-post-id={p.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 text-subhead">
+                  <div className="min-w-0 flex-[1_1_12rem] space-y-1">
                     <div className="text-footnote text-ink-2">
                       <b className="text-ink">{p.authorName}</b> · <T s={groupText(p.group).name} /> · {when(p.createdAt)} ·{" "}
                       <span className="font-semibold text-ink">{p.modReason || tx(A.flagged, langs)}</span>
@@ -190,7 +193,7 @@ export default async function Admin() {
           </ul>
         </Section>
 
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Ranked bars, one hue (--chart-1, validated in light and dark); the numbers are text, so the list is its own table */}
           <Section title={A.byProvince}>
             <ul className="space-y-3" data-testid="province-bars">

@@ -325,7 +325,7 @@ export function VoiceRecorder({ onRecorded, onNotice, renderIdle }: {
           <ArrowUp size={22} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>
-      {heard && <div className="mt-1 truncate px-3 text-footnote text-ink-2" dir="auto"><T s={C.hearing} /> {heard}</div>}
+      {heard && <div className="mt-1 px-3 text-footnote text-ink-2" dir="auto"><T s={C.hearing} /> {heard}</div>}
     </div>
   );
 }
