@@ -269,6 +269,9 @@ body {
 :focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 6px; }
 /* Sage's composer field: the long pill around it shows focus (a sage border and ring), so no box inside the pill. */
 .composer-field:focus-visible { outline: none; }
+/* A sheet focused as a whole (Sheet focusFirst={false}, the community rules): no ring, and keep its rounded top
+   (the rule above would square it to 6px). */
+.sheet-panel:focus-visible { outline: none; border-radius: 28px 28px 0 0; }
 .composer-pill:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 28%, transparent), var(--shadow-card); }
 .lucide { stroke-width: 1.75; flex-shrink: 0; }
 button, a, [role="button"] { cursor: pointer; }

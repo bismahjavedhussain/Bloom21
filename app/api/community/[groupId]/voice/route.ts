@@ -23,6 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ gro
   const { groupId } = await params;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Please sign in to send a voice message", code: "signin" }, { status: 401 });
+  if (!user.communityRulesAt) return NextResponse.json({ error: "Please agree to the community rules first", code: "rules" }, { status: 403 });
   if (Number(req.headers.get("content-length") || 0) > VOICE_LIMITS.maxBytes + 64 * 1024) {
     return NextResponse.json({ error: "This voice message is too long. Please keep it under 2 minutes.", code: "too_long" }, { status: 413 });
   }

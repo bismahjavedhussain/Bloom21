@@ -221,7 +221,11 @@ export function JoinForm({ next, cities, payment }: { next: string | null; citie
           <Button type="submit" size="lg" full disabled={busy} data-testid="join-submit"><T s={isNew ? O.next : O.signIn} /></Button>
           {!isNew && (
             <div className="space-y-1 text-center text-footnote text-ink-2">
-              {!staff && <p><T s={O.pinForgot} variant="stack" /></p>}
+              {!staff && (
+                <Link href="/forgot-pin" className="press inline-flex min-h-11 items-center rounded-xl px-2 text-subhead font-semibold text-tint" data-testid="join-forgot-pin">
+                  <T s={O.pinForgot} />
+                </Link>
+              )}
               <p><T s={O.rememberNote} variant="stack" /></p>
             </div>
           )}

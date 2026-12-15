@@ -56,3 +56,6 @@ eval/results/
 /docs/
 /eval/RESULTS.md
 /design-system/
+
+# development email outbox (EMAIL_PROVIDER=file, lib/email.ts)
+.email-outbox*.jsonl

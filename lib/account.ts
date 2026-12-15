@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
  * happens or nothing does. The privacy page (/privacy) describes exactly this, so keep the two in step.
  *
  * Deleted:
- *   - the account, its sign-in sessions, old sign-in codes and membership payment records (they cascade);
+ *   - the account, its sign-in sessions, old sign-in codes, membership payment records, reported Sage answers,
+ *     community blocks (made by or against it), recovery links and codes, and account activity (they cascade);
  *   - Sage chats, community posts (with their voice notes and translations), appointments;
  *   - test reports the person uploaded, breathing checks they made, callback requests for their number;
  *   - children this person registered themselves when no other account is linked to the child, with everything

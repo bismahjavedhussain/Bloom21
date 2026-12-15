@@ -12,7 +12,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * so the service worker and the offline page can never be redirected.
  * Sliding sign-in: once a day the session cookie is re-issued with a fresh one-year lifetime.
  */
-const PUBLIC = ["/emergency", "/breathing", "/voice-check", "/welcome", "/join", "/privacy", "/delete-account", "/opengraph-image"];
+// /forgot-pin, /reset-pin and /verify-email: a forgotten PIN and the links in recovery emails (lib/recovery.ts).
+const PUBLIC = ["/emergency", "/breathing", "/voice-check", "/welcome", "/join", "/privacy", "/delete-account", "/opengraph-image", "/forgot-pin", "/reset-pin", "/verify-email"];
 const ONE_YEAR = 365 * 86400;
 
 export function middleware(req: NextRequest) {

@@ -63,4 +63,16 @@ export const admin = {
   payFirst: { en: "First month", roman: "Pehla mahina", ur: "پہلا مہینہ" },
   payRenewal: { en: "Renewal", roman: "Tajdeed", ur: "تجدید" },
   noPayments: { en: "No payments waiting.", roman: "Koi adaigi intezar mein nahi.", ur: "کوئی ادائیگی انتظار میں نہیں۔" },
+  // Sage answers families reported (app/api/answer-report): registry admins only
+  answersTitle: { en: "Reported answers", roman: "Shikayat wale jawab", ur: "شکایت والے جواب" },
+  answersHint: {
+    en: "Sage answers a family reported. Read the answer, fix the knowledge or the rules if it was wrong or unsafe, call the family if they may need help, then mark it done.",
+    roman: "Woh Sage jawab jin ki kisi khandan ne shikayat ki. Jawab parhein, agar ghalat ya khatarnak tha to maloomat ya rules theek karein, zaroorat ho to khandan ko call karein, phir done karein.",
+    ur: "وہ سیج جواب جن کی کسی خاندان نے شکایت کی۔ جواب پڑھیں، اگر غلط یا خطرناک تھا تو معلومات یا اصول ٹھیک کریں، ضرورت ہو تو خاندان کو کال کریں، پھر مکمل کریں۔",
+  },
+  answersNone: { en: "No reported answers.", roman: "Koi shikayat wala jawab nahi.", ur: "کوئی شکایت والا جواب نہیں۔" },
+  answerQuestion: { en: "Question", roman: "Sawal", ur: "سوال" },
+  answerShown: { en: "Answer shown", roman: "Dikhaya gaya jawab", ur: "دکھایا گیا جواب" },
+  answerNote: { en: "Family's note", roman: "Khandan ka note", ur: "خاندان کا نوٹ" },
+  answerDone: { en: "Mark this report done", roman: "Yeh shikayat done karein", ur: "یہ شکایت مکمل کریں" },
 } satisfies Record<string, Msg>;

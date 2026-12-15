@@ -73,6 +73,12 @@ export async function createSession(userId: string) {
   store.delete(LEGACY_SESSION_COOKIE);
 }
 
+/** This phone's session token (for "sign out of other phones" and changing the PIN, which keep this one). */
+export async function currentSessionToken(): Promise<string | null> {
+  const store = await cookies();
+  return store.get(SESSION_COOKIE)?.value || store.get(LEGACY_SESSION_COOKIE)?.value || null;
+}
+
 export async function destroySession() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value || store.get(LEGACY_SESSION_COOKIE)?.value;

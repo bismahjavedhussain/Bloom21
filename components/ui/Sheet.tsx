@@ -6,8 +6,10 @@ import { cx } from "./cx";
 /**
  * A bottom sheet, inside the 480px frame at every screen size. Esc and the scrim close it.
  * Focus moves into the sheet and returns to the opener when it closes.
+ * `focusFirst` (default true) focuses the first field or button; false focuses the sheet itself, so a long text
+ * (the community rules) opens at its top instead of scrolling to an "I agree" button at the bottom.
  */
-export function Sheet({ open, onClose, title, closeLabel, children, className }: { open: boolean; onClose: () => void; title: ReactNode; closeLabel: string; children: ReactNode; className?: string }) {
+export function Sheet({ open, onClose, title, closeLabel, children, className, focusFirst = true }: { open: boolean; onClose: () => void; title: ReactNode; closeLabel: string; children: ReactNode; className?: string; focusFirst?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
   const titleId = useId();
@@ -17,7 +19,10 @@ export function Sheet({ open, onClose, title, closeLabel, children, className }:
   useEffect(() => {
     if (!open) return;
     opener.current = document.activeElement;
-    const t = setTimeout(() => panel.current?.querySelector<HTMLElement>("input, textarea, select, button:not([data-close])")?.focus(), 30);
+    const t = setTimeout(() => {
+      if (focusFirst) panel.current?.querySelector<HTMLElement>("input, textarea, select, button:not([data-close])")?.focus();
+      else panel.current?.focus({ preventScroll: true });
+    }, 30);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeRef.current();
       if (e.key === "Tab" && panel.current) {
@@ -32,13 +37,13 @@ export function Sheet({ open, onClose, title, closeLabel, children, className }:
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; (opener.current as HTMLElement | null)?.focus?.(); };
-  }, [open]);
+  }, [open, focusFirst]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" role="presentation">
       <div className="absolute inset-0 bg-[var(--scrim)] [animation:fade-in_.24s_var(--ease-out)]" onClick={onClose} aria-hidden="true" />
-      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className={cx("relative max-h-[90dvh] w-full max-w-[var(--frame-w)] overflow-y-auto rounded-t-[28px] bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)]",
+      <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+        className={cx("sheet-panel relative max-h-[90dvh] w-full max-w-[var(--frame-w)] overflow-y-auto rounded-t-[28px] bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)]",
           "[animation:sheet-up_.3s_var(--ease-out)]", className)}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" aria-hidden="true" />
         <div className="mb-4 flex items-start gap-3">

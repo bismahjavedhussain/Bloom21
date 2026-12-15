@@ -37,6 +37,51 @@ export const community = {
   },
   reportYes: { en: "Report", roman: "Shikayat karein", ur: "شکایت کریں" },
   reportThanks: { en: "Thank you. Bloom 21's team will review this message.", roman: "Shukriya. Bloom 21 ki team is paigham ko dekhegi.", ur: "شکریہ۔ بلوم 21 کی ٹیم اس پیغام کو دیکھے گی۔" },
+  // Community rules, agreed to once before a first post (components/community/CommunityRules.tsx)
+  rulesTitle: { en: "Community rules", roman: "Community ke usool", ur: "کمیونٹی کے اصول" },
+  rulesIntro: {
+    en: "This is a safe place for families. Before your first message, please agree to these rules.",
+    roman: "Yeh khandanon ke liye mehfooz jagah hai. Pehle paigham se pehle in usoolon se ittefaq karein.",
+    ur: "یہ خاندانوں کے لیے محفوظ جگہ ہے۔ پہلے پیغام سے پہلے ان اصولوں سے اتفاق کریں۔",
+  },
+  rule1: { en: "Be kind. Every family's journey is different.", roman: "Narmi se baat karein. Har khandan ka safar alag hai.", ur: "نرمی سے بات کریں۔ ہر خاندان کا سفر الگ ہے۔" },
+  rule2: {
+    en: "Share what helped you, but don't give medicine doses, promise cures or tell anyone to stop treatment.",
+    roman: "Jo cheez aap ke kaam aayi woh batayein, lekin dawai ki miqdar na batayein, ilaaj ka waada na karein, aur kisi ko ilaaj chhorne ko na kahein.",
+    ur: "جو چیز آپ کے کام آئی وہ بتائیں، لیکن دوا کی مقدار نہ بتائیں، علاج کا وعدہ نہ کریں، اور کسی کو علاج چھوڑنے کو نہ کہیں۔",
+  },
+  rule3: {
+    en: "Keep private details out: no phone numbers, CNIC numbers or home addresses.",
+    roman: "Zaati maloomat na likhein: phone number, CNIC number ya ghar ka pata nahi.",
+    ur: "ذاتی معلومات نہ لکھیں: فون نمبر، شناختی کارڈ نمبر یا گھر کا پتا نہیں۔",
+  },
+  rule4: { en: "No ads, selling or asking for money.", roman: "Ishtehar, kuch bechna ya paise maangna mana hai.", ur: "اشتہار، کچھ بیچنا یا پیسے مانگنا منع ہے۔" },
+  rule5: {
+    en: "Report a message that worries you, and block anyone who upsets you. Bloom 21's team checks reports and hides messages that break these rules.",
+    roman: "Jo paigham pareshan kare us ki shikayat karein, aur jo takleef de use block karein. Bloom 21 ki team shikayatein dekhti hai aur usool torne wale paigham chhupa deti hai.",
+    ur: "جو پیغام پریشان کرے اس کی شکایت کریں، اور جو تکلیف دے اسے بلاک کریں۔ بلوم 21 کی ٹیم شکایتیں دیکھتی ہے اور اصول توڑنے والے پیغام چھپا دیتی ہے۔",
+  },
+  rule6: {
+    en: "In an emergency, don't wait for replies: call 1122.",
+    roman: "Emergency mein jawab ka intezar na karein: 1122 par call karein.",
+    ur: "ایمرجنسی میں جواب کا انتظار نہ کریں: 1122 پر کال کریں۔",
+  },
+  rulesAgree: { en: "I agree", roman: "Mujhe manzoor hai", ur: "مجھے منظور ہے" },
+  rulesToPost: { en: "Agree to the community rules to post", roman: "Post karne ke liye community ke usool manzoor karein", ur: "پوسٹ کرنے کے لیے کمیونٹی کے اصول منظور کریں" },
+  rulesFailed: { en: "Could not save. Please try again.", roman: "Mehfooz nahi ho saka. Dobara koshish karein.", ur: "محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
+  // Blocking a member (lib/blocks.ts): one way, in every group; unblock in Settings.
+  blockThis: { en: "Block {name}", roman: "{name} ko block karein", ur: "{name} کو بلاک کریں" },
+  blockConfirm: {
+    en: "Block {name}? You won't see their messages in any group. They aren't told. You can unblock them in Settings.",
+    roman: "{name} ko block karein? Aap ko kisi group mein un ke paigham nazar nahi aayenge. Unhein bataya nahi jaata. Settings mein unblock kar sakte hain.",
+    ur: "{name} کو بلاک کریں؟ آپ کو کسی گروپ میں ان کے پیغام نظر نہیں آئیں گے۔ انہیں بتایا نہیں جاتا۔ ترتیبات میں انہیں ان بلاک کر سکتے ہیں۔",
+  },
+  blockDone: {
+    en: "{name} is blocked. You can unblock them in Settings.",
+    roman: "{name} block ho gaye. Settings mein unblock kar sakte hain.",
+    ur: "{name} بلاک ہو گئے۔ ترتیبات میں انہیں ان بلاک کر سکتے ہیں۔",
+  },
+  blockFailed: { en: "Could not block. Please try again.", roman: "Block nahi ho saka. Dobara koshish karein.", ur: "بلاک نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
   listen: { en: "Listen", roman: "Sunein", ur: "سنیں" },
   translate: { en: "Translate", roman: "Tarjuma", ur: "ترجمہ" },
   showOriginal: { en: "Show original", roman: "Asal paigham", ur: "اصل پیغام" },

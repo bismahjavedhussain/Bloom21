@@ -112,6 +112,9 @@ async function userPage(browser, phone, viewport = { width: 520, height: 1100 },
   page.on("pageerror", (e) => { let at = ""; try { at = new URL(page.url()).pathname; } catch { /* about:blank */ } page.__errors.push(`${e.message}${at ? ` (on ${at})` : ""}`); });
   if (opts.langs !== null) await setLangs(page, opts.langs || "en");
   if (phone) await signIn(page, phone);
+  // Members agree to the community rules once before posting (CommunityRules.tsx). Tests that post would stop at
+  // the rules, so agree for them; opts.rules === false leaves it to the test (tests/e2e/play-safety.cjs).
+  if (phone && opts.rules !== false) await page.evaluate(() => fetch("/api/community/rules", { method: "POST" })).catch(() => null);
   return { ctx, page };
 }
 

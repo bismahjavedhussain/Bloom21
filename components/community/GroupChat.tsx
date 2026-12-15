@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Flag, Languages, LoaderCircle, Phone, ShieldAlert, ShieldCheck, Speech, Square, Volume2 } from "lucide-react";
-import { dayKey, fmtDate, fmtTime, isolateNumbers, type Lang, type Msg } from "@/lib/i18n";
+import { ArrowUp, Flag, Languages, LoaderCircle, Phone, ShieldAlert, ShieldCheck, Speech, Square, UserX, Volume2 } from "lucide-react";
+import { dayKey, fmt, fmtDate, fmtTime, isolateNumbers, same, type Lang, type Msg } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { detectLang } from "@/lib/agent/lang";
 import { initials } from "@/lib/names";
@@ -14,6 +14,7 @@ import { cx } from "@/components/ui/cx";
 import { useBottomBar } from "@/components/ui/useBottomBar";
 import { createRecognizer, speak } from "@/components/voice";
 import { VoicePlayer, VoiceRecorder, type SendResult, type VoiceRecording } from "@/components/VoiceNote";
+import { CommunityRules } from "./CommunityRules";
 
 const C = S.community;
 type Post = PublicPost;
@@ -27,6 +28,7 @@ const IDLE_MS = 20 * 60_000; // live updates pause after 20 minutes without a to
 const ERRORS: Record<string, Msg> = {
   signin: C.signInAgain, too_long: C.errTooLong, too_many: C.errTooMany, no_audio: C.errRecording, empty_audio: C.errRecording,
   bad_audio: C.errRecording, bad_length: C.errRecording, no_group: C.errNoGroup, not_found: C.errNotFound, own: C.errOwn, empty: C.couldNotPost,
+  rules: C.rulesToPost,
 };
 const errorMsg = (j: { code?: string } | null, fallback: Msg) => (j?.code && ERRORS[j.code]) || fallback;
 
@@ -73,7 +75,8 @@ function SafetyNote({ note, flagged }: { note: NonNullable<Post["note"]>; flagge
 /** Small action under a bubble. It looks compact, and an invisible margin makes the tap area 44px. */
 const actionCls = "press relative inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 font-medium text-ink-2 after:absolute after:-inset-1 after:content-[''] hover:bg-grouped hover:text-ink";
 
-export default function GroupChat({ groupId, initial, me }: { groupId: string; initial: Post[]; me: { id: string; name: string | null } | null }) {
+/** `me.rules`: this member has agreed to the community rules (needed before a first post; CommunityRules.tsx). */
+export default function GroupChat({ groupId, initial, me }: { groupId: string; initial: Post[]; me: { id: string; name: string | null; rules: boolean } | null }) {
   const langs = useLangs();
   const bottomBar = useRef<HTMLDivElement>(null);
   useBottomBar(bottomBar); // the Sage helper sits above this bar
@@ -85,6 +88,13 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
   const [listening, setListening] = useState(false);
   const [tr, setTr] = useState<Record<string, Translation>>({});
   const [live, setLive] = useState(false); // the live stream is open (data-live, for the tests)
+  // Members blocked on this screen (lib/blocks.ts): the server leaves them out of what it sends from then on, and
+  // this hides what the screen already has.
+  const [blocked, setBlocked] = useState<string[]>([]);
+  const [rulesOk, setRulesOk] = useState(!!me?.rules);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  /** The server asked for the rules first (agreed on another phone and then withdrawn, or an old screen). */
+  const needRules = (j: { code?: string } | null) => { if (j?.code !== "rules") return false; setRulesOk(false); setRulesOpen(true); return true; };
   const endRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const postsRef = useRef<Post[]>(initial);
@@ -162,7 +172,7 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
     try {
       const res = await fetch(`/api/community/${groupId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: text }) });
       const j = await res.json().catch(() => null);
-      if (!res.ok || !j) return setNotice(errorMsg(j, C.couldNotPost));
+      if (!res.ok || !j) { if (needRules(j)) return; return setNotice(errorMsg(j, C.couldNotPost)); }
       setText("");
       if (j.moderation.status === "hidden") setNotice(C.hiddenNotice);
       else if (j.moderation.status === "flagged") setNotice(C.flaggedNotice);
@@ -185,6 +195,7 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
       const res = await fetch(`/api/community/${groupId}/voice`, { method: "POST", body: fd });
       const j = await res.json().catch(() => null);
       if (!res.ok || !j) {
+        if (needRules(j)) return "failed"; // the composer gives way to the rules sheet
         setNotice(res.status >= 500 ? C.serverVoice : errorMsg(j, C.couldNotPost));
         return res.status >= 500 ? "failed" : "rejected";
       }
@@ -206,6 +217,21 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
       if (!res.ok || !j) return setNotice(errorMsg(j, C.couldNotPost));
       if (j.post) setPosts((xs) => mergePosts(xs, [j.post]));
       setNotice(C.reportThanks);
+    } catch {
+      setNotice(C.errServer);
+    }
+  }
+
+  async function block(p: Post) {
+    if (!p.userId) return;
+    const name = same(p.authorName);
+    if (!window.confirm(tx(fmt(C.blockConfirm, { name }), "\n\n"))) return;
+    try {
+      const res = await fetch("/api/blocks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: p.userId }) });
+      if (!res.ok) return setNotice(res.status === 401 ? C.signInAgain : C.blockFailed);
+      const id = p.userId;
+      setBlocked((b) => [...b, id]);
+      setNotice(fmt(C.blockDone, { name }));
     } catch {
       setNotice(C.errServer);
     }
@@ -240,18 +266,20 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
     try { r.start(); } catch { setListening(false); }
   }
 
+  const shownPosts = blocked.length ? posts.filter((p) => !p.userId || !blocked.includes(p.userId)) : posts;
+
   /** Offer Translate when the message is in a language the family didn't choose, or they read several. */
   const canTranslate = (p: Post) => !!p.content && !p.isBot && (langs.length > 1 || detectLang(p.content) !== langs[0]);
 
   return (
     <div className="flex min-h-[calc(100dvh-16rem)] flex-col" data-testid="community-chat" data-live={live ? "on" : "off"}>
       <div className="flex-1 pb-4" aria-live="polite" aria-relevant="additions">
-        {posts.length === 0 && (
+        {shownPosts.length === 0 && (
           <div className="card mt-2 p-5 text-center text-ink-2" data-testid="community-empty"><T s={C.empty} variant="stack" /></div>
         )}
-        {posts.map((p, i) => {
+        {shownPosts.map((p, i) => {
           const mine = !!me && p.userId === me.id;
-          const prev = posts[i - 1];
+          const prev = shownPosts[i - 1];
           const newDay = !prev || dayKey(prev.createdAt) !== dayKey(p.createdAt);
           const startsRun = newDay || prev.userId !== p.userId || prev.authorName !== p.authorName
             || new Date(p.createdAt).getTime() - new Date(prev.createdAt).getTime() > RUN_GAP_MS;
@@ -329,6 +357,12 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
                           <Flag size={16} aria-hidden="true" />
                         </button>
                       )}
+                      {me && !p.isBot && p.userId && (
+                        <button type="button" onClick={() => block(p)} className={cx(actionCls, "hover:text-alert-ink")} data-testid="block-member"
+                          aria-label={tx(fmt(C.blockThis, { name: same(p.authorName) }))} title={tx(fmt(C.blockThis, { name: same(p.authorName) }))}>
+                          <UserX size={16} aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -342,7 +376,10 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
       {/* Composer: just above the tab bar on phones, on an opaque band so the conversation never shows through */}
       <div ref={bottomBar} className="sticky z-20 -mx-4 bg-gradient-to-t from-bg from-70% to-transparent px-4 pb-2 pt-4 sm:-mx-6 sm:px-6" style={{ bottom: "var(--tabbar-h, 0px)" }}>
         {notice && <div className="mb-2 rounded-2xl bg-warn-tint p-3 text-subhead text-ink" role="status" data-testid="community-notice"><T s={notice} variant="stack" /></div>}
-        {me ? (
+        {me && !rulesOk ? (
+          <CommunityRules open={rulesOpen} onOpen={() => setRulesOpen(true)} onClose={() => setRulesOpen(false)}
+            onAgreed={() => { setRulesOk(true); setRulesOpen(false); setNotice(null); setTimeout(() => areaRef.current?.focus(), 50); }} />
+        ) : me ? (
           <VoiceRecorder onRecorded={sendVoice} onNotice={setNotice} renderIdle={(recordButton) => (
             <form onSubmit={send} className="material flex items-end gap-1.5 rounded-[26px] border border-line p-1.5 shadow-[var(--shadow-card)]">
               <button type="button" onClick={dictate} aria-label={tx(C.dictate)} aria-pressed={listening} title={tx(C.dictate)} data-testid="dictate"

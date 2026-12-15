@@ -78,6 +78,9 @@ async function productionChecks(demo: boolean) {
   if (env("SHOW_DEV_OTP") === "true") warn("SHOW_DEV_OTP is true: demo mode relaxes sign-in limits and opens the demo family accounts without a PIN. Set it to false.");
   if (!env("COLLAB_CODES")) warn("COLLAB_CODES is unset, so the code is the default 7671, which is public on GitHub: anyone can join free. Set your own code, or none.");
   if (env("GEMINI_BILLING") !== "paid") warn("GEMINI_BILLING is not \"paid\": on Gemini's free tier Google may use families' messages, photos and reports to improve its products.");
+  if (!env("RESEND_API_KEY") || !env("EMAIL_FROM")) warn("RESEND_API_KEY / EMAIL_FROM are unset: families can't get a link by email when they forget their PIN (the team can still make a one-time code in /admin).");
+  if (!env("SITE_URL") && !env("RENDER_EXTERNAL_URL")) warn("SITE_URL is unset: recovery emails can't contain links. Set it to this service's address.");
+  if (!env("PRIVACY_CONTACT_EMAIL")) warn("PRIVACY_CONTACT_EMAIL is unset: Google Play requires a privacy contact on /privacy.");
   const [demoLeft, admins, workers] = await Promise.all([
     prisma.user.count({ where: { phone: { in: DEMO_PHONES } } }),
     prisma.user.count({ where: { role: "admin" } }),

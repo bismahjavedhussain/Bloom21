@@ -42,4 +42,14 @@ export const settings = {
     roman: "Agar yeh phone saanjha hai to sign out karein. Bachay ka record mehfooz rahega.",
     ur: "اگر یہ فون مشترکہ ہے تو لاگ آؤٹ کریں۔ بچے کا ریکارڈ محفوظ رہے گا۔",
   },
+  // Community members this person blocked (lib/blocks.ts)
+  blocked: { en: "Blocked members", roman: "Block kiye gaye members", ur: "بلاک کیے گئے ممبر" },
+  blockedHint: {
+    en: "You don't see their messages in the community. They aren't told.",
+    roman: "Aap ko community mein un ke paigham nazar nahi aate. Unhein bataya nahi jaata.",
+    ur: "آپ کو کمیونٹی میں ان کے پیغام نظر نہیں آتے۔ انہیں بتایا نہیں جاتا۔",
+  },
+  unblock: { en: "Unblock", roman: "Unblock karein", ur: "ان بلاک کریں" },
+  unblockFailed: { en: "Could not unblock. Please try again.", roman: "Unblock nahi ho saka. Dobara koshish karein.", ur: "ان بلاک نہیں ہو سکا۔ دوبارہ کوشش کریں۔" },
+  memberNoName: { en: "A member", roman: "Ek member", ur: "ایک ممبر" },
 } satisfies Record<string, Msg>;

@@ -5,6 +5,7 @@ import { parseLangs } from "@/lib/i18n";
 import { MAX_PIN_FAILS, PIN_LOCK_MINUTES, PIN_RE, hashPin, isDemoFamily, staffPasswordOk, verifyPin } from "@/lib/pin";
 import { hasAccess } from "@/lib/membership";
 import { clear, clientIp, count, limited, record } from "@/lib/ratelimit";
+import { logEvent } from "@/lib/recovery";
 
 export const runtime = "nodejs";
 
@@ -68,6 +69,7 @@ export async function POST(req: NextRequest) {
     const n = user.pinFails + 1;
     if (n >= MAX_PIN_FAILS) {
       await prisma.user.update({ where: { id: user.id }, data: { pinFails: 0, pinLockedUntil: new Date(Date.now() + LOCK_MS) } });
+      await logEvent(user.id, "pin_locked"); // the family sees it in Settings → Account activity
       return LOCKED(PIN_LOCK_MINUTES);
     }
     await prisma.user.update({ where: { id: user.id }, data: { pinFails: n } });
@@ -78,8 +80,9 @@ export async function POST(req: NextRequest) {
   await prisma.user.update({
     where: { id: user.id },
     data: {
+      lastSignInAt: new Date(),
       ...(langs ? { language: langs.join(",") } : {}),
-      ...(setPin ? { pinHash: setPin } : {}),
+      ...(setPin ? { pinHash: setPin, pinChangedAt: new Date() } : {}),
       ...(user.pinFails || user.pinLockedUntil ? { pinFails: 0, pinLockedUntil: null } : {}),
     },
   });
