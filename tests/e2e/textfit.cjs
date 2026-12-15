@@ -109,7 +109,8 @@ async function settle(page) {
 
     const family = ["/sage", "/community", group, "/child", child, child && `${child}?tab=breathing`, child && `${child}?tab=reports`, child && `${child}?tab=appointments`,
       "/child/new", "/doctors", "/emergency", "/settings", "/breathing", "/voice-check", "/privacy", "/delete-account"].filter(Boolean);
-    const plans = [[DEMO.newMother, family], [null, ["/welcome", "/join"]], [DEMO.admin, ["/admin"]]];
+    // signed out: also a forgotten PIN and the pages the recovery emails open (lib/recovery.ts)
+    const plans = [[DEMO.newMother, family], [null, ["/welcome", "/join", "/forgot-pin", "/reset-pin", "/verify-email"]], [DEMO.admin, ["/admin"]]];
 
     for (const [size, width, lang] of COMBOS) {
       for (const [phone, paths] of plans) {

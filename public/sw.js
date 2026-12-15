@@ -108,6 +108,8 @@ self.addEventListener("fetch", (event) => {
   // Signing in (number + PIN), or creating an account (not its "is this number free?" check), changes who is
   // signed in: drop the saved pages that show the previous person.
   if (req.method === "POST" && url.pathname === "/api/auth/signin") { event.respondWith(authChange(event, true)); return; }
+  // Setting a new PIN from a recovery link or code signs this phone in too.
+  if (req.method === "POST" && url.pathname === "/api/auth/reset-pin") { event.respondWith(authChange(event, true)); return; }
   if (req.method === "POST" && url.pathname === "/api/auth/signup") {
     const creates = req.clone().json().then((b) => !!b && b.step !== "check").catch(() => false);
     event.respondWith(authChange(event, creates));

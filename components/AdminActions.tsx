@@ -87,6 +87,25 @@ export function PaymentActions({ id }: { id: string }) {
   );
 }
 
+/** A registry admin marks a reported Sage answer as dealt with. */
+export function AnswerReportDone({ id }: { id: string }) {
+  const router = useRouter();
+  const tx = useTx();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button type="button" disabled={busy} aria-label={tx(A.answerDone)} title={tx(A.answerDone)} data-testid="answer-report-done"
+      className="press inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl bg-grouped px-3 text-footnote font-semibold text-ink disabled:opacity-50"
+      onClick={async () => {
+        setBusy(true);
+        try { await fetch(`/api/admin/answer-report/${id}`, { method: "POST" }); } catch { /* retry on next click */ }
+        setBusy(false);
+        router.refresh();
+      }}>
+      <Check size={14} aria-hidden="true" /><T s={S.common.done} />
+    </button>
+  );
+}
+
 export function CallbackDone({ id }: { id: string }) {
   const router = useRouter();
   const tx = useTx();

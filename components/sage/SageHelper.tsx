@@ -242,7 +242,7 @@ function MiniChat({ page, childId, onClose }: { page: AppPage; childId: string |
             <div data-testid="helper-user-msg" dir={isUrdu(m.text) ? "rtl" : "ltr"}
               className={cx("max-w-[85%] bubble-me rounded-[20px] rounded-ee-md px-3.5 py-2 text-subhead text-on-sky", isUrdu(m.text) && "font-urdu")}>{m.text}</div>
           </div>
-        ) : <AnswerCard key={m.id} m={m} speaking={speaking} onListen={onListen} />)}
+        ) : <AnswerCard key={m.id} m={m} speaking={speaking} onListen={onListen} conversationId={convId} />)}
         <div ref={endRef} />
       </div>
 

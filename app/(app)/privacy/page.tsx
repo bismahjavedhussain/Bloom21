@@ -4,6 +4,7 @@ import { S } from "@/lib/i18n/strings";
 import { joinMsg, type Msg } from "@/lib/i18n";
 import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { emailService } from "@/lib/email";
 
 const L = S.legal;
 
@@ -36,7 +37,7 @@ export default function PrivacyPage() {
         {demo && <div className="alert-panel rounded-2xl p-3 text-subhead font-semibold" data-testid="privacy-demo"><T s={L.demoNote} variant="block" /></div>}
         <Section title={L.collectH} items={[L.collectAccount, L.collectPayments, L.collectChild, L.collectChats, L.collectBreathing, L.collectReports, L.collectCommunity, L.collectOther]} />
         <Section title={L.useH} items={[L.useBody]} />
-        <Section title={L.sharedH} items={[joinMsg([L.sharedAi, paidAi ? L.sharedAiPaid : L.sharedAiFree], " "), L.sharedVoice, L.sharedHosting, L.sharedPayments]} />
+        <Section title={L.sharedH} items={[joinMsg([L.sharedAi, paidAi ? L.sharedAiPaid : L.sharedAiFree], " "), L.sharedVoice, L.sharedHosting, ...(emailService() ? [L.sharedEmail] : []), L.sharedPayments]} />
         <Section title={L.deleteH} items={[L.deleteBody]}>
           <p className="text-subhead"><T s={L.deleteLinkLead} />{" "}
             <Link href="/delete-account" className="font-bold text-tint underline" data-testid="privacy-delete-link" dir="ltr">/delete-account</Link>

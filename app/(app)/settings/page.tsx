@@ -3,8 +3,13 @@ import { prisma } from "@/lib/db";
 import { postInclude } from "@/lib/community";
 import { communityTag, tagMsg } from "@/lib/community-tag";
 import { DeleteAccountRow } from "@/components/settings/DeleteAccount";
+import { BlockedMembers } from "@/components/settings/BlockedMembers";
+import { AccountSecurity } from "@/components/settings/AccountSecurity";
+import { emailEnabled } from "@/lib/email";
+import { isDemoFamily } from "@/lib/pin";
+import { blockedList } from "@/lib/blocks";
 import { InstallApp } from "@/components/InstallApp";
-import { requireUser } from "@/lib/auth";
+import { currentSessionToken, requireUser } from "@/lib/auth";
 import { getLangs, getTextSize, getTheme } from "@/lib/i18n/server";
 import { LANG_META, fmt, fmtDate, same } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
@@ -21,8 +26,11 @@ const maskPhone = (p: string) => `${p.slice(0, 4)} ••• ${p.slice(-4)}`;
 
 export default async function Settings() {
   const user = await requireUser("/settings");
-  const [langs, theme, size, tagUser] = await Promise.all([getLangs(), getTheme(), getTextSize(),
-    prisma.user.findUnique({ where: { id: user.id }, select: postInclude.user.select })]);
+  const token = await currentSessionToken();
+  const [langs, theme, size, tagUser, blocked, otherSessions, events] = await Promise.all([getLangs(), getTheme(), getTextSize(),
+    prisma.user.findUnique({ where: { id: user.id }, select: postInclude.user.select }), blockedList(user.id),
+    prisma.session.count({ where: { userId: user.id, expiresAt: { gt: new Date() }, ...(token ? { token: { not: token } } : {}) } }),
+    prisma.accountEvent.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 8, select: { type: true, createdAt: true } })]);
   const tag = communityTag(tagUser);
   // The sheet starts from what the tag shows: the family's own answers, else the child they registered.
   const reg = tagUser?.guardianOf?.[0]?.child;
@@ -47,6 +55,11 @@ export default async function Settings() {
           </div>
         </List>
 
+        {/* Recovery email, PIN, other phones, recent activity (lib/recovery.ts) */}
+        <AccountSecurity kind={user.role !== "parent" ? "staff" : isDemoFamily(user.phone) ? "demo" : "family"} emailOn={emailEnabled()}
+          email={user.emailVerifiedAt ? user.email : null} otherSessions={otherSessions}
+          events={events.map((e) => ({ type: e.type, at: e.createdAt.toISOString() }))} />
+
         <List header={<T s={ST.languages} />} footer={<T s={ST.languagesHint} />} icon={<Languages size={18} />} hue="indigo">
           {langs.map((l, i) => (
             <ListRow key={l} icon={<IconChip tone="sky"><span className="text-footnote font-bold">{i + 1}</span></IconChip>}
@@ -58,6 +71,9 @@ export default async function Settings() {
         <Panel icon={<Palette size={18} />} hue="lav" title={<T s={ST.display} />}>
           <DisplayControls theme={theme} size={size} />
         </Panel>
+
+        {/* Members blocked in the community (shown only when there are some) */}
+        <BlockedMembers initial={blocked.map(({ id, name }) => ({ id, name }))} />
 
         {user.role === "parent" && (
           <List header={<T s={S.membership.title} />} icon={<Wallet size={18} />} hue="mint">

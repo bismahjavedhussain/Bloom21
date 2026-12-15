@@ -1,0 +1,301 @@
+/**
+ * Account recovery and management, end to end (lib/recovery.ts):
+ *   node tests/e2e/account-recovery.cjs   (with npm run dev: in development the server writes emails to
+ *   .email-outbox.jsonl instead of sending them, and this test reads the links there)
+ * A new family adds and confirms a recovery email, changes its PIN (other phones signed out), forgets it and resets it
+ * with the emailed link (used once, expires), asks the team for a call, gets a one-time code from an admin (5 tries,
+ * once), signs out other phones, sees its account activity, and removes the email. The demo and staff accounts can't
+ * have a PIN or email. Security headers are on every page. Deleting the account removes its links, codes and records.
+ * It only deletes what it created (its account, callbacks and emails in the outbox are filtered by its address).
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+const { PrismaClient } = require("@prisma/client");
+const { BASE, DEMO, TEST_PIN, launchBrowser, userPage, sleep, reporter } = require("./helpers.cjs");
+
+const prisma = new PrismaClient();
+const r = reporter("Account recovery and management");
+const tid = (id) => `[data-testid="${id}"]`;
+const OUTBOX = path.resolve(__dirname, "..", "..", process.env.EMAIL_OUTBOX_FILE || ".email-outbox.jsonl");
+const STAMP = String(Date.now()).slice(-7);
+const PHONE = `0399${STAMP}`; // a new family account (the helper signs it up with TEST_PIN)
+const UNKNOWN = `0398${STAMP}`; // a number with no account
+const EMAIL = `bloom21.e2e.${STAMP}@example.com`;
+const PIN1 = "135790", PIN2 = "246813", PIN3 = "975310";
+
+const mails = () => {
+  try { return fs.readFileSync(OUTBOX, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to === EMAIL); } catch { return []; }
+};
+async function waitMail(after, ms = 15000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { const m = mails(); if (m.length > after) return m[m.length - 1]; await sleep(300); }
+  return null;
+}
+/** The link in an email, pointed at this test's server (the path and query are what matter). */
+function linkIn(mail) {
+  const m = mail && mail.text.match(/https?:\/\/[^\s]+?\/(reset-pin|verify-email)\?token=[\w-]+/);
+  return m ? BASE + new URL(m[0]).pathname + new URL(m[0]).search : null;
+}
+const api = (page, p, init) => page.evaluate(async (url, i) => {
+  const res = await fetch(url, i ? { ...i, headers: { "Content-Type": "application/json" } } : undefined);
+  let body = null; try { body = await res.json(); } catch { /* not JSON */ }
+  return { status: res.status, body };
+}, p, init || null);
+const signInStatus = (page, pin) => api(page, "/api/auth/signin", { method: "POST", body: JSON.stringify({ phone: PHONE, pin }) });
+async function go(page, p) { await page.goto(`${BASE}${p}`, { waitUntil: "networkidle2", timeout: 120000 }); await sleep(1200); }
+async function click(page, id) { const el = await page.waitForSelector(tid(id), { timeout: 20000 }); await el.evaluate((b) => b.click()); }
+/** Replaces a field's text. Focus + select, not a mouse click: a sheet may still be sliding in. */
+async function typeIn(page, id, text) {
+  const el = await page.waitForSelector(tid(id), { timeout: 20000, visible: true });
+  await el.evaluate((e) => { e.focus(); e.select?.(); });
+  await el.type(text);
+}
+const visible = (page, id, ms = 15000) => page.waitForSelector(tid(id), { timeout: ms }).then(() => true).catch(() => false);
+const events = async (userId) => (await prisma.accountEvent.findMany({ where: { userId }, orderBy: { createdAt: "asc" } })).map((e) => e.type);
+/** A signed-out page on the site (a public page first, so fetch has an origin). */
+async function anon(browser) { const u = await userPage(browser, null); await go(u.page, "/privacy"); return u; }
+
+(async () => {
+  const { browser, close } = await launchBrowser();
+  let userId = null;
+  const pages = [];
+  try {
+    // ---------- 0. The server writes emails to the outbox ----------
+    const A = await anon(browser); pages.push(A.page);
+    await go(A.page, "/forgot-pin");
+    const emailOn = !!(await A.page.$(tid("forgot-email")));
+    r.check("The server writes emails to the outbox (development)", emailOn, emailOn ? "" : "the dev server has EMAIL_PROVIDER=off");
+    if (!emailOn) throw new Error("email is off on the server");
+
+    // ---------- 1. A new family; a second phone signed in too ----------
+    const P = await userPage(browser, PHONE, { width: 390, height: 844 }); pages.push(P.page);
+    P.page.on("dialog", (d) => d.accept());
+    const Q = await userPage(browser, PHONE); pages.push(Q.page);
+    const u0 = await prisma.user.findUnique({ where: { phone: PHONE } });
+    userId = u0.id;
+    r.check("Sign-up records when the PIN was set and the last sign-in", !!u0.pinChangedAt && !!u0.lastSignInAt);
+    r.check("Sign-up is in the account activity", (await events(userId)).includes("signed_up"));
+
+    // ---------- 2. Settings → Account and security ----------
+    await go(P.page, "/settings");
+    r.check("Settings has Account and security", await visible(P.page, "account-security"));
+    const emailText = await P.page.$eval(tid("recovery-email-value"), (e) => e.innerText).catch(() => "");
+    r.check("No recovery email yet", /Not added/.test(emailText), emailText);
+    const others = await P.page.$eval(tid("other-sessions"), (e) => Number(e.getAttribute("data-count"))).catch(() => -1);
+    r.check("It counts the other signed-in phone", others === 1, String(others));
+
+    // ---------- 3. Add a recovery email (saved only after the link is opened) ----------
+    const before = mails().length;
+    await click(P.page, "recovery-email-edit");
+    await typeIn(P.page, "email-input", "not-an-email");
+    await click(P.page, "email-send");
+    r.check("A wrong email address is refused", await P.page.$eval(tid("email-form"), (f) => /valid email/.test(f.innerText)).catch(() => false));
+    await typeIn(P.page, "email-input", EMAIL);
+    await click(P.page, "email-send");
+    r.check("The family is told a link was sent", await visible(P.page, "email-link-sent"));
+    const verifyMail = await waitMail(before);
+    r.check("A confirmation email goes to the address", !!verifyMail && /confirm/i.test(verifyMail.subject), verifyMail ? verifyMail.subject : "none");
+    r.check("The email is in English and Urdu", !!verifyMail && /تصدیق/.test(verifyMail.text) && /Please confirm/.test(verifyMail.text));
+    r.check("The address isn't saved before the link is opened", !(await prisma.user.findUnique({ where: { id: userId } })).email);
+    const badEmail = await api(P.page, "/api/account/email", { method: "POST", body: JSON.stringify({ email: "x@y" }) });
+    r.check("The server refuses a bad address", badEmail.status === 400);
+
+    const verifyLink = linkIn(verifyMail);
+    await go(A.page, verifyLink.replace(BASE, ""));
+    r.check("The link confirms the email (no sign-in needed)", await visible(A.page, "verify-ok"));
+    const u1 = await prisma.user.findUnique({ where: { id: userId } });
+    r.check("The confirmed email is saved", u1.email === EMAIL && !!u1.emailVerifiedAt);
+    await go(A.page, verifyLink.replace(BASE, ""));
+    r.check("Opening the link again still shows it confirmed", await visible(A.page, "verify-ok"));
+    await go(A.page, "/verify-email?token=" + "x".repeat(43));
+    r.check("A made-up link is refused", await visible(A.page, "verify-bad"));
+    await go(P.page, "/settings");
+    const shown = await P.page.$eval(tid("recovery-email-value"), (e) => e.innerText).catch(() => "");
+    r.check("Settings shows the confirmed email", shown.includes(EMAIL) && /Confirmed/.test(shown), shown);
+
+    // ---------- 4. Change the PIN (the other phone is signed out) ----------
+    await click(P.page, "change-pin-open");
+    await typeIn(P.page, "pin-current", "999999");
+    await typeIn(P.page, "pin-new", PIN1);
+    await typeIn(P.page, "pin-new2", PIN1);
+    await click(P.page, "pin-save");
+    // wait for the answer (a slow server took more than a fixed pause), then for Save to be usable again
+    const refused = await P.page.waitForFunction(() => /isn't your current PIN/.test(document.querySelector('[data-testid="pin-form"]')?.textContent || ""), { polling: 300, timeout: 20000 }).then(() => true).catch(() => false);
+    r.check("A wrong current PIN is refused", refused);
+    await P.page.waitForFunction(() => !document.querySelector('[data-testid="pin-save"]')?.disabled, { polling: 200, timeout: 20000 }).catch(() => null);
+    await typeIn(P.page, "pin-current", TEST_PIN);
+    await click(P.page, "pin-save");
+    await P.page.waitForFunction(() => !document.querySelector('[data-testid="pin-form"]'), { polling: 300, timeout: 20000 }).catch(() => null);
+    const changedNote = await P.page.$eval(tid("account-notice"), (e) => e.innerText).catch(() => "");
+    r.check("The family is told the PIN changed", /PIN changed/.test(changedNote), changedNote);
+    r.check("This phone stays signed in", (await api(P.page, "/api/community/newborn")).status === 200);
+    const qAfter = await api(Q.page, "/api/community/newborn");
+    r.check("The other phone is signed out", qAfter.status === 401, String(qAfter.status));
+    r.check("The old PIN no longer works", (await signInStatus(A.page, TEST_PIN)).status === 401);
+    r.check("The new PIN works", (await signInStatus(A.page, PIN1)).status === 200);
+
+    // ---------- 5. Forgot the PIN: the emailed link ----------
+    const C = await anon(browser); pages.push(C.page);
+    await go(C.page, "/join");
+    await click(C.page, "mode-back");
+    r.check("The sign-in screen links to Forgot your PIN?", await visible(C.page, "join-forgot-pin"));
+    await click(C.page, "join-forgot-pin");
+    await C.page.waitForFunction(() => location.pathname === "/forgot-pin", { polling: 300, timeout: 20000 }).catch(() => null);
+    await sleep(1000);
+    const n5 = mails().length;
+    await typeIn(C.page, "forgot-phone", PHONE);
+    await click(C.page, "forgot-email");
+    r.check("The family is told to check its email", await visible(C.page, "forgot-done"));
+    const resetMail = await waitMail(n5);
+    r.check("A reset email arrives, in English and Urdu", !!resetMail && /new PIN/.test(resetMail.subject) && /نیا پن/.test(resetMail.text), resetMail ? resetMail.subject : "none");
+    const resetLink = linkIn(resetMail);
+    await go(C.page, resetLink.replace(BASE, ""));
+    r.check("The link opens the new-PIN form", await visible(C.page, "reset-pin"));
+    r.check("The secret is taken out of the address bar", await C.page.evaluate(() => location.search === ""));
+    await typeIn(C.page, "reset-new-pin", PIN2);
+    await typeIn(C.page, "reset-new-pin2", PIN2);
+    await click(C.page, "reset-submit");
+    r.check("The new PIN is saved", await visible(C.page, "reset-done"));
+    await C.page.waitForFunction(() => location.pathname === "/sage", { polling: 300, timeout: 20000 }).catch(() => null);
+    r.check("…and the phone is signed in (lands in Sage)", C.page.url().endsWith("/sage"), C.page.url().replace(BASE, ""));
+    r.check("Every other phone is signed out", (await api(P.page, "/api/community/newborn")).status === 401);
+    r.check("Sign in works with the new PIN, not the old", (await signInStatus(A.page, PIN2)).status === 200 && (await signInStatus(A.page, PIN1)).status === 401);
+    await go(A.page, resetLink.replace(BASE, ""));
+    r.check("The link works only once", await visible(A.page, "reset-link-bad"));
+    // an expired link
+    const n5b = mails().length;
+    await api(A.page, "/api/auth/forgot-pin", { method: "POST", body: JSON.stringify({ phone: PHONE, method: "email" }) });
+    const late = await waitMail(n5b);
+    await prisma.accountToken.updateMany({ where: { userId, purpose: "reset_pin_link", usedAt: null }, data: { expiresAt: new Date(Date.now() - 60000) } });
+    await go(A.page, linkIn(late).replace(BASE, ""));
+    r.check("An expired link is refused", await visible(A.page, "reset-link-bad"));
+    const lateApi = await api(A.page, "/api/auth/reset-pin", { method: "POST", body: JSON.stringify({ token: new URL(linkIn(late)).searchParams.get("token"), newPin: "111111" }) });
+    r.check("…by the server too", lateApi.status === 400 && lateApi.body?.code === "bad_link");
+    // an unknown number gets the same answer, and nothing is sent
+    const n5c = fs.existsSync(OUTBOX) ? fs.readFileSync(OUTBOX, "utf8").split("\n").filter(Boolean).length : 0;
+    const unk = await api(A.page, "/api/auth/forgot-pin", { method: "POST", body: JSON.stringify({ phone: UNKNOWN, method: "email" }) });
+    await sleep(1500);
+    const n5d = fs.existsSync(OUTBOX) ? fs.readFileSync(OUTBOX, "utf8").split("\n").filter(Boolean).length : 0;
+    r.check("An unknown number gets the same answer, and no email is sent", unk.status === 200 && unk.body?.ok === true && n5d === n5c);
+
+    // ---------- 6. Forgot the PIN: ask the team to call ----------
+    await go(A.page, "/forgot-pin");
+    await typeIn(A.page, "forgot-phone", PHONE);
+    await click(A.page, "forgot-call");
+    r.check("Asking for a call is confirmed", await A.page.waitForSelector(`${tid("forgot-done")}[data-method="callback"]`, { timeout: 15000 }).then(() => true).catch(() => false));
+    // the server queues it after answering: poll
+    let call = null;
+    for (let i = 0; i < 40 && !call; i++) { call = await prisma.callback.findFirst({ where: { userId, status: "open", reason: { startsWith: "PIN reset" } } }); if (!call) await sleep(250); }
+    r.check("A callback for the team is queued", !!call);
+    const callsBefore = await prisma.callback.count({ where: { phone: UNKNOWN } });
+    await api(A.page, "/api/auth/forgot-pin", { method: "POST", body: JSON.stringify({ phone: UNKNOWN, method: "callback" }) });
+    await sleep(800);
+    r.check("An unknown number queues nothing", (await prisma.callback.count({ where: { phone: UNKNOWN } })) === callsBefore);
+
+    // ---------- 7. The admin makes a one-time code; the family uses it ----------
+    const Ad = await userPage(browser, DEMO.admin, { width: 1200, height: 1000 }); pages.push(Ad.page);
+    await go(Ad.page, "/admin");
+    r.check("Admins have Reset a family's PIN", await visible(Ad.page, "reset-tool"));
+    await typeIn(Ad.page, "reset-tool-phone", PHONE);
+    await click(Ad.page, "reset-tool-find");
+    r.check("Find shows the family", await visible(Ad.page, "reset-tool-found"));
+    await click(Ad.page, "reset-tool-make");
+    const code = await Ad.page.waitForSelector(`${tid("reset-tool-code")} [data-code]`, { timeout: 15000 }).then((el) => el.evaluate((e) => e.getAttribute("data-code"))).catch(() => null);
+    r.check("A 6-digit code is shown once", /^\d{6}$/.test(code || ""), code || "none");
+    r.check("The code is recorded on the account, with who made it", (await prisma.accountEvent.findFirst({ where: { userId, type: "reset_code_made" } }))?.actor === "Registry Admin");
+    r.check("The family's call request is closed", (await prisma.callback.findUnique({ where: { id: call.id } })).status === "done");
+    const HW = await userPage(browser, DEMO.healthWorker); pages.push(HW.page);
+    r.check("Health workers can't make codes", (await api(HW.page, "/api/admin/reset-code", { method: "POST", body: JSON.stringify({ phone: PHONE, action: "make" }) })).status === 403);
+    r.check("Families can't either", (await api(C.page, "/api/admin/reset-code", { method: "POST", body: JSON.stringify({ phone: PHONE, action: "make" }) })).status === 403);
+
+    const B = await anon(browser); pages.push(B.page);
+    await go(B.page, "/reset-pin");
+    await typeIn(B.page, "reset-phone", PHONE);
+    await typeIn(B.page, "reset-code", code === "000000" ? "111111" : "000000");
+    await typeIn(B.page, "reset-new-pin", PIN3);
+    await typeIn(B.page, "reset-new-pin2", PIN3);
+    await click(B.page, "reset-submit");
+    r.check("A wrong code is refused", await B.page.waitForFunction(() => /code isn't right/.test(document.querySelector('[data-testid="reset-error"]')?.textContent || ""), { polling: 300, timeout: 15000 }).then(() => true).catch(() => false));
+    await typeIn(B.page, "reset-code", code);
+    await click(B.page, "reset-submit");
+    r.check("The right code sets the new PIN", await visible(B.page, "reset-done"));
+    r.check("…recorded as a reset with the team's code", (await events(userId)).includes("pin_reset_code"));
+    r.check("The new PIN works", (await signInStatus(A.page, PIN3)).status === 200);
+    const again = await api(A.page, "/api/auth/reset-pin", { method: "POST", body: JSON.stringify({ phone: PHONE, code, newPin: "222222" }) });
+    r.check("A code works only once", again.status === 400 && again.body?.code === "bad_code");
+    // five wrong tries end a code
+    const made = await api(Ad.page, "/api/admin/reset-code", { method: "POST", body: JSON.stringify({ phone: PHONE, action: "make" }) });
+    const good = made.body?.code;
+    const wrong = good === "123456" ? "654321" : "123456";
+    for (let i = 0; i < 5; i++) await api(A.page, "/api/auth/reset-pin", { method: "POST", body: JSON.stringify({ phone: PHONE, code: wrong, newPin: "222222" }) });
+    const afterTries = await api(A.page, "/api/auth/reset-pin", { method: "POST", body: JSON.stringify({ phone: PHONE, code: good, newPin: "222222" }) });
+    r.check("Five wrong tries end the code", afterTries.status === 400 && afterTries.body?.code === "bad_code");
+    const unkCode = await api(A.page, "/api/auth/reset-pin", { method: "POST", body: JSON.stringify({ phone: UNKNOWN, code: "123456", newPin: "222222" }) });
+    r.check("An unknown number gets the same answer as a wrong code", unkCode.status === 400 && unkCode.body?.code === "bad_code");
+
+    // ---------- 8. Sign out of other phones ----------
+    // (the helper signs in with TEST_PIN, which isn't this account's PIN any more: sign in with the current one)
+    const P2 = await anon(browser); pages.push(P2.page);
+    P2.page.on("dialog", (d) => d.accept());
+    await signInStatus(P2.page, PIN3);
+    const Q2 = await anon(browser); pages.push(Q2.page);
+    await signInStatus(Q2.page, PIN3);
+    await go(P2.page, "/settings");
+    const o2 = await P2.page.$eval(tid("other-sessions"), (e) => Number(e.getAttribute("data-count"))).catch(() => -1);
+    r.check("Settings counts the other phones", o2 >= 1, String(o2));
+    await click(P2.page, "sign-out-others-btn");
+    await P2.page.waitForFunction(() => document.querySelector('[data-testid="other-sessions"]')?.getAttribute("data-count") === "0", { polling: 300, timeout: 15000 }).catch(() => null);
+    r.check("Sign out of other phones ends them", (await api(Q2.page, "/api/community/newborn")).status === 401 && (await api(B.page, "/api/community/newborn")).status === 401);
+    r.check("…and keeps this phone signed in", (await api(P2.page, "/api/community/newborn")).status === 200);
+
+    // ---------- 9. Account activity, removing the email ----------
+    await go(P2.page, "/settings");
+    const shownEvents = await P2.page.$$eval(`${tid("account-activity")} [data-event]`, (els) => els.map((e) => e.getAttribute("data-event")));
+    r.check("Account activity lists what happened", ["signed_out_others", "pin_reset_code", "reset_code_made", "pin_reset_email"].every((t) => shownEvents.includes(t)), shownEvents.join(", "));
+    await click(P2.page, "recovery-email-remove");
+    await P2.page.waitForFunction(() => /Not added/.test(document.querySelector('[data-testid="recovery-email-value"]')?.textContent || ""), { polling: 300, timeout: 15000 }).catch(() => null);
+    r.check("Removing the email clears it", !(await prisma.user.findUnique({ where: { id: userId } })).email);
+    const n9 = mails().length;
+    await api(A.page, "/api/auth/forgot-pin", { method: "POST", body: JSON.stringify({ phone: PHONE, method: "email" }) });
+    r.check("Without an email, no reset link is sent", !(await waitMail(n9, 2500)));
+
+    // ---------- 10. Five wrong PINs are recorded ----------
+    for (let i = 0; i < 5; i++) await signInStatus(A.page, "000001");
+    r.check("Five wrong PINs are in the account activity", (await events(userId)).includes("pin_locked"));
+    await prisma.user.update({ where: { id: userId }, data: { pinLockedUntil: null, pinFails: 0 } });
+
+    // ---------- 11. Demo and staff accounts ----------
+    const F = await userPage(browser, DEMO.newMother); pages.push(F.page);
+    await go(F.page, "/settings");
+    const fNote = await F.page.$eval(tid("account-note"), (e) => e.innerText).catch(() => "");
+    r.check("A shared demo account has no PIN or email to manage", /shared demo account/.test(fNote) && !(await F.page.$(tid("recovery-email"))), fNote.slice(0, 60));
+    r.check("…and the server refuses one", (await api(F.page, "/api/account/email", { method: "POST", body: JSON.stringify({ email: "a@b.co" }) })).status === 403);
+    await go(Ad.page, "/settings");
+    r.check("Staff are told they use the staff password", /staff password/.test(await Ad.page.$eval(tid("account-note"), (e) => e.innerText).catch(() => "")));
+
+    // ---------- 12. Security headers ----------
+    const h = await A.page.evaluate(async () => { const r = await fetch("/privacy"); return Object.fromEntries([...r.headers.entries()]); });
+    r.check("Pages send a content security policy", /default-src 'self'/.test(h["content-security-policy"] || "") && /frame-ancestors 'none'/.test(h["content-security-policy"] || ""));
+    r.check("…and nosniff, no framing, a referrer policy and a permissions policy",
+      h["x-content-type-options"] === "nosniff" && h["x-frame-options"] === "DENY" && h["referrer-policy"] === "strict-origin-when-cross-origin" && /camera=\(self\)/.test(h["permissions-policy"] || ""));
+    r.check("The server doesn't announce its framework", !h["x-powered-by"]);
+
+    // ---------- 13. Deleting the account removes its links, codes and records ----------
+    const del = await api(P2.page, "/api/me", { method: "DELETE", body: JSON.stringify({ confirm: "delete" }) });
+    const leftTokens = await prisma.accountToken.count({ where: { userId } });
+    const leftEvents = await prisma.accountEvent.count({ where: { userId } });
+    r.check("Deleting the account removes its recovery links, codes and activity", del.status === 200 && leftTokens === 0 && leftEvents === 0, `${del.status}, ${leftTokens} tokens, ${leftEvents} events`);
+    if (del.status === 200) userId = null;
+
+    const errors = pages.flatMap((p) => p.__errors || []);
+    r.check("No page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+  } catch (e) {
+    r.check("Test ran without crashing", false, e.message);
+  } finally {
+    await close();
+    await prisma.callback.deleteMany({ where: { phone: { in: [PHONE, UNKNOWN] } } });
+    await prisma.user.deleteMany({ where: { phone: { in: [PHONE, UNKNOWN] } } });
+    await prisma.$disconnect();
+    r.done();
+  }
+})();

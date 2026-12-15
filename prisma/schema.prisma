@@ -22,6 +22,13 @@ model User {
   childSex      String?
   childBorn     String?
   reportsConsentAt DateTime? // when the parent agreed to keep their child's reports in Bloom 21
+  communityRulesAt DateTime? // when this person agreed to the community rules (needed before a first post; Google Play UGC policy)
+  // Account recovery and records (lib/recovery.ts, 2026-12-16). The email is optional and only for resetting a
+  // forgotten PIN; it is saved only after the person opens the link sent to it (not unique: a family may share one).
+  email           String?
+  emailVerifiedAt DateTime?
+  pinChangedAt    DateTime? // the last time the PIN was set (sign-up, change, or reset)
+  lastSignInAt    DateTime?
   // Sign-in PIN (lib/pin.ts): while sign-in codes are shown on screen, this is what protects a family's account.
   // Only a scrypt hash is stored. Staff accounts use STAFF_PASSWORD instead.
   pinHash        String?
@@ -41,6 +48,73 @@ model User {
   conversations Conversation[]
   posts         Post[]
   otps          Otp[]
+  answerReports AnswerReport[]
+  blocks        Block[]   @relation("blocker")
+  blockedBy     Block[]   @relation("blocked")
+  accountTokens AccountToken[]
+  accountEvents AccountEvent[]
+}
+
+/// One-time secrets for account recovery (lib/recovery.ts): a link to confirm a recovery email (24 hours), a link to
+/// set a new PIN (30 minutes), or a 6-digit code the team reads to a family on the phone (24 hours, 5 tries). Only a
+/// SHA-256 hash is stored, so a database copy can't be used to reset anyone's PIN. Used once; deleted with the account.
+model AccountToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String // verify_email | reset_pin_link | reset_pin_code
+  tokenHash String    @unique
+  email     String? // verify_email: the address being confirmed
+  attempts  Int       @default(0) // reset_pin_code: wrong codes typed for it
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdBy String? // reset_pin_code: the staff member who made it
+  createdAt DateTime  @default(now())
+  @@index([userId, purpose])
+}
+
+/// What happened to an account and when, for the family (Settings → Account activity) and for accountability (who on
+/// the team made a reset code). No IP addresses or devices. Deleted with the account.
+model AccountEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // signed_up | pin_changed | pin_reset_email | pin_reset_code | reset_code_made | email_verified | email_removed | signed_out_others | pin_locked
+  actor     String? // the staff member, for reset_code_made
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}
+
+/// A Sage answer a family reported from the app (Google Play's AI-generated content policy: users must be able to
+/// flag an AI answer without leaving the app). The team reads them in /admin. Holds a copy of the question and the
+/// answer as shown, so it still makes sense after the chat is deleted; deleted with the account.
+model AnswerReport {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String?
+  reason         String // wrong | unsafe | offensive | other
+  note           String?
+  question       String?
+  answer         String
+  lang           String?
+  status         String    @default("open") // open | done
+  createdAt      DateTime  @default(now())
+  reviewedAt     DateTime?
+  reviewedBy     String?
+  @@index([status, createdAt])
+}
+
+/// A member blocked another in the community (Google Play's user-generated content policy). One way: the blocker no
+/// longer sees the blocked member's posts in any group; the blocked member isn't told. Settings lists them to unblock.
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([blockerId, blockedId])
 }
 
 /// A membership payment (lib/membership.ts): one month, by card (the payment partner's own page) or bank transfer,

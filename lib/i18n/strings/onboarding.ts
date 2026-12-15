@@ -107,11 +107,7 @@ export const onboarding = {
     roman: "Bohat zyada ghalat koshishen. {minutes} minute baad dobara koshish karein.",
     ur: "بہت زیادہ غلط کوششیں۔ {minutes} منٹ بعد دوبارہ کوشش کریں۔",
   },
-  pinForgot: {
-    en: "Forgot your PIN? Ask the Bloom 21 team to reset it.",
-    roman: "PIN bhool gaye? Bloom 21 team se naya karwayein.",
-    ur: "پن بھول گئے؟ بلوم 21 ٹیم سے اسے نیا کروائیں۔",
-  },
+  pinForgot: { en: "Forgot your PIN?", roman: "PIN bhool gaye?", ur: "پن بھول گئے؟" },
   staffTitle: { en: "Staff password", roman: "Staff password", ur: "اسٹاف پاس ورڈ" },
   staffHint: {
     en: "Staff accounts need the password from your Bloom 21 administrator.",

@@ -60,6 +60,12 @@ services:
         sync: false
       - key: PRIVACY_CONTACT_EMAIL # shown on /privacy as the contact address
         sync: false
+      # Email for "forgot your PIN" links (lib/email.ts): a Resend API key and a sender on a domain verified in Resend.
+      # Empty = no email; families then reset a forgotten PIN through a call from the team (/admin makes the code).
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM # e.g. Bloom 21 <no-reply@yourdomain.pk>
+        sync: false
       # The breathing video model is ON: it runs with numpy only (~77 MB per check next to the app's ~200 MB).
       # BREATHING_VIDEO=off would skip it (the tap count still decides); only for emergencies.
       # BREATHING_MAX_PARALLEL (default 2): checks at once; the rest wait, then the tap count decides alone.

@@ -8,18 +8,20 @@ import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { HueChip, type Hue } from "@/components/ui/Card";
 import GroupList, { type GroupSummary } from "@/components/community/GroupList";
+import { blockedIds, notBlocked } from "@/lib/blocks";
 
 export const dynamic = "force-dynamic";
 const C = S.community;
 
 /** The parent community: groups by child's age, support circles and city. Members only. */
 export default async function Community() {
-  await requireUser("/community");
+  const user = await requireUser("/community");
   const groups = await prisma.group.findMany();
+  const hide = notBlocked(await blockedIds(user.id)); // previews leave out members this person blocked
   const summaries: GroupSummary[] = await Promise.all(
     groups.map(async (g) => {
       const recent = await prisma.post.findMany({
-        where: { groupId: g.id, status: { not: "hidden" } }, orderBy: { createdAt: "desc" }, take: 100,
+        where: { groupId: g.id, status: { not: "hidden" }, ...hide }, orderBy: { createdAt: "desc" }, take: 100,
         select: { authorName: true, content: true, createdAt: true, voice: { select: { durationSec: true } } },
       });
       const last = recent[0];

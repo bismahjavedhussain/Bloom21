@@ -490,7 +490,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
               </div>
             </div>
           ) : (
-            <AnswerCard key={m.id} m={m} speaking={speaking} onListen={onListen} onShare={setShareMsg} />
+            <AnswerCard key={m.id} m={m} speaking={speaking} onListen={onListen} onShare={setShareMsg} conversationId={convId} />
           ))}
           <div ref={endRef} />
         </section>

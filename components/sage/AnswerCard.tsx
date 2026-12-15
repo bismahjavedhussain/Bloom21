@@ -12,6 +12,7 @@ import { HueChip } from "@/components/ui/Card";
 import { cx } from "@/components/ui/cx";
 import { Rich } from "./Rich";
 import { FacilityCard } from "@/components/doctors/FacilityCard";
+import { ReportAnswer } from "./ReportAnswer";
 import type { SageMsg } from "./types";
 
 const G = S.sage;
@@ -32,10 +33,12 @@ function Thinking({ writing }: { writing: boolean }) {
  * One Sage answer, in every chosen language: stacked on phones and in columns when there's room.
  * The fixed emergency message comes first (in each language), then the answer, sources and nearby hospitals.
  */
-export function AnswerCard({ m, speaking, onListen, onShare }: {
+export function AnswerCard({ m, speaking, onListen, onShare, conversationId }: {
   m: SageMsg; speaking: string | null; onListen: (key: string, lang: Lang, text: string) => void;
   /** Opens the share sheet for this answer (Sage only; the helper's mini chat has no sharing). */
   onShare?: (m: SageMsg) => void;
+  /** The chat this answer belongs to, kept with a report of the answer. */
+  conversationId?: string | null;
 }) {
   const uiLangs = useLangs();
   const tx = useTx();
@@ -138,6 +141,11 @@ export function AnswerCard({ m, speaking, onListen, onShare }: {
                   className="press chip inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-subhead font-extrabold">
                   <Share2 size={16} aria-hidden="true" /><T s={G.share} />
                 </button>
+              )}
+              {/* Every answer can be reported from here (Google Play's AI content policy) */}
+              {textLangs.some((l) => m.texts[l]) && (
+                <ReportAnswer lang={langs[0]} question={meta?.question || m.question} conversationId={conversationId}
+                  answer={langs.map((l) => [m.emergency[l], m.texts[l]].filter(Boolean).join("\n\n")).filter(Boolean).join("\n\n———\n\n")} />
               )}
               {meta?.callbackId && <span className="inline-flex items-center gap-1 rounded-lg bg-sun-tint px-2.5 py-1 text-footnote font-medium"><BellRing size={14} aria-hidden="true" /><T s={G.callbackSent} /></span>}
               {m.tookMs != null && <span className="ms-auto text-caption text-ink-2" dir="ltr">{(m.tookMs / 1000).toFixed(1)}s</span>}

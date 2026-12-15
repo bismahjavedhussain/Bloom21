@@ -8,6 +8,7 @@ import { PIN_RE, hashPin } from "@/lib/pin";
 import { parseBornMonth } from "@/lib/community-tag";
 import { checkCollabCode, MONTHLY_FEE_PKR, parsePaymentChoice, paymentConfig } from "@/lib/membership";
 import { clientIp, limited, record } from "@/lib/ratelimit";
+import { logEvent } from "@/lib/recovery";
 
 export const runtime = "nodejs";
 
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest) {
     user = await prisma.user.create({
       data: {
         phone, name, relationship, city, language: langs ? langs.join(",") : "ur", pinHash: hashPin(newPin),
+        pinChangedAt: new Date(), lastSignInAt: new Date(),
         ...(relationship === "health_worker" ? {} : { childSex, childBorn }),
         plan: free ? "collab" : "paid",
         ...(choice.kind === "pay" ? { payments: { create: { method: choice.method, reference: choice.reference, amountPkr: MONTHLY_FEE_PKR } } } : {}),
@@ -81,6 +83,7 @@ export async function POST(req: NextRequest) {
   }
   // Link any registry entries where this phone is the guardian.
   await prisma.guardian.updateMany({ where: { phone, userId: null }, data: { userId: user.id } });
+  await logEvent(user.id, "signed_up");
   await createSession(user.id);
   return NextResponse.json({ ok: true, role: user.role, plan: user.plan, next: free ? "/sage" : "/membership" });
 }

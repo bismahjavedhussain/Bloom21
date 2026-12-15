@@ -23,9 +23,9 @@ export const legal = {
 
   collectH: { en: "What the app keeps", roman: "App kya rakhti hai", ur: "ایپ کیا رکھتی ہے" },
   collectAccount: {
-    en: "Your account: mobile number, name, how you are related to the child, city, the languages you chose, and your PIN (only in a scrambled form that can't be read back).",
-    roman: "Aap ka account: mobile number, naam, bachay se aap ka rishta, shehar, aap ki chuni hui zabanein, aur aap ka PIN (sirf aisi badli hui shakal mein jo wapas parhi na ja sake).",
-    ur: "آپ کا اکاؤنٹ: موبائل نمبر، نام، بچے سے آپ کا رشتہ، شہر، آپ کی چنی ہوئی زبانیں، اور آپ کا پن (صرف ایسی بدلی ہوئی شکل میں جو واپس پڑھی نہ جا سکے)۔",
+    en: "Your account: mobile number, name, how you are related to the child, city, the languages you chose, and your PIN (only in a scrambled form that can't be read back). If you add a recovery email, we keep it only to send you a link when you forget your PIN. We also keep a short record of account changes (for example when the PIN was changed), which you can see in Settings.",
+    roman: "Aap ka account: mobile number, naam, bachay se aap ka rishta, shehar, aap ki chuni hui zabanein, aur aap ka PIN (sirf aisi badli hui shakal mein jo wapas parhi na ja sake). Agar aap recovery email shamil karein to hum use sirf is liye rakhte hain ke PIN bhoolne par aap ko link bhej sakein. Hum account ki tabdeeliyon ka mukhtasar record bhi rakhte hain (maslan PIN kab badla gaya), jo aap Settings mein dekh sakte hain.",
+    ur: "آپ کا اکاؤنٹ: موبائل نمبر، نام، بچے سے آپ کا رشتہ، شہر، آپ کی چنی ہوئی زبانیں، اور آپ کا پن (صرف ایسی بدلی ہوئی شکل میں جو واپس پڑھی نہ جا سکے)۔ اگر آپ ریکوری ای میل شامل کریں تو ہم اسے صرف اس لیے رکھتے ہیں کہ پن بھولنے پر آپ کو لنک بھیج سکیں۔ ہم اکاؤنٹ کی تبدیلیوں کا مختصر ریکارڈ بھی رکھتے ہیں (مثلاً پن کب بدلا گیا)، جو آپ ترتیبات میں دیکھ سکتے ہیں۔",
   },
   collectPayments: {
     en: "Membership payments: how you paid, the amount, the receipt or transaction number you typed, and whether the Bloom 21 team confirmed it. Card numbers never reach Bloom 21: card payments happen on our payment partner's own page.",
@@ -38,9 +38,9 @@ export const legal = {
     ur: "آپ کے بچے کا ریکارڈ، اگر آپ رجسٹر کریں: تاریخِ پیدائش، جنس، شہر، ضلع اور صوبہ، پیدائش کا ہسپتال، تشخیص اور معلوم صحت کے مسائل، ماں اور سرپرست کے نام اور سرپرست کا موبائل نمبر۔ ساتھ چیک اپ پلان اور کون سے چیک اپ ہو چکے ہیں۔",
   },
   collectChats: {
-    en: "Your questions to Sage and Sage's answers, so you can return to them. A photo you attach is looked at to answer and is not saved.",
-    roman: "Sage se aap ke sawal aur Sage ke jawab, taake aap dobara dekh sakein. Jo tasveer aap lagayein woh jawab ke liye dekhi jaati hai aur mehfooz nahi hoti.",
-    ur: "سیج سے آپ کے سوال اور سیج کے جواب، تاکہ آپ دوبارہ دیکھ سکیں۔ جو تصویر آپ لگائیں وہ جواب کے لیے دیکھی جاتی ہے اور محفوظ نہیں ہوتی۔",
+    en: "Your questions to Sage and Sage's answers, so you can return to them. A photo you attach is looked at to answer and is not saved. If you report an answer, a copy of it, your question and your note go to Bloom 21's registry admins to check.",
+    roman: "Sage se aap ke sawal aur Sage ke jawab, taake aap dobara dekh sakein. Jo tasveer aap lagayein woh jawab ke liye dekhi jaati hai aur mehfooz nahi hoti. Agar aap kisi jawab ki shikayat karein to us ki copy, aap ka sawal aur note Bloom 21 ke registry admins ke paas jaanch ke liye jaate hain.",
+    ur: "سیج سے آپ کے سوال اور سیج کے جواب، تاکہ آپ دوبارہ دیکھ سکیں۔ جو تصویر آپ لگائیں وہ جواب کے لیے دیکھی جاتی ہے اور محفوظ نہیں ہوتی۔ اگر آپ کسی جواب کی شکایت کریں تو اس کی نقل، آپ کا سوال اور نوٹ بلوم 21 کے رجسٹری ایڈمنز کے پاس جانچ کے لیے جاتے ہیں۔",
   },
   collectBreathing: {
     en: "Breathing checks: your count, the result and the app's estimate. The video is analysed on our server and deleted straight away.",
@@ -53,9 +53,9 @@ export const legal = {
     ur: "ٹیسٹ رپورٹس، صرف اگر آپ رضامندی دے کر انہیں محفوظ کریں: فائل اور وہ ویلیوز جو آپ نے چیک کیں۔ صرف ایپ میں بچے کے والدین انہیں دیکھ سکتے ہیں، اور آپ ہر ایک کو مٹا سکتے ہیں۔",
   },
   collectCommunity: {
-    en: "Community posts and voice notes, which other members see. Phone and CNIC numbers in posts are hidden automatically.",
-    roman: "Community ki posts aur voice notes, jo doosre members dekhte hain. Posts mein phone aur CNIC number khud-ba-khud chhupa diye jaate hain.",
-    ur: "کمیونٹی کی پوسٹس اور وائس نوٹس، جو دوسرے ممبرز دیکھتے ہیں۔ پوسٹس میں فون اور شناختی کارڈ نمبر خود بخود چھپا دیے جاتے ہیں۔",
+    en: "Community posts and voice notes, which other members see. Phone and CNIC numbers in posts are hidden automatically. If you block a member, the app remembers it so you don't see their messages.",
+    roman: "Community ki posts aur voice notes, jo doosre members dekhte hain. Posts mein phone aur CNIC number khud-ba-khud chhupa diye jaate hain. Agar aap kisi member ko block karein to app yaad rakhti hai taake aap ko un ke paigham nazar na aayein.",
+    ur: "کمیونٹی کی پوسٹس اور وائس نوٹس، جو دوسرے ممبرز دیکھتے ہیں۔ پوسٹس میں فون اور شناختی کارڈ نمبر خود بخود چھپا دیے جاتے ہیں۔ اگر آپ کسی ممبر کو بلاک کریں تو ایپ یہ یاد رکھتی ہے تاکہ آپ کو ان کے پیغام نظر نہ آئیں۔",
   },
   collectOther: {
     en: "Appointments you save, and small settings stored on your phone (sign-in, languages, colours, text size). No advertising or tracking cookies.",
@@ -97,6 +97,12 @@ export const legal = {
     roman: "Hosting: app aur us ka database Render aur Neon se kiraye par liye gaye servers par, Singapore mein, chalte hain.",
     ur: "ہوسٹنگ: ایپ اور اس کا ڈیٹابیس Render اور Neon سے کرائے پر لیے گئے سرورز پر، سنگاپور میں، چلتے ہیں۔",
   },
+  // Shown only while email is set up on the server (lib/email.ts emailService): keep it true to the service in use.
+  sharedEmail: {
+    en: "Email: Resend sends the emails for your account (a link to confirm your recovery email, or to set a new PIN), so it receives your email address and those messages.",
+    roman: "Email: Resend aap ke account ki emails bhejta hai (recovery email ki tasdeeq ka link, ya naya PIN banane ka link), is liye use aap ka email address aur yeh paigham milte hain.",
+    ur: "ای میل: Resend آپ کے اکاؤنٹ کی ای میلز بھیجتا ہے (ریکوری ای میل کی تصدیق کا لنک، یا نیا پن بنانے کا لنک)، اس لیے اسے آپ کا ای میل ایڈریس اور یہ پیغامات ملتے ہیں۔",
+  },
   sharedPayments: {
     en: "Payments: if you pay by card, our payment partner handles the card on its own page; a bank transfer goes through your bank or app. Each follows its own privacy policy.",
     roman: "Adaigiyan: agar aap card se ada karein to card hamara payment partner apne safhe par sambhalta hai; bank transfer aap ke bank ya app ke zariye hota hai. Har ek apni privacy policy ke mutabiq chalta hai.",
@@ -105,9 +111,9 @@ export const legal = {
 
   deleteH: { en: "Keeping and deleting", roman: "Rakhna aur mitana", ur: "رکھنا اور مٹانا" },
   deleteBody: {
-    en: "Your information is kept until you delete it. Settings → Delete account removes your account, chats, community posts and voice notes, appointments, the reports and breathing checks you saved, your membership payment records, and callback requests for your number. A child you registered yourself is deleted with all their records. A child registered by a health worker stays in the national registry, and your account is removed from it.",
-    roman: "Aap ki maloomat tab tak rehti hai jab tak aap use na mitayein. Settings → Account mitayein se aap ka account, chats, community posts aur voice notes, appointments, aap ki mehfooz reports aur saans ki jaanchein, membership ki adaigiyon ka record, aur aap ke number ki callback darkhwastein mit jaati hain. Jo bacha aap ne khud register kiya woh apne tamaam records ke saath mit jaata hai. Jo bacha kisi health worker ne register kiya woh qaumi registry mein rehta hai, aur aap ka account us se hata diya jaata hai.",
-    ur: "آپ کی معلومات تب تک رہتی ہے جب تک آپ اسے نہ مٹائیں۔ ترتیبات ← اکاؤنٹ مٹائیں سے آپ کا اکاؤنٹ، چیٹس، کمیونٹی پوسٹس اور وائس نوٹس، اپوائنٹمنٹس، آپ کی محفوظ رپورٹس اور سانس کی جانچیں، رکنیت کی ادائیگیوں کا ریکارڈ، اور آپ کے نمبر کی کال بیک درخواستیں مٹ جاتی ہیں۔ جو بچہ آپ نے خود رجسٹر کیا وہ اپنے تمام ریکارڈز کے ساتھ مٹ جاتا ہے۔ جو بچہ کسی ہیلتھ ورکر نے رجسٹر کیا وہ قومی رجسٹری میں رہتا ہے، اور آپ کا اکاؤنٹ اس سے ہٹا دیا جاتا ہے۔",
+    en: "Your information is kept until you delete it. Settings → Delete account removes your account (with its recovery email and record of account changes), chats and the answers you reported, community posts and voice notes, the members you blocked, appointments, the reports and breathing checks you saved, your membership payment records, and callback requests for your number. A child you registered yourself is deleted with all their records. A child registered by a health worker stays in the national registry, and your account is removed from it.",
+    roman: "Aap ki maloomat tab tak rehti hai jab tak aap use na mitayein. Settings → Account mitayein se aap ka account (recovery email aur account ki tabdeeliyon ke record samet), chats aur aap ki jawabon ki shikayatein, community posts aur voice notes, aap ke block kiye members, appointments, aap ki mehfooz reports aur saans ki jaanchein, membership ki adaigiyon ka record, aur aap ke number ki callback darkhwastein mit jaati hain. Jo bacha aap ne khud register kiya woh apne tamaam records ke saath mit jaata hai. Jo bacha kisi health worker ne register kiya woh qaumi registry mein rehta hai, aur aap ka account us se hata diya jaata hai.",
+    ur: "آپ کی معلومات تب تک رہتی ہے جب تک آپ اسے نہ مٹائیں۔ ترتیبات ← اکاؤنٹ مٹائیں سے آپ کا اکاؤنٹ (ریکوری ای میل اور اکاؤنٹ کی تبدیلیوں کے ریکارڈ سمیت)، چیٹس اور جوابوں کی آپ کی شکایتیں، کمیونٹی پوسٹس اور وائس نوٹس، آپ کے بلاک کیے ممبر، اپوائنٹمنٹس، آپ کی محفوظ رپورٹس اور سانس کی جانچیں، رکنیت کی ادائیگیوں کا ریکارڈ، اور آپ کے نمبر کی کال بیک درخواستیں مٹ جاتی ہیں۔ جو بچہ آپ نے خود رجسٹر کیا وہ اپنے تمام ریکارڈز کے ساتھ مٹ جاتا ہے۔ جو بچہ کسی ہیلتھ ورکر نے رجسٹر کیا وہ قومی رجسٹری میں رہتا ہے، اور آپ کا اکاؤنٹ اس سے ہٹا دیا جاتا ہے۔",
   },
   deleteLinkLead: { en: "You can also start from this page:", roman: "Aap is safhe se bhi shuru kar sakte hain:", ur: "آپ اس صفحے سے بھی شروع کر سکتے ہیں:" },
 
@@ -119,9 +125,9 @@ export const legal = {
   },
   securityH: { en: "Keeping it safe", roman: "Hifazat", ur: "حفاظت" },
   securityBody: {
-    en: "The connection is encrypted (https), signing in needs your mobile number and your PIN (staff: a staff password), five wrong tries lock the account for 30 minutes, and each person sees only what their role allows. On a shared phone, sign out in Settings when you're done. No system is perfectly secure; tell us at once if you think something is wrong.",
-    roman: "Connection encrypted hai (https), sign in ke liye aap ka mobile number aur PIN chahiye (staff: staff password), paanch ghalat koshishon par account 30 minute ke liye band ho jata hai, aur har shakhs sirf wohi dekhta hai jis ki us ke kirdar mein ijazat hai. Mushtarka phone par kaam khatam kar ke Settings mein sign out karein. Koi nizam mukammal mehfooz nahi hota; agar kuch ghalat lage to foran humein batayein.",
-    ur: "کنکشن انکرپٹڈ ہے (https)، سائن اِن کے لیے آپ کا موبائل نمبر اور پن چاہیے (عملہ: اسٹاف پاس ورڈ)، پانچ غلط کوششوں پر اکاؤنٹ 30 منٹ کے لیے بند ہو جاتا ہے، اور ہر شخص صرف وہی دیکھتا ہے جس کی اس کے کردار میں اجازت ہے۔ مشترکہ فون پر کام ختم کر کے ترتیبات میں سائن آؤٹ کریں۔ کوئی نظام مکمل محفوظ نہیں ہوتا؛ اگر کچھ غلط لگے تو فوراً ہمیں بتائیں۔",
+    en: "The connection is encrypted (https), signing in needs your mobile number and your PIN (staff: a staff password), five wrong tries lock the account for 30 minutes, and each person sees only what their role allows. A link or code to set a new PIN works once and only for a short time, and a new PIN signs out every other phone. On a shared phone, sign out in Settings when you're done. No system is perfectly secure; tell us at once if you think something is wrong.",
+    roman: "Connection encrypted hai (https), sign in ke liye aap ka mobile number aur PIN chahiye (staff: staff password), paanch ghalat koshishon par account 30 minute ke liye band ho jata hai, aur har shakhs sirf wohi dekhta hai jis ki us ke kirdar mein ijazat hai. Naya PIN banane ka link ya code sirf ek dafa aur thore waqt ke liye kaam karta hai, aur naya PIN har doosre phone ko sign out kar deta hai. Mushtarka phone par kaam khatam kar ke Settings mein sign out karein. Koi nizam mukammal mehfooz nahi hota; agar kuch ghalat lage to foran humein batayein.",
+    ur: "کنکشن انکرپٹڈ ہے (https)، سائن اِن کے لیے آپ کا موبائل نمبر اور پن چاہیے (عملہ: اسٹاف پاس ورڈ)، پانچ غلط کوششوں پر اکاؤنٹ 30 منٹ کے لیے بند ہو جاتا ہے، اور ہر شخص صرف وہی دیکھتا ہے جس کی اس کے کردار میں اجازت ہے۔ نیا پن بنانے کا لنک یا کوڈ صرف ایک بار اور تھوڑے وقت کے لیے کام کرتا ہے، اور نیا پن ہر دوسرے فون کو سائن آؤٹ کر دیتا ہے۔ مشترکہ فون پر کام ختم کر کے ترتیبات میں سائن آؤٹ کریں۔ کوئی نظام مکمل محفوظ نہیں ہوتا؛ اگر کچھ غلط لگے تو فوراً ہمیں بتائیں۔",
   },
   changesH: { en: "Changes and contact", roman: "Tabdeeliyan aur raabta", ur: "تبدیلیاں اور رابطہ" },
   changesBody: {
@@ -150,9 +156,9 @@ export const legal = {
   },
   deleteGone: { en: "Deleted", roman: "Mit jaayega", ur: "مٹ جائے گا" },
   deleteGoneList: {
-    en: "Your account, Sage chats, community posts and voice notes, appointments, the reports and breathing checks you saved, your membership payment records, and children you registered yourself, with their records.",
-    roman: "Aap ka account, Sage chats, community posts aur voice notes, appointments, aap ki mehfooz reports aur saans ki jaanchein, membership ki adaigiyon ka record, aur woh bachay jo aap ne khud register kiye, un ke records samet.",
-    ur: "آپ کا اکاؤنٹ، سیج چیٹس، کمیونٹی پوسٹس اور وائس نوٹس، اپوائنٹمنٹس، آپ کی محفوظ رپورٹس اور سانس کی جانچیں، رکنیت کی ادائیگیوں کا ریکارڈ، اور وہ بچے جو آپ نے خود رجسٹر کیے، ان کے ریکارڈز سمیت۔",
+    en: "Your account (with its recovery email and record of account changes), Sage chats and the answers you reported, community posts and voice notes, the members you blocked, appointments, the reports and breathing checks you saved, your membership payment records, and children you registered yourself, with their records.",
+    roman: "Aap ka account (recovery email aur account ki tabdeeliyon ke record samet), Sage chats aur aap ki jawabon ki shikayatein, community posts aur voice notes, aap ke block kiye members, appointments, aap ki mehfooz reports aur saans ki jaanchein, membership ki adaigiyon ka record, aur woh bachay jo aap ne khud register kiye, un ke records samet.",
+    ur: "آپ کا اکاؤنٹ (ریکوری ای میل اور اکاؤنٹ کی تبدیلیوں کے ریکارڈ سمیت)، سیج چیٹس اور جوابوں کی آپ کی شکایتیں، کمیونٹی پوسٹس اور وائس نوٹس، آپ کے بلاک کیے ممبر، اپوائنٹمنٹس، آپ کی محفوظ رپورٹس اور سانس کی جانچیں، رکنیت کی ادائیگیوں کا ریکارڈ، اور وہ بچے جو آپ نے خود رجسٹر کیے، ان کے ریکارڈز سمیت۔",
   },
   deleteKept: { en: "Kept", roman: "Rahega", ur: "رہے گا" },
   deleteKeptList: {

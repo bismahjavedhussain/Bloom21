@@ -33,6 +33,8 @@ const SUITES = [
   ["Security & privacy", "node", ["tests/e2e/security.cjs"]],
   ["Privacy policy, account deletion, Android app link", "node", ["tests/e2e/account.cjs"]],
   ["Community group chat (multi-user)", "node", ["tests/e2e/community.cjs"]],
+  ["Play safety tools: block members, report Sage answers", "node", ["tests/e2e/play-safety.cjs"]],
+  ["Account recovery: forgot PIN (email link, team code), change PIN, other phones, activity", "node", ["tests/e2e/account-recovery.cjs"]],
   ["Community voice notes", "node", ["tests/e2e/voice-notes.cjs"]],
   ["Registry journey", "node", ["tests/e2e/registry.cjs"]],
   ["Doctors finder & appointments", "node", ["tests/e2e/doctors.cjs"]],

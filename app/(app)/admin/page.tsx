@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardList, Compass, Phone, ShieldAlert, Volume2, Wallet } from "lucide-react";
+import { ClipboardList, Compass, Flag, KeyRound, Phone, ShieldAlert, Volume2, Wallet } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { scanRegistry } from "@/lib/care/navigator";
@@ -15,8 +15,9 @@ import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
-import { AdminActions, CallbackDone, ModerationActions, PaymentActions } from "@/components/AdminActions";
+import { AdminActions, AnswerReportDone, CallbackDone, ModerationActions, PaymentActions } from "@/components/AdminActions";
 import { VoicePlayer } from "@/components/VoiceNote";
+import { ResetPinTool } from "@/components/ResetPinTool";
 import { groupText } from "@/components/community/groups";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,13 @@ const PRIORITY: Record<string, { label: Msg; cls: string }> = {
   urgent: { label: A.prioUrgent, cls: "bg-alert-tint text-alert-ink" },
   high: { label: A.prioHigh, cls: "bg-warn-tint text-ink" },
   normal: { label: A.prioRoutine, cls: "bg-grouped text-ink-2" },
+};
+// Why a family reported a Sage answer (components/sage/ReportAnswer.tsx)
+const REPORT_REASON: Record<string, { label: Msg; cls: string }> = {
+  unsafe: { label: S.sage.reportUnsafe, cls: "bg-alert-tint text-alert-ink" },
+  wrong: { label: S.sage.reportWrong, cls: "bg-warn-tint text-ink" },
+  offensive: { label: S.sage.reportOffensive, cls: "bg-warn-tint text-ink" },
+  other: { label: S.sage.reportOther, cls: "bg-grouped text-ink-2" },
 };
 const RISK: Record<string, { label: Msg; cls: string }> = {
   high: { label: A.riskHigh, cls: "bg-alert-tint text-alert-ink" },
@@ -66,6 +74,10 @@ export default async function Admin() {
   // Payments to check (lib/membership.ts): registry admins only, oldest first
   const payments = user.role === "admin"
     ? await prisma.payment.findMany({ where: { status: "pending" }, orderBy: { createdAt: "asc" }, take: 50, include: { user: { select: { name: true, phone: true, paidUntil: true } } } })
+    : [];
+  // Sage answers families reported (app/api/answer-report): registry admins only, as they hold a family's question
+  const answerReports = user.role === "admin"
+    ? await prisma.answerReport.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 50, include: { user: { select: { name: true, phone: true } } } })
     : [];
   const reminders = await scanRegistry();
   const high = reminders.filter((r) => r.risk === "high");
@@ -120,6 +132,40 @@ export default async function Admin() {
                 </li>
               ))}
               {!payments.length && <li className="py-2 text-subhead text-ink-2"><T s={A.noPayments} /></li>}
+            </ul>
+          </Section>
+        )}
+
+        {user.role === "admin" && (
+          <Section id="reset-pin" title={S.account.adminTitle} hint={S.account.adminHint} icon={<KeyRound size={18} className="text-ink-2" aria-hidden="true" />}>
+            <ResetPinTool />
+          </Section>
+        )}
+
+        {user.role === "admin" && (
+          <Section id="answer-reports" title={A.answersTitle} hint={A.answersHint} icon={<Flag size={18} className="text-ink-2" aria-hidden="true" />}>
+            <ul className="max-h-[32rem] divide-y divide-line overflow-auto" data-testid="answer-reports">
+              {answerReports.map((r) => {
+                const why = REPORT_REASON[r.reason] ?? REPORT_REASON.other;
+                return (
+                  <li key={r.id} data-report-id={r.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 text-subhead">
+                    <div className="min-w-0 flex-[1_1_14rem] space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote text-ink-2">
+                        <span className={cx("rounded-full px-2 py-0.5 text-caption font-bold", why.cls)}><T s={why.label} /></span>
+                        <b dir="auto" className="text-ink">{r.user.name || "—"}</b> · <span dir="ltr">{r.user.phone}</span> · {when(r.createdAt)}
+                      </div>
+                      {r.question && <div><span className="text-footnote font-semibold text-ink-2"><T s={A.answerQuestion} />: </span><span dir="auto">{r.question}</span></div>}
+                      {r.note && <div className="rounded-xl bg-warn-tint p-2.5"><span className="text-footnote font-semibold"><T s={A.answerNote} />: </span><span dir="auto">{r.note}</span></div>}
+                      <details className="rounded-xl bg-grouped p-2.5">
+                        <summary className="cursor-pointer text-footnote font-semibold"><T s={A.answerShown} /></summary>
+                        <div dir="auto" className="mt-1.5 whitespace-pre-wrap break-words">{r.answer}</div>
+                      </details>
+                    </div>
+                    <AnswerReportDone id={r.id} />
+                  </li>
+                );
+              })}
+              {!answerReports.length && <li className="py-2 text-subhead text-ink-2"><T s={A.answersNone} /></li>}
             </ul>
           </Section>
         )}
