@@ -26,6 +26,7 @@ export type AccountSecurityProps = {
   kind: "family" | "staff" | "demo";
   emailOn: boolean;
   email: string | null; // the confirmed recovery email
+  pendingEmail?: string | null; // masked: a confirmation link sent there (e.g. at sign-up) that hasn't been opened yet
   otherSessions: number;
   events: { type: string; at: string }[];
 };
@@ -39,7 +40,7 @@ function PortalSheet(props: React.ComponentProps<typeof Sheet>) {
  * Settings → Account and security (lib/recovery.ts): the recovery email, changing the PIN, signing out other phones,
  * and the account's recent activity. Staff and the shared demo accounts have no PIN or recovery email.
  */
-export function AccountSecurity({ kind, emailOn, email, otherSessions, events }: AccountSecurityProps) {
+export function AccountSecurity({ kind, emailOn, email, pendingEmail = null, otherSessions, events }: AccountSecurityProps) {
   const tx = useTx();
   const langs = useLangs();
   const router = useRouter();
@@ -131,13 +132,18 @@ export function AccountSecurity({ kind, emailOn, email, otherSessions, events }:
         {family && (
           <ListRow icon={<IconChip hue="sky"><Mail size={17} /></IconChip>} testId="recovery-email"
             title={<T s={A.recoveryEmail} />}
-            subtitle={<T s={emailOn ? A.recoveryEmailHint : A.emailNotReady} variant="stack" />}
+            subtitle={<>
+              <T s={emailOn ? A.recoveryEmailHint : A.emailNotReady} variant="stack" />
+              {emailOn && pendingEmail && (
+                <span className="mt-1 block font-semibold text-ink" data-testid="recovery-email-pending"><T s={fmt(A.emailPending, { email: same(pendingEmail) })} variant="stack" /></span>
+              )}
+            </>}
             accessory={
               <span className="flex flex-wrap items-center justify-end gap-2">
                 <span className="text-ink-2" dir={email ? "ltr" : undefined} data-testid="recovery-email-value">
                   {email ? <>{email} <span className="text-footnote font-semibold text-sage-ink">· <T s={A.emailVerified} /></span></> : <T s={A.emailNotSet} />}
                 </span>
-                {emailOn && <Button size="sm" variant="tinted" onClick={openEmail} disabled={busy} data-testid="recovery-email-edit"><T s={email ? A.changeEmail : A.addEmail} /></Button>}
+                {emailOn && <Button size="sm" variant="tinted" onClick={openEmail} disabled={busy} data-testid="recovery-email-edit"><T s={email ? A.changeEmail : pendingEmail ? A.sendAgain : A.addEmail} /></Button>}
                 {email && <Button size="sm" variant="ghost" onClick={removeEmail} disabled={busy} data-testid="recovery-email-remove"><T s={A.removeEmail} /></Button>}
               </span>
             } />

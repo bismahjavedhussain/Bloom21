@@ -99,6 +99,18 @@ export const onboarding = {
   },
   pinLabel: { en: "PIN (4 digits)", roman: "PIN (4 hindse)", ur: "پن (4 ہندسے)" },
   pinConfirm: { en: "Type the PIN again", roman: "PIN dobara likhein", ur: "پن دوبارہ لکھیں" },
+  // The recovery email, asked with the PIN (optional; lib/recovery.ts)
+  email: { en: "Email", roman: "Email", ur: "ای میل" },
+  emailHint: {
+    en: "If you ever forget your PIN, we'll email you a link to set a new one. Open the link we send you now to turn this on.",
+    roman: "Agar aap kabhi PIN bhool jayein to hum aap ko naya PIN banane ka link email karenge. Ise chalu karne ke liye abhi bheja gaya link kholein.",
+    ur: "اگر آپ کبھی پن بھول جائیں تو ہم آپ کو نیا پن بنانے کا لنک ای میل کریں گے۔ اسے چالو کرنے کے لیے ابھی بھیجا گیا لنک کھولیں۔",
+  },
+  errEmail: {
+    en: "Please write a valid email address, or leave it empty.",
+    roman: "Sahi email address likhein, ya khana khali chhor dein.",
+    ur: "درست ای میل ایڈریس لکھیں، یا خانہ خالی چھوڑ دیں۔",
+  },
   errPinFormat: { en: "Use 4 to 6 digits.", roman: "4 se 6 hindse istemal karein.", ur: "4 سے 6 ہندسے استعمال کریں۔" },
   errPinMismatch: { en: "The two PINs are not the same.", roman: "Dono PIN ek jaise nahi hain.", ur: "دونوں پن ایک جیسے نہیں ہیں۔" },
   errWrongPin: { en: "Wrong PIN. {left} tries left.", roman: "Ghalat PIN. {left} koshishen baqi hain.", ur: "غلط پن۔ {left} کوششیں باقی ہیں۔" },

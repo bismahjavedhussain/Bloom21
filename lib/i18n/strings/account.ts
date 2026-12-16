@@ -105,6 +105,13 @@ export const account = {
   },
   emailLabel: { en: "Email address", roman: "Email address", ur: "ای میل ایڈریس" },
   sendLink: { en: "Send a confirmation link", roman: "Tasdeeqi link bhejein", ur: "تصدیقی لنک بھیجیں" },
+  // A confirmation link is on its way (e.g. the email given at sign-up) and hasn't been opened yet
+  emailPending: {
+    en: "We sent a link to {email}. Open it to turn on resetting your PIN by email.",
+    roman: "Hum ne {email} par link bheja hai. Email se PIN reset chalu karne ke liye use kholein.",
+    ur: "ہم نے {email} پر لنک بھیجا ہے۔ ای میل سے پن ری سیٹ چالو کرنے کے لیے اسے کھولیں۔",
+  },
+  sendAgain: { en: "Send again", roman: "Dobara bhejein", ur: "دوبارہ بھیجیں" },
   linkSentTo: {
     en: "We've sent a link to {email}. Open it within 24 hours to confirm it. Check the spam folder too.",
     roman: "Hum ne {email} par link bhej diya hai. Tasdeeq ke liye 24 ghante ke andar kholein. Spam folder bhi dekhein.",

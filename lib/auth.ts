@@ -4,6 +4,7 @@ import { cache } from "react";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
 import { hasAccess } from "@/lib/membership";
+import { isTeam, partnerChildWhere } from "@/lib/partners";
 
 export const SESSION_COOKIE = "b21_session";
 /** The cookie's name before the rename to Bloom 21. Still read so nobody is signed out by the rename. */
@@ -89,17 +90,22 @@ export async function destroySession() {
 }
 
 /** Normalises Pakistani mobile numbers to 03XXXXXXXXX. */
-export function normalizePhone(raw: string): string | null {
-  const d = raw.replace(/[^\d+]/g, "").replace(/^\+?92/, "0").replace(/^0092/, "0");
-  const p = d.startsWith("3") ? "0" + d : d;
-  return /^03\d{9}$/.test(p) ? p : null;
-}
+export { normalizePhone } from "@/lib/phone";
 
-/** Children visible to a user: their own (as guardian). Health workers and admins see all. */
-export async function childrenForUser(user: { id: string; role: string; phone: string }) {
-  if (user.role === "admin" || user.role === "health_worker") {
+/**
+ * Children visible to a user: their own (as guardian). Bloom 21's health workers and admins see all; a partner's health
+ * worker sees only that partner's (lib/partners.ts).
+ */
+export async function childrenForUser(user: { id: string; role: string; phone: string; partner?: string | null }) {
+  if (isTeam(user.role)) {
     return prisma.child.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
   }
+  if (user.role === "partner_worker") {
+    const key = user.partner ?? (await prisma.user.findUnique({ where: { id: user.id }, select: { partner: true } }))?.partner;
+    if (!key) return [];
+    return prisma.child.findMany({ where: await partnerChildWhere(key), orderBy: { createdAt: "desc" }, take: 100 });
+  }
+  if (user.role !== "parent") return []; // an unknown role sees nothing
   return prisma.child.findMany({
     where: { guardians: { some: { OR: [{ userId: user.id }, { phone: user.phone }] } } },
     orderBy: { dateOfBirth: "desc" },

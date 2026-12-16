@@ -5,6 +5,8 @@ export const admin = {
   signedInAs: { en: "Signed in as {name} ({role})", roman: "Aap {name} ({role}) ke taur par sign in hain", ur: "آپ {name} ({role}) کے طور پر لاگ ان ہیں" },
   roleAdmin: { en: "registry admin", roman: "registry admin", ur: "رجسٹری ایڈمن" },
   roleWorker: { en: "health worker", roman: "health worker", ur: "ہیلتھ ورکر" },
+  // a partner organisation's health worker (lib/partners.ts): "KDSP health worker"
+  rolePartnerWorker: { en: "{partner} health worker", roman: "{partner} health worker", ur: "{partner} ہیلتھ ورکر" },
   runNavigator: { en: "Run Care Navigator", roman: "Care Navigator chalayein", ur: "کیئر نیویگیٹر چلائیں" },
   scanning: { en: "Checking every child…", roman: "Har bachay ki jaanch ho rahi hai…", ur: "ہر بچے کی جانچ ہو رہی ہے…" },
   scanResult: { en: "{reminders} reminders; {high} high-risk calls queued", roman: "{reminders} yaad dahaniyan; {high} zyada khatre wali calls fehrist mein", ur: "{reminders} یاد دہانیاں؛ {high} زیادہ خطرے والی کالیں فہرست میں" },

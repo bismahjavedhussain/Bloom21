@@ -12,7 +12,10 @@ model User {
   id            String    @id @default(cuid())
   phone         String    @unique
   name          String?
-  role          String    @default("parent") // parent | health_worker | admin
+  role          String    @default("parent") // parent | health_worker | partner_worker | admin
+  // A partner organisation (lib/partners.ts, 2026-12-16): for a family, the partner whose code it joined with; for a
+  // partner health worker (role "partner_worker"), the partner they work for. They see only that partner's families.
+  partner       String?
   language      String    @default("ur") // ur | roman | en
   prefersVoice  Boolean   @default(false)
   city          String?
@@ -53,6 +56,8 @@ model User {
   blockedBy     Block[]   @relation("blocked")
   accountTokens AccountToken[]
   accountEvents AccountEvent[]
+
+  @@index([partner])
 }
 
 /// One-time secrets for account recovery (lib/recovery.ts): a link to confirm a recovery email (24 hours), a link to
@@ -173,7 +178,8 @@ model Child {
   knownConditions   String     @default("[]") // JSON array: heart_defect, hypothyroidism, ...
   motherName        String
   registeredById    String?
-  registeredByRole  String? // health_worker | parent
+  registeredByRole  String? // health_worker | partner_worker | parent | admin
+  partner           String? // the partner organisation it was registered for (lib/partners.ts), if any
   notes             String?
   createdAt         DateTime   @default(now())
   guardians         Guardian[]
@@ -182,6 +188,8 @@ model Child {
   breathChecks      BreathCheck[]
   appointments      Appointment[]
   reports           Report[]
+
+  @@index([partner])
 }
 
 model Guardian {

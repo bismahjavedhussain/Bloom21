@@ -8,7 +8,8 @@ import { PIN_RE, hashPin } from "@/lib/pin";
 import { parseBornMonth } from "@/lib/community-tag";
 import { checkCollabCode, MONTHLY_FEE_PKR, parsePaymentChoice, paymentConfig } from "@/lib/membership";
 import { clientIp, limited, record } from "@/lib/ratelimit";
-import { logEvent } from "@/lib/recovery";
+import { cleanEmail, logEvent, sendVerifyEmail } from "@/lib/recovery";
+import { partnerOfCode } from "@/lib/partners";
 
 export const runtime = "nodejs";
 
@@ -20,8 +21,9 @@ const TAKEN = () => fail("phone_taken", "This number already has a Bloom 21 acco
  * Creating an account (/join → New here): details, then a PIN, then payment (lib/membership.ts).
  *   POST {step:"check", phone}  → {ok} or phone_taken, after the details screen, so nobody fills in a payment for a
  *                                 number that can't be used.
- *   POST {phone, name, relationship, city?, childSex?, childBorn?, langs?, newPin, collabCode}  → a free account
- *        (plan "collab") with a correct collaboration code, signed in → {ok, next:"/sage"}
+ *   POST {phone, name, relationship, city?, childSex?, childBorn?, langs?, newPin, email?, collabCode}  → a free account
+ *        (plan "collab") with a correct collaboration code, signed in → {ok, next:"/sage"}. A partner's code also links
+ *        the family to that partner (lib/partners.ts). With an email, a link to confirm it is sent ({emailSent}).
  *   POST {…same details, newPin, method:"card"|"bank", reference}  → a paid account waiting for its first payment to be
  *        confirmed (plan "paid", no paidUntil yet), signed in → {ok, next:"/membership"}
  *
@@ -52,6 +54,10 @@ export async function POST(req: NextRequest) {
   if (relationship !== "health_worker" && (!childSex || !childBorn)) return fail("child_info", "Please choose your child's sex and birth month.", 400);
   const newPin = String(body.newPin ?? "").trim();
   if (!PIN_RE.test(newPin)) return fail("bad_pin", "Use 4 to 6 digits.", 400);
+  // The recovery email, asked with the PIN (optional): checked here, saved once the family opens the link we send.
+  const emailRaw = String(body.email ?? "").trim();
+  const email = emailRaw ? cleanEmail(emailRaw) : null;
+  if (emailRaw && !email) return fail("bad_email", "Please write a valid email address, or leave it empty.", 400);
 
   const choice = parsePaymentChoice(body, paymentConfig());
   if ("error" in choice) {
@@ -65,6 +71,9 @@ export async function POST(req: NextRequest) {
   }
 
   const free = choice.kind === "collab";
+  // A partner organisation's code also links the family to that partner (lib/partners.ts): its health workers can
+  // then follow up this family's children. A plain collaboration code links to nobody.
+  const partner = choice.kind === "collab" ? partnerOfCode(choice.code) : null;
   let user;
   try {
     user = await prisma.user.create({
@@ -72,7 +81,7 @@ export async function POST(req: NextRequest) {
         phone, name, relationship, city, language: langs ? langs.join(",") : "ur", pinHash: hashPin(newPin),
         pinChangedAt: new Date(), lastSignInAt: new Date(),
         ...(relationship === "health_worker" ? {} : { childSex, childBorn }),
-        plan: free ? "collab" : "paid",
+        plan: free ? "collab" : "paid", partner,
         ...(choice.kind === "pay" ? { payments: { create: { method: choice.method, reference: choice.reference, amountPkr: MONTHLY_FEE_PKR } } } : {}),
       },
     });
@@ -85,5 +94,7 @@ export async function POST(req: NextRequest) {
   await prisma.guardian.updateMany({ where: { phone, userId: null }, data: { userId: user.id } });
   await logEvent(user.id, "signed_up");
   await createSession(user.id);
-  return NextResponse.json({ ok: true, role: user.role, plan: user.plan, next: free ? "/sage" : "/membership" });
+  // The link to confirm the email. A failure here doesn't undo the account: the family can add it again in Settings.
+  const emailSent = email ? await sendVerifyEmail(user, email, req).catch(() => false) : false;
+  return NextResponse.json({ ok: true, role: user.role, plan: user.plan, next: free ? "/sage" : "/membership", ...(email ? { emailSent } : {}) });
 }

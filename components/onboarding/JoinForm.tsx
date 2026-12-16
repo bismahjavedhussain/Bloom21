@@ -31,16 +31,18 @@ const API_ERRORS: Record<string, Msg> = {
 const apiError = (j: { code?: string; minutes?: number }): Msg =>
   j.code === "pin_locked" ? fmt(O.errPinLocked, { minutes: j.minutes ?? 30 }) : API_ERRORS[j.code || ""] || S.common.serverDown;
 const PIN_RE = /^\d{4,6}$/;
+const EMAIL_OK = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[^\s@<>"'.]{2,}$/; // the server checks it again (lib/recovery.ts)
 const validPhone = (p: string) => /^03\d{9}$/.test(p.replace(/[^\d+]/g, "").replace(/^\+?92/, "0").replace(/^(?=3)/, "0"));
 
 /**
  * /join. No sign-in codes (user, 2026-12-12: nothing is sent by text message or WhatsApp).
  *   I have an account: mobile number + PIN (staff: the staff password; lib/pin.ts) → /api/auth/signin.
- *   New here: 1. details → 2. create a PIN → 3. payment (2000 PKR a month, card or bank transfer) or a collaboration
- *   code for free access (lib/membership.ts) → /api/auth/signup. With a code the family lands in Sage; with a payment
- *   they land on /membership until the team confirms it.
+ *   New here: 1. details → 2. create a PIN, and an email for a forgotten PIN (optional; asked when the server can send
+ *   email) → 3. payment (2000 PKR a month, card or bank transfer) or a collaboration code for free access
+ *   (lib/membership.ts) → /api/auth/signup. With a code the family lands in Sage; with a payment they land on
+ *   /membership until the team confirms it. The email is saved once the family opens the link sent to it.
  */
-export function JoinForm({ next, cities, payment }: { next: string | null; cities: string[]; payment: PaymentConfig }) {
+export function JoinForm({ next, cities, payment, emailOn = false }: { next: string | null; cities: string[]; payment: PaymentConfig; emailOn?: boolean }) {
   const tx = useTx();
   const langs = useLangs();
   const [mode, setMode] = useState<"new" | "back">("new");
@@ -57,6 +59,7 @@ export function JoinForm({ next, cities, payment }: { next: string | null; citie
   const [consent, setConsent] = useState(false);
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
+  const [email, setEmail] = useState("");
   const [errs, setErrs] = useState<Record<string, Msg | null>>({});
   const [formErr, setFormErr] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
@@ -117,11 +120,12 @@ export function JoinForm({ next, cities, payment }: { next: string | null; citie
     } catch { setFormErr(S.common.serverDown); } finally { setBusy(false); }
   }
 
-  /** Step 2 → 3: a PIN, typed twice. */
+  /** Step 2 → 3: a PIN, typed twice, and the optional email. */
   function toPayment(e: React.FormEvent) {
     e.preventDefault();
     if (!PIN_RE.test(pin)) { setErrs({ pin: O.errPinFormat }); return; }
     if (pin !== pin2) { setErrs({ pin2: O.errPinMismatch }); return; }
+    if (email.trim() && !EMAIL_OK.test(email.trim())) { setErrs({ email: O.errEmail }); return; }
     setErrs({}); setFormErr(null); setStep("payment");
   }
 
@@ -130,7 +134,8 @@ export function JoinForm({ next, cities, payment }: { next: string | null; citie
     setBusy(true); setFormErr(null); setErrs({});
     try {
       const { ok, j } = await post("/api/auth/signup", {
-        phone, name, relationship: rel, city, ...(asksChild ? { childSex, childBorn } : {}), langs, newPin: pin, ...choice,
+        phone, name, relationship: rel, city, ...(asksChild ? { childSex, childBorn } : {}), langs, newPin: pin,
+        ...(emailOn && email.trim() ? { email: email.trim() } : {}), ...choice,
       });
       if (!ok) {
         // send the family back to the step the problem is on
@@ -138,6 +143,7 @@ export function JoinForm({ next, cities, payment }: { next: string | null; citie
           setStep("details");
           setErrs({ [j.code === "bad_name" ? "name" : j.code === "child_info" ? "childBorn" : "phone"]: apiError(j) });
         } else if (j.code === "bad_pin") { setStep("pin"); setErrs({ pin: O.errPinFormat }); }
+        else if (j.code === "bad_email") { setStep("pin"); setErrs({ email: O.errEmail }); }
         else if (j.code === "bad_collab") setErrs({ code: M.errCodeWrong });
         else if (j.code === "bad_reference") setErrs({ reference: M.errReference });
         else setFormErr(apiError(j));
@@ -242,6 +248,12 @@ export function JoinForm({ next, cities, payment }: { next: string | null; citie
           <TextField label={<T s={O.pinConfirm} />} error={errs.pin2 && <T s={errs.pin2} />} value={pin2}
             onChange={(e) => setPin2(e.target.value.replace(/\D/g, "").slice(0, 6))}
             type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} dir="ltr" data-testid="join-pin2" inputClassName="text-center tracking-[0.4em]" />
+          {emailOn && (
+            <TextField label={<span><T s={O.email} /> <span className="font-normal text-ink-2">(<T s={S.common.optional} />)</span></span>}
+              hint={<T s={O.emailHint} />} error={errs.email && <T s={errs.email} />} value={email}
+              onChange={(e) => { setEmail(e.target.value.slice(0, 254)); setErrs((x) => ({ ...x, email: null })); }}
+              type="email" inputMode="email" autoComplete="email" maxLength={254} dir="ltr" data-testid="join-email" />
+          )}
           <Button type="submit" size="lg" full data-testid="join-pin-submit"><T s={O.next} /></Button>
           <div className="flex justify-start">{backButton("details")}</div>
         </form>

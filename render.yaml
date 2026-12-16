@@ -76,6 +76,8 @@ services:
       # database, ADMIN_PHONES=<your number>, HEALTH_WORKER_PHONES=<their numbers>, COLLAB_CODES=<your own code or
       # none>, STAFF_PASSWORD and a different ADMIN_PASSWORD (12+ characters each), SITE_URL=https://bloom21.org,
       # GEMINI_BILLING=paid once the key's Google project has billing. Its start-up log warns about anything unsafe.
+      # Partner organisations (lib/partners.ts, docs/DEPLOY.md): PARTNER_<KEY>_CODES, _WORKERS, _PASSWORD, _NAME, set in
+      # Render → Environment (their names depend on the partner, so they can't be listed here).
       # Never give SHOW_DEV_OTP or SEED_DEMO a value in this file: a Blueprint sync would overwrite the live settings
       # and turn demo mode on over real families' data. plan stays free here: a push must never start a paid plan
       # (if the owner moves to Starter, change plan in the same commit, or a sync moves it back to free).

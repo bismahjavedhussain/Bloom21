@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getAccount } from "@/lib/auth";
 import { checkCollabCode, MONTHLY_FEE_PKR, parsePaymentChoice, paymentConfig } from "@/lib/membership";
 import { clientIp, limited, record } from "@/lib/ratelimit";
+import { partnerOfCode } from "@/lib/partners";
 
 export const runtime = "nodejs";
 const fail = (code: string, error: string, status: number) => NextResponse.json({ code, error }, { status });
@@ -29,8 +30,9 @@ export async function POST(req: NextRequest) {
     const c = checkCollabCode(choice.code, clientIp(req));
     if (c === "too_many") return fail("too_many", "Too many wrong codes. Please wait 15 minutes.", 429);
     if (c === "wrong") return fail("bad_collab", "That collaboration code isn't right.", 400);
+    const partner = partnerOfCode(choice.code); // a partner organisation's code also links the family to it
     await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { plan: "collab" } }),
+      prisma.user.update({ where: { id: user.id }, data: { plan: "collab", ...(partner ? { partner } : {}) } }),
       // a payment still waiting is no longer needed
       prisma.payment.updateMany({ where: { userId: user.id, status: "pending" }, data: { status: "rejected", reviewedAt: new Date(), reviewedBy: "collaboration code" } }),
     ]);

@@ -6,6 +6,7 @@ import { DeleteAccountRow } from "@/components/settings/DeleteAccount";
 import { BlockedMembers } from "@/components/settings/BlockedMembers";
 import { AccountSecurity } from "@/components/settings/AccountSecurity";
 import { emailEnabled } from "@/lib/email";
+import { maskEmail } from "@/lib/recovery";
 import { isDemoFamily } from "@/lib/pin";
 import { blockedList } from "@/lib/blocks";
 import { InstallApp } from "@/components/InstallApp";
@@ -31,6 +32,12 @@ export default async function Settings() {
     prisma.user.findUnique({ where: { id: user.id }, select: postInclude.user.select }), blockedList(user.id),
     prisma.session.count({ where: { userId: user.id, expiresAt: { gt: new Date() }, ...(token ? { token: { not: token } } : {}) } }),
     prisma.accountEvent.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 8, select: { type: true, createdAt: true } })]);
+  // A confirmation link still waiting to be opened (e.g. the email given at sign-up): shown, masked, in Account and security.
+  const confirmed = user.emailVerifiedAt ? user.email : null;
+  const waiting = user.role === "parent" ? await prisma.accountToken.findFirst({
+    where: { userId: user.id, purpose: "verify_email", usedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, select: { email: true },
+  }) : null;
+  const pendingEmail = waiting?.email && waiting.email !== confirmed ? maskEmail(waiting.email) : null;
   const tag = communityTag(tagUser);
   // The sheet starts from what the tag shows: the family's own answers, else the child they registered.
   const reg = tagUser?.guardianOf?.[0]?.child;
@@ -57,7 +64,7 @@ export default async function Settings() {
 
         {/* Recovery email, PIN, other phones, recent activity (lib/recovery.ts) */}
         <AccountSecurity kind={user.role !== "parent" ? "staff" : isDemoFamily(user.phone) ? "demo" : "family"} emailOn={emailEnabled()}
-          email={user.emailVerifiedAt ? user.email : null} otherSessions={otherSessions}
+          email={confirmed} pendingEmail={pendingEmail} otherSessions={otherSessions}
           events={events.map((e) => ({ type: e.type, at: e.createdAt.toISOString() }))} />
 
         <List header={<T s={ST.languages} />} footer={<T s={ST.languagesHint} />} icon={<Languages size={18} />} hue="indigo">

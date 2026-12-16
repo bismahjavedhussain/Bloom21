@@ -20,6 +20,7 @@ import { loadAll } from "../lib/rag/ingest";
 import { embedModel, getProvider } from "../lib/llm/provider";
 import { DEMO_PHONES } from "../lib/account";
 import { syncStaff } from "../lib/staff";
+import { partners } from "../lib/partners";
 
 const SCHEMA = "prisma/postgres/schema.prisma";
 
@@ -59,7 +60,7 @@ async function main() {
   if (facilities === 0 || (demo && users === 0) || process.env.FORCE_SEED === "1") run(demo ? "demo data" : "hospitals and groups", "npx", ["tsx", "scripts/seed.ts"]);
   else console.log(`[prepare] seed: skipped (${facilities} hospitals, ${users} users already)`);
   try {
-    await syncStaff(); // ADMIN_PHONES / HEALTH_WORKER_PHONES (lib/staff.ts)
+    await syncStaff(); // ADMIN_PHONES / HEALTH_WORKER_PHONES / PARTNER_<KEY>_WORKERS (lib/staff.ts)
   } catch (e) {
     console.error("[prepare] staff accounts FAILED:", (e as Error).message);
   }
@@ -95,6 +96,23 @@ async function productionChecks(demo: boolean) {
   if (admins && !adminPw && !staffPw) warn("there are admins but no ADMIN_PASSWORD or STAFF_PASSWORD, so they can't sign in.");
   if (demoLeft) warn(`${demoLeft} demo account(s) are in this database (public numbers such as 03000000000, the demo admin). Use a new, empty database for the real service.`);
   if (!admins) warn("there is no admin account: set ADMIN_PHONES to your number.");
+
+  // Partner organisations (lib/partners.ts)
+  const own = env("COLLAB_CODES").toLowerCase() === "none" ? [] : env("COLLAB_CODES").split(",").map((s) => s.trim()).filter(Boolean);
+  const seen = new Map<string, string>();
+  for (const p of partners()) {
+    const K = `PARTNER_${p.key.toUpperCase()}`;
+    if (!p.codes.length) warn(`${K}_CODES is unset: ${p.name}'s families can't join free with a code.`);
+    if (p.workers.length && !p.password) warn(`${K}_PASSWORD is unset: ${p.name}'s health workers can't sign in.`);
+    else if (p.password && p.password.length < 12) warn(`${K}_PASSWORD is shorter than 12 characters${p.password.length < 8 ? " (under 8, its health workers can't sign in at all)" : ""}: use a long one.`);
+    if (p.password && (p.password === staffPw || p.password === adminPw)) warn(`${K}_PASSWORD is the same as STAFF_PASSWORD or ADMIN_PASSWORD: ${p.name} would know a password that opens every family's records. Give it its own.`);
+    for (const c of p.codes) {
+      if (own.includes(c)) warn(`a code in ${K}_CODES is also in COLLAB_CODES: families using it would be linked to ${p.name}. Give ${p.name} its own code.`);
+      const other = seen.get(c);
+      if (other) warn(`${p.name} and ${other} share a code: each partner needs its own.`);
+      seen.set(c, p.name);
+    }
+  }
 }
 
 main()

@@ -90,10 +90,10 @@ export function SageHelper() {
       {!open && (
         // A frame-wide fixed layer, so the orb sits at the frame's corner on every screen size (it lets clicks through).
         <div className="frame-x pointer-events-none fixed inset-y-0 z-40">
-        <div className="pointer-events-auto absolute end-4 flex flex-col items-end" style={{ bottom }} data-testid="sage-helper"
+        <div className="pointer-events-auto absolute end-4 flex flex-col items-end transition-[bottom] duration-200 ease-out motion-reduce:transition-none" style={{ bottom }} data-testid="sage-helper"
           onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
           {showTip && (
-            <div className="thought-in relative mb-3 me-1" data-testid="helper-bubble">
+            <div className="helper-tip thought-in relative mb-3 me-1" data-testid="helper-bubble">
               <div className="float-shadow flex max-w-[16rem] items-start gap-2 rounded-[22px] border border-line bg-surface px-3.5 py-2.5 text-subhead font-bold">
                 <Sparkles size={16} className="mt-0.5 shrink-0 text-sage-ink" aria-hidden="true" />
                 <button type="button" onClick={() => setOpen(true)} className="min-w-0 flex-1 text-start"><T s={H.bubble} variant="stack" /></button>
