@@ -25,9 +25,10 @@ services:
         value: "768"
       - key: GEMINI_REASONING_EFFORT # from `npm run gemini:check`; leave empty if it printed none
         sync: false
-      # Demo mode: the shared demo family accounts open without a PIN (sign-in is the number + PIN; no codes).
+      # Demo mode ("true": the demo family accounts open without a PIN, relaxed limits). This service is the REAL app,
+      # so it is set in Render → Environment ("false"); sync: false means a Blueprint sync never changes it.
       - key: SHOW_DEV_OTP
-        value: "true"
+        sync: false
       # Membership, 2000 PKR a month (lib/membership.ts). Each way of paying shows once its values are set here;
       # the admin confirms payments in /admin. Card: the payment partner's hosted payment page (https).
       - key: CARD_PAYMENT_URL
@@ -41,10 +42,10 @@ services:
       # Collaboration codes for free access, comma-separated; unset or empty = 7671, "none" = no codes.
       - key: COLLAB_CODES
         sync: false
-      # Demo accounts, fake children and staged posts: "1" for this public demo; "0" for KDSP's real service
-      # (then only hospitals and community groups are created).
+      # Demo accounts, fake children and staged posts: "1" for a demo; "0" for the real app (then only hospitals and
+      # community groups are created). Set in Render → Environment ("0"); a Blueprint sync never changes it.
       - key: SEED_DEMO
-        value: "1"
+        sync: false
       # Free plan, fair use: Sage questions per family per day (then a warm "ask again tomorrow"; danger signs, a
       # parent in crisis, the breathing check and the emergency page are never limited). Remove to switch it off.
       - key: SAGE_DAILY_LIMIT
@@ -64,16 +65,17 @@ services:
       # Empty = no email; families then reset a forgotten PIN through a call from the team (/admin makes the code).
       - key: RESEND_API_KEY
         sync: false
-      - key: EMAIL_FROM # e.g. Bloom 21 <no-reply@yourdomain.pk>
+      - key: EMAIL_FROM # Bloom 21 <support@bloom21.org> (replies reach the team through Cloudflare Email Routing)
         sync: false
       # The breathing video model is ON: it runs with numpy only (~77 MB per check next to the app's ~200 MB).
       # BREATHING_VIDEO=off would skip it (the tap count still decides); only for emergencies.
       # BREATHING_MAX_PARALLEL (default 2): checks at once; the rest wait, then the tap count decides alone.
       #
-      # THIS SERVICE IS THE PUBLIC DEMO (demo accounts, demo mode). The real service for families is a SEPARATE
-      # Render service with its own, new Neon database, set up by hand (docs/DEPLOY.md "Going live"); it is not in
-      # this file on purpose, so a push can never create a paid service. Its settings differ from the ones above:
-      #   SHOW_DEV_OTP=false, SEED_DEMO=0, ADMIN_PHONES=<your number>, HEALTH_WORKER_PHONES=<their numbers>,
-      #   COLLAB_CODES=<your own code or none>, STAFF_PASSWORD and a different ADMIN_PASSWORD (12+ characters each),
-      #   GEMINI_BILLING=paid (a billing-enabled Google project), payment details if families pay, SITE_URL=<its
-      #   address>. Its start-up log warns about any of these that are unsafe.
+      # THIS SERVICE IS THE REAL APP at https://bloom21.org (since 2026-12-16; there is no public demo any more). Its
+      # real-family settings live in Render → Environment, not here: SHOW_DEV_OTP=false, SEED_DEMO=0, a new Neon
+      # database, ADMIN_PHONES=<your number>, HEALTH_WORKER_PHONES=<their numbers>, COLLAB_CODES=<your own code or
+      # none>, STAFF_PASSWORD and a different ADMIN_PASSWORD (12+ characters each), SITE_URL=https://bloom21.org,
+      # GEMINI_BILLING=paid once the key's Google project has billing. Its start-up log warns about anything unsafe.
+      # Never give SHOW_DEV_OTP or SEED_DEMO a value in this file: a Blueprint sync would overwrite the live settings
+      # and turn demo mode on over real families' data. plan stays free here: a push must never start a paid plan
+      # (if the owner moves to Starter, change plan in the same commit, or a sync moves it back to free).
