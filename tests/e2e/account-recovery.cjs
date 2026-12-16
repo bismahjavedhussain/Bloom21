@@ -11,7 +11,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
-const { BASE, DEMO, TEST_PIN, launchBrowser, userPage, sleep, reporter } = require("./helpers.cjs");
+const { BASE, DEMO, TEST_PIN, COLLAB_CODE, launchBrowser, userPage, sleep, reporter } = require("./helpers.cjs");
 
 const prisma = new PrismaClient();
 const r = reporter("Account recovery and management");
@@ -22,6 +22,8 @@ const PHONE = `0399${STAMP}`; // a new family account (the helper signs it up wi
 const UNKNOWN = `0398${STAMP}`; // a number with no account
 const EMAIL = `bloom21.e2e.${STAMP}@example.com`;
 const PIN1 = "135790", PIN2 = "246813", PIN3 = "975310";
+const SIGNUP_PHONE = `0394${STAMP}`, SIGNUP_PHONE2 = `0393${STAMP}`; // section 9: the email asked at sign-up
+const SIGNUP_EMAIL = `bloom21.e2e.signup.${STAMP}@example.com`;
 
 const mails = () => {
   try { return fs.readFileSync(OUTBOX, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to === EMAIL); } catch { return []; }
@@ -29,6 +31,14 @@ const mails = () => {
 async function waitMail(after, ms = 15000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) { const m = mails(); if (m.length > after) return m[m.length - 1]; await sleep(300); }
+  return null;
+}
+const signupMails = () => {
+  try { return fs.readFileSync(OUTBOX, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to === SIGNUP_EMAIL); } catch { return []; }
+};
+async function waitSignupMail(after, ms = 15000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { const m = signupMails(); if (m.length > after) return m[m.length - 1]; await sleep(300); }
   return null;
 }
 /** The link in an email, pointed at this test's server (the path and query are what matter). */
@@ -289,12 +299,58 @@ async function anon(browser) { const u = await userPage(browser, null); await go
 
     const errors = pages.flatMap((p) => p.__errors || []);
     r.check("No page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+
+    // ---------- 14. The email asked at sign-up, with the PIN ----------
+    const S = await userPage(browser, null, { width: 390, height: 844 }); pages.push(S.page);
+    await go(S.page, "/join");
+    await typeIn(S.page, "join-name", "Signup Email Parent");
+    await typeIn(S.page, "join-phone", SIGNUP_PHONE);
+    await click(S.page, "join-child-female");
+    await S.page.select(tid("join-child-month"), "05");
+    await S.page.select(tid("join-child-year"), "2025");
+    await click(S.page, "join-consent");
+    await click(S.page, "join-submit");
+    const pinStep9 = await visible(S.page, "join-pin-step", 20000);
+    const stepText9 = pinStep9 ? await S.page.$eval(tid("join-pin-step"), (e) => e.innerText) : "";
+    r.check("Sign-up asks for an email with the PIN, marked optional", pinStep9 && (await visible(S.page, "join-email", 5000)) && /optional/i.test(stepText9));
+    await typeIn(S.page, "join-pin", TEST_PIN);
+    await typeIn(S.page, "join-pin2", TEST_PIN);
+    await typeIn(S.page, "join-email", "not-an-email");
+    await click(S.page, "join-pin-submit");
+    const caught9 = await S.page.waitForFunction(() => /valid email address, or leave it empty/.test(document.body.innerText), { polling: 300, timeout: 8000 }).then(() => true).catch(() => false);
+    r.check("A mistyped email is caught on that step", caught9 && !(await S.page.$(tid("join-payment-step"))));
+    await typeIn(S.page, "join-email", SIGNUP_EMAIL);
+    await click(S.page, "join-pin-submit");
+    await S.page.waitForSelector(tid("join-payment-step"), { timeout: 20000 });
+    await click(S.page, "pay-has-code");
+    await typeIn(S.page, "pay-code", COLLAB_CODE);
+    const before9 = signupMails().length;
+    await click(S.page, "pay-submit");
+    await S.page.waitForFunction(() => location.pathname === "/sage", { polling: 300, timeout: 30000 }).catch(() => {});
+    r.check("The account is made and the family lands in Sage", new URL(S.page.url()).pathname === "/sage");
+    const m9 = await waitSignupMail(before9);
+    r.check("A link to confirm the email goes out at once", !!m9 && /verify-email\?token=/.test(m9.text));
+    const u9 = await prisma.user.findUnique({ where: { phone: SIGNUP_PHONE } });
+    r.check("…but the email isn't saved until the family opens the link", !!u9 && !u9.email && !u9.emailVerifiedAt);
+    await go(S.page, "/settings");
+    const again9 = await S.page.$eval(tid("recovery-email-edit"), (e) => e.innerText).catch(() => "");
+    r.check("Settings shows the link is waiting, with Send again", (await visible(S.page, "recovery-email-pending", 10000)) && /Send again/.test(again9), again9);
+    const l9 = linkIn(m9);
+    if (l9) await go(S.page, l9.replace(BASE, ""));
+    const u9b = await prisma.user.findUnique({ where: { phone: SIGNUP_PHONE } });
+    r.check("Opening it saves the email: resetting the PIN by email is on", u9b?.email === SIGNUP_EMAIL && !!u9b?.emailVerifiedAt);
+    const before9b = signupMails().length;
+    const fp9 = await api(S.page, "/api/auth/forgot-pin", { method: "POST", body: JSON.stringify({ phone: SIGNUP_PHONE, method: "email" }) });
+    const m9b = await waitSignupMail(before9b);
+    r.check("Forgot your PIN? then emails this family a link to set a new PIN", fp9.status === 200 && !!m9b && /reset-pin\?token=/.test(m9b.text));
+    const bad9 = await api(S.page, "/api/auth/signup", { method: "POST", body: JSON.stringify({ phone: SIGNUP_PHONE2, name: "X", relationship: "mother", childSex: "male", childBorn: "2025-01", newPin: TEST_PIN, email: "nope@", collabCode: COLLAB_CODE }) });
+    r.check("The server refuses a bad email too, before making any account", bad9.status === 400 && bad9.body?.code === "bad_email" && !(await prisma.user.findUnique({ where: { phone: SIGNUP_PHONE2 } })));
   } catch (e) {
     r.check("Test ran without crashing", false, e.message);
   } finally {
     await close();
-    await prisma.callback.deleteMany({ where: { phone: { in: [PHONE, UNKNOWN] } } });
-    await prisma.user.deleteMany({ where: { phone: { in: [PHONE, UNKNOWN] } } });
+    await prisma.callback.deleteMany({ where: { phone: { in: [PHONE, UNKNOWN, SIGNUP_PHONE, SIGNUP_PHONE2] } } });
+    await prisma.user.deleteMany({ where: { phone: { in: [PHONE, UNKNOWN, SIGNUP_PHONE, SIGNUP_PHONE2] } } });
     await prisma.$disconnect();
     r.done();
   }

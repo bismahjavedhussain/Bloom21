@@ -53,6 +53,7 @@ function monthsFrom(dob: Date, now: Date): number {
 export function communityTag(u: TagUser | null | undefined, now = new Date()): CommunityTag | null {
   if (!u) return null;
   if (u.role === "admin" || u.role === "health_worker") return { rel: null, sex: null, months: null, staff: u.role };
+  if (u.role === "partner_worker") return { rel: null, sex: null, months: null, staff: "health_worker" }; // a partner's health worker
   const reg = u.guardianOf?.[0]; // the family's registered child, if any: fills what sign-up didn't say
   const relRaw = u.relationship && u.relationship !== "health_worker" ? u.relationship : reg?.relationship ?? null;
   const rel = (FAMILY as readonly string[]).includes(relRaw ?? "") ? (relRaw as CommunityTag["rel"]) : null;

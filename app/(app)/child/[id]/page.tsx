@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Baby, CalendarDays, CalendarPlus, CircleCheck, ClipboardList, Dna, Download, FileText, HeartPulse, MessageCircleHeart, Phone, Siren, Sprout, UsersRound, Volume2, Wind } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser, childrenForUser } from "@/lib/auth";
+import { partnerChildWhere } from "@/lib/partners";
 import { ageInMonths, ageMsg, isCritical, shortTitle, taskTitle } from "@/lib/care/schedule";
 import { publicReport } from "@/lib/reports";
 import { getProvider } from "@/lib/llm/provider";
@@ -62,8 +63,10 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
   const subtitle = joinMsg([ageMsg(child.dateOfBirth), SEX[child.sex], child.city || child.district]);
 
   // Mentor matching: parents of older children in the same city (or province), first names only.
+  // A partner's health worker is shown mentors from that partner's families only (lib/partners.ts).
+  const mentorScope = user.role === "partner_worker" && user.partner ? [await partnerChildWhere(user.partner)] : [];
   const mentors = tab === "care" ? await prisma.child.findMany({
-    where: { id: { not: child.id }, OR: [{ city: child.city || "__" }, { province: child.province }], dateOfBirth: { lt: new Date(child.dateOfBirth.getTime() - 2 * 365 * 86400000) }, guardians: { some: { userId: { not: null } } } },
+    where: { id: { not: child.id }, OR: [{ city: child.city || "__" }, { province: child.province }], dateOfBirth: { lt: new Date(child.dateOfBirth.getTime() - 2 * 365 * 86400000) }, guardians: { some: { userId: { not: null } } }, AND: mentorScope },
     include: { guardians: { include: { user: true } } }, take: 3,
   }) : [];
 

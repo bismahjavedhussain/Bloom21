@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   let setPin: string | null = null;
   let ok: boolean;
   if (user.role !== "parent") {
-    const staff = staffPasswordOk(pin, user.role);
+    const staff = staffPasswordOk(pin, user.role, user.partner);
     if (staff === null) return fail("staff_not_set_up", "Staff sign-in isn't set up yet.", 403);
     ok = staff;
   } else if (isDemoFamily(phone)) {

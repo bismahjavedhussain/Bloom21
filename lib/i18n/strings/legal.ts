@@ -8,7 +8,7 @@
 export const legal = {
   // ---------- privacy policy ----------
   privacyTitle: { en: "Privacy policy", roman: "Privacy policy", ur: "رازداری کی پالیسی" },
-  updated: { en: "Last updated: 12 December 2026", roman: "Aakhri tabdeeli: 12 December 2026", ur: "آخری تبدیلی: 12 دسمبر 2026" },
+  updated: { en: "Last updated: 16 December 2026", roman: "Aakhri tabdeeli: 16 December 2026", ur: "آخری تبدیلی: 16 دسمبر 2026" },
   intro: {
     en: "Bloom 21 supports families of children with Down syndrome in Pakistan. This page explains what information the app keeps, why, who else sees it, and how to delete it.",
     roman: "Bloom 21 Pakistan mein Down syndrome wale bachon ke khandanon ki madad karta hai. Is safhe par likha hai ke app kaun si maloomat rakhti hai, kyun, aur kaun dekhta hai, aur aap use kaise mita sakte hain.",
@@ -38,9 +38,9 @@ export const legal = {
     ur: "آپ کے بچے کا ریکارڈ، اگر آپ رجسٹر کریں: تاریخِ پیدائش، جنس، شہر، ضلع اور صوبہ، پیدائش کا ہسپتال، تشخیص اور معلوم صحت کے مسائل، ماں اور سرپرست کے نام اور سرپرست کا موبائل نمبر۔ ساتھ چیک اپ پلان اور کون سے چیک اپ ہو چکے ہیں۔",
   },
   collectChats: {
-    en: "Your questions to Sage and Sage's answers, so you can return to them. A photo you attach is looked at to answer and is not saved. If you report an answer, a copy of it, your question and your note go to Bloom 21's registry admins to check.",
-    roman: "Sage se aap ke sawal aur Sage ke jawab, taake aap dobara dekh sakein. Jo tasveer aap lagayein woh jawab ke liye dekhi jaati hai aur mehfooz nahi hoti. Agar aap kisi jawab ki shikayat karein to us ki copy, aap ka sawal aur note Bloom 21 ke registry admins ke paas jaanch ke liye jaate hain.",
-    ur: "سیج سے آپ کے سوال اور سیج کے جواب، تاکہ آپ دوبارہ دیکھ سکیں۔ جو تصویر آپ لگائیں وہ جواب کے لیے دیکھی جاتی ہے اور محفوظ نہیں ہوتی۔ اگر آپ کسی جواب کی شکایت کریں تو اس کی نقل، آپ کا سوال اور نوٹ بلوم 21 کے رجسٹری ایڈمنز کے پاس جانچ کے لیے جاتے ہیں۔",
+    en: "Your questions to Sage and Sage's answers, so you can return to them. Only you can see your chats in the app: not the Bloom 21 team, health workers or partner organisations. A photo you attach is looked at to answer and is not saved. If you report an answer, a copy of it, your question and your note go to Bloom 21's registry admins to check.",
+    roman: "Sage se aap ke sawal aur Sage ke jawab, taake aap dobara dekh sakein. App mein aap ki chats sirf aap dekh sakte hain: Bloom 21 ki team, health workers ya partner idaray nahi. Jo tasveer aap lagayein woh jawab ke liye dekhi jaati hai aur mehfooz nahi hoti. Agar aap kisi jawab ki shikayat karein to us ki copy, aap ka sawal aur note Bloom 21 ke registry admins ke paas jaanch ke liye jaate hain.",
+    ur: "سیج سے آپ کے سوال اور سیج کے جواب، تاکہ آپ دوبارہ دیکھ سکیں۔ ایپ میں آپ کی چیٹس صرف آپ دیکھ سکتے ہیں: بلوم 21 کی ٹیم، ہیلتھ ورکرز یا شراکت دار ادارے نہیں۔ جو تصویر آپ لگائیں وہ جواب کے لیے دیکھی جاتی ہے اور محفوظ نہیں ہوتی۔ اگر آپ کسی جواب کی شکایت کریں تو اس کی نقل، آپ کا سوال اور نوٹ بلوم 21 کے رجسٹری ایڈمنز کے پاس جانچ کے لیے جاتے ہیں۔",
   },
   collectBreathing: {
     en: "Breathing checks: your count, the result and the app's estimate. The video is analysed on our server and deleted straight away.",
@@ -48,9 +48,9 @@ export const legal = {
     ur: "سانس کی جانچ: آپ کی گنتی، نتیجہ اور ایپ کا اندازہ۔ ویڈیو ہمارے سرور پر دیکھی جاتی ہے اور فوراً مٹا دی جاتی ہے۔",
   },
   collectReports: {
-    en: "Test reports, only if you choose to save them after agreeing: the file and the values you checked. Only the child's parents in the app can see them, and you can delete each one.",
-    roman: "Test reports, sirf agar aap raza-mandi de kar unhein mehfooz karein: file aur woh values jo aap ne check ki. Sirf app mein bachay ke walidain inhein dekh sakte hain, aur aap har ek ko mita sakte hain.",
-    ur: "ٹیسٹ رپورٹس، صرف اگر آپ رضامندی دے کر انہیں محفوظ کریں: فائل اور وہ ویلیوز جو آپ نے چیک کیں۔ صرف ایپ میں بچے کے والدین انہیں دیکھ سکتے ہیں، اور آپ ہر ایک کو مٹا سکتے ہیں۔",
+    en: "Test reports, only if you choose to save them after agreeing: the file and the values you checked. Only the child's parents can see them in the app (not the Bloom 21 team, health workers or partner organisations), and you can delete each one.",
+    roman: "Test reports, sirf agar aap raza-mandi de kar unhein mehfooz karein: file aur woh values jo aap ne check ki. App mein inhein sirf bachay ke walidain dekh sakte hain (Bloom 21 ki team, health workers ya partner idaray nahi), aur aap har ek ko mita sakte hain.",
+    ur: "ٹیسٹ رپورٹس، صرف اگر آپ رضامندی دے کر انہیں محفوظ کریں: فائل اور وہ ویلیوز جو آپ نے چیک کیں۔ ایپ میں انہیں صرف بچے کے والدین دیکھ سکتے ہیں (بلوم 21 کی ٹیم، ہیلتھ ورکرز یا شراکت دار ادارے نہیں)، اور آپ ہر ایک کو مٹا سکتے ہیں۔",
   },
   collectCommunity: {
     en: "Community posts and voice notes, which other members see. Phone and CNIC numbers in posts are hidden automatically. If you block a member, the app remembers it so you don't see their messages.",
@@ -65,9 +65,9 @@ export const legal = {
 
   useH: { en: "Why", roman: "Kyun", ur: "کیوں" },
   useBody: {
-    en: "To answer your questions, plan your child's checkups, suggest hospitals near your city and run the community. The Bloom 21 team (registry staff and health workers) can see registry records and callback requests, to call families who may need help, for example after an emergency answer. We never sell your information or show ads.",
-    roman: "Aap ke sawalon ke jawab dene, bachay ke checkup plan karne, aap ke shehar ke qareeb hospital batane aur community chalane ke liye. Bloom 21 ki team (registry staff aur health workers) registry records aur callback ki darkhwastein dekh sakti hai, taake madad ki zaroorat wale khandanon ko call kar sake, maslan emergency jawab ke baad. Hum aap ki maloomat kabhi nahi bechte aur ishtehar nahi dikhate.",
-    ur: "آپ کے سوالوں کے جواب دینے، بچے کے چیک اپ پلان کرنے، آپ کے شہر کے قریب ہسپتال بتانے اور کمیونٹی چلانے کے لیے۔ بلوم 21 کی ٹیم (رجسٹری اسٹاف اور ہیلتھ ورکرز) رجسٹری ریکارڈ اور کال بیک کی درخواستیں دیکھ سکتی ہے، تاکہ مدد کی ضرورت والے خاندانوں کو کال کر سکے، مثلاً ایمرجنسی جواب کے بعد۔ ہم آپ کی معلومات کبھی نہیں بیچتے اور اشتہار نہیں دکھاتے۔",
+    en: "To answer your questions, plan your child's checkups, suggest hospitals near your city and run the community. The Bloom 21 team (registry staff and health workers) can see registry records and callback requests, to call families who may need help, for example after an emergency answer. If you joined with a partner organisation's code (for example a hospital or an NGO), or its health workers registered your child, that partner's health workers can also see your child's registry record and your callback requests, to follow up with you. As with any online service, the people who run Bloom 21's servers could technically reach stored information; we don't look at your chats or reports unless you report an answer, ask us to fix a problem, or the law requires it. We never sell your information or show ads.",
+    roman: "Aap ke sawalon ke jawab dene, bachay ke checkup plan karne, aap ke shehar ke qareeb hospital batane aur community chalane ke liye. Bloom 21 ki team (registry staff aur health workers) registry records aur callback ki darkhwastein dekh sakti hai, taake madad ki zaroorat wale khandanon ko call kar sake, maslan emergency jawab ke baad. Agar aap ne kisi partner idaray (maslan hospital ya NGO) ke code se account banaya, ya us ke health workers ne aap ke bachay ko register kiya, to us partner ke health workers bhi aap ke bachay ka registry record aur aap ki callback darkhwastein dekh sakte hain, taake aap se rabta rakh sakein. Har online service ki tarah, Bloom 21 ke server chalane wale log technically mehfooz maloomat tak pohanch sakte hain; hum aap ki chats ya reports nahi dekhte, siwaye is ke ke aap kisi jawab ki shikayat karein, hum se koi masla theek karwane ko kahein, ya qanoon is ka taqaza kare. Hum aap ki maloomat kabhi nahi bechte aur ishtehar nahi dikhate.",
+    ur: "آپ کے سوالوں کے جواب دینے، بچے کے چیک اپ پلان کرنے، آپ کے شہر کے قریب ہسپتال بتانے اور کمیونٹی چلانے کے لیے۔ بلوم 21 کی ٹیم (رجسٹری اسٹاف اور ہیلتھ ورکرز) رجسٹری ریکارڈ اور کال بیک کی درخواستیں دیکھ سکتی ہے، تاکہ مدد کی ضرورت والے خاندانوں کو کال کر سکے، مثلاً ایمرجنسی جواب کے بعد۔ اگر آپ نے کسی شراکت دار ادارے (مثلاً ہسپتال یا این جی او) کے کوڈ سے اکاؤنٹ بنایا، یا اس کے ہیلتھ ورکرز نے آپ کے بچے کو رجسٹر کیا، تو اس ادارے کے ہیلتھ ورکرز بھی آپ کے بچے کا رجسٹری ریکارڈ اور آپ کی کال بیک کی درخواستیں دیکھ سکتے ہیں، تاکہ آپ سے رابطہ رکھ سکیں۔ ہر آن لائن سروس کی طرح، بلوم 21 کے سرور چلانے والے لوگ تکنیکی طور پر محفوظ معلومات تک پہنچ سکتے ہیں؛ ہم آپ کی چیٹس یا رپورٹس نہیں دیکھتے، سوائے اس کے کہ آپ کسی جواب کی شکایت کریں، ہم سے کوئی مسئلہ ٹھیک کروانے کو کہیں، یا قانون اس کا تقاضا کرے۔ ہم آپ کی معلومات کبھی نہیں بیچتے اور اشتہار نہیں دکھاتے۔",
   },
 
   sharedH: { en: "Services that process it for us", roman: "Woh services jo hamare liye kaam karti hain", ur: "وہ سروسز جو ہمارے لیے کام کرتی ہیں" },

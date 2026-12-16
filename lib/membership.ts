@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { limited, record } from "@/lib/ratelimit";
+import { partnerCodes } from "@/lib/partners";
 
 /**
  * Membership (user, 2026-12-12): Bloom 21 accounts are paid, 2000 PKR a month, by card or bank transfer. A family
@@ -115,8 +116,9 @@ export function parsePaymentChoice(body: Record<string, unknown>, c: PaymentConf
 }
 
 /**
- * The collaboration codes the server accepts: COLLAB_CODES (comma-separated); 7671 when unset or empty (Render can
- * create a variable empty); "none" turns codes off.
+ * The owner's collaboration codes: COLLAB_CODES (comma-separated); 7671 when unset or empty (Render can create a
+ * variable empty); "none" turns them off. Partner organisations' family codes (PARTNER_<KEY>_CODES, lib/partners.ts)
+ * are accepted too (checkCollabCode), whatever COLLAB_CODES says, and also link the family to that partner.
  */
 export function collabCodes(): string[] {
   const raw = (process.env.COLLAB_CODES || "").trim() || "7671";
@@ -134,7 +136,7 @@ const sameCode = (a: string, b: string) => crypto.timingSafeEqual(sha(a), sha(b)
 export function checkCollabCode(code: string, visitor: string, now = Date.now()): "ok" | "wrong" | "too_many" {
   const perVisitor = process.env.SHOW_DEV_OTP === "true" ? 30 : 10;
   if (limited(`collab:${visitor}`, perVisitor, 15 * 60000, now) || limited("collab:all", 100, 3600000, now)) return "too_many";
-  if (collabCodes().some((c) => sameCode(c, code))) return "ok";
+  if ([...collabCodes(), ...partnerCodes()].some((c) => sameCode(c, code))) return "ok";
   record(`collab:${visitor}`, now);
   record("collab:all", now);
   return "wrong";

@@ -272,6 +272,8 @@ body {
 /* A sheet focused as a whole (Sheet focusFirst={false}, the community rules): no ring, and keep its rounded top
    (the rule above would square it to 6px). */
 .sheet-panel:focus-visible { outline: none; border-radius: 28px 28px 0 0; }
+/* The Sage orb sits under a form's Next button with no room above it: skip its tip bubble (components/ui/useBottomBar.ts) */
+:root[data-orb-under-bar] .helper-tip { display: none; }
 .composer-pill:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 28%, transparent), var(--shadow-card); }
 .lucide { stroke-width: 1.75; flex-shrink: 0; }
 button, a, [role="button"] { cursor: pointer; }

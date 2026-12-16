@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardList, Compass, Flag, KeyRound, Phone, ShieldAlert, Volume2, Wallet } from "lucide-react";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { isTeam, partnerCallbackWhere, partnerChildWhere, partnerName } from "@/lib/partners";
 import { scanRegistry } from "@/lib/care/navigator";
 import { ageMsg } from "@/lib/care/schedule";
 import { voiceMeta } from "@/lib/community";
@@ -54,22 +56,29 @@ function Section({ title, hint, icon, children, id }: { title: Msg; hint?: Msg; 
 export default async function Admin() {
   const user = await requireUser("/admin");
   if (user.role === "parent") redirect("/child");
+  // Bloom 21's staff see everything here; a partner organisation's health worker sees this page for its own families
+  // only (lib/partners.ts): no moderation, payments, PIN resets, reported answers or Sage totals.
+  const team = isTeam(user.role);
+  const partnerKey = user.role === "partner_worker" ? user.partner : null;
+  if (!team && !partnerKey) redirect("/child");
+  const childWhere: Prisma.ChildWhereInput = team ? {} : await partnerChildWhere(partnerKey!);
+  const callbackWhere: Prisma.CallbackWhereInput = team ? {} : await partnerCallbackWhere(partnerKey!);
   const langs = await getLangs();
 
   const now = new Date();
-  const flagged = await prisma.post.findMany({
+  const flagged = team ? await prisma.post.findMany({
     where: { status: "flagged" }, orderBy: { createdAt: "desc" }, take: 25,
     include: { ...voiceMeta, group: { select: { id: true, name: true, nameUr: true, description: true } } },
-  });
+  }) : [];
   const [total, byProvince, byDistrict, recent, callbacks, echoOverdue, convs, emergencies] = await Promise.all([
-    prisma.child.count(),
-    prisma.child.groupBy({ by: ["province"], _count: true, orderBy: { _count: { province: "desc" } } }),
-    prisma.child.groupBy({ by: ["district"], _count: true, orderBy: { _count: { district: "desc" } }, take: 8 }),
-    prisma.child.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { guardians: true } }),
-    prisma.callback.findMany({ where: { status: "open" }, orderBy: [{ createdAt: "desc" }], take: 30, include: { child: true } }),
-    prisma.careTask.count({ where: { code: "echo_newborn", status: "pending", dueDate: { lte: now } } }),
-    prisma.conversation.count(),
-    prisma.message.count({ where: { role: "assistant", triage: { contains: "\"level\":\"emergency\"" } } }),
+    prisma.child.count({ where: childWhere }),
+    prisma.child.groupBy({ by: ["province"], where: childWhere, _count: true, orderBy: { _count: { province: "desc" } } }),
+    prisma.child.groupBy({ by: ["district"], where: childWhere, _count: true, orderBy: { _count: { district: "desc" } }, take: 8 }),
+    prisma.child.findMany({ where: childWhere, orderBy: { createdAt: "desc" }, take: 8, include: { guardians: true } }),
+    prisma.callback.findMany({ where: { AND: [{ status: "open" }, callbackWhere] }, orderBy: [{ createdAt: "desc" }], take: 30, include: { child: true } }),
+    prisma.careTask.count({ where: { code: "echo_newborn", status: "pending", dueDate: { lte: now }, ...(team ? {} : { child: { is: childWhere } }) } }),
+    team ? prisma.conversation.count() : Promise.resolve(0),
+    team ? prisma.message.count({ where: { role: "assistant", triage: { contains: "\"level\":\"emergency\"" } } }) : Promise.resolve(0),
   ]);
   // Payments to check (lib/membership.ts): registry admins only, oldest first
   const payments = user.role === "admin"
@@ -79,7 +88,7 @@ export default async function Admin() {
   const answerReports = user.role === "admin"
     ? await prisma.answerReport.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 50, include: { user: { select: { name: true, phone: true } } } })
     : [];
-  const reminders = await scanRegistry();
+  const reminders = await scanRegistry(team ? {} : { where: childWhere });
   const high = reminders.filter((r) => r.risk === "high");
   const prio = { urgent: 0, high: 1, normal: 2 } as Record<string, number>;
   callbacks.sort((a, b) => (prio[a.priority] ?? 3) - (prio[b.priority] ?? 3));
@@ -91,17 +100,18 @@ export default async function Admin() {
     { n: total, label: A.statChildren },
     { n: echoOverdue, label: A.statNoEcho, alert: echoOverdue > 0 },
     { n: high.length, label: A.statHighRisk, alert: high.length > 0 },
-    { n: `${convs} / ${emergencies}`, label: A.statSage },
+    ...(team ? [{ n: `${convs} / ${emergencies}`, label: A.statSage }] : []),
   ];
+  const roleLabel: Msg = user.role === "admin" ? A.roleAdmin : partnerKey ? fmt(A.rolePartnerWorker, { partner: partnerName(partnerKey) || "" }) : A.roleWorker;
 
   return (
     <div>
       <PageHeader title={S.common.tabRegistry} wide
-        subtitle={fmt(A.signedInAs, { name: user.name || "", role: user.role === "admin" ? A.roleAdmin : A.roleWorker })}
+        subtitle={fmt(A.signedInAs, { name: user.name || "", role: roleLabel })}
         accessory={
           <div className="flex flex-wrap items-center gap-2">
             <ButtonLink href="/child/new" size="sm" className="py-1.5" icon={<ClipboardList size={16} aria-hidden="true" />}><T s={S.child.registerStart} variant="stack" /></ButtonLink>
-            <AdminActions />
+            {team && <AdminActions />}
           </div>
         } />
       <div className="mx-auto max-w-[1100px] space-y-5 px-4 sm:px-6">
@@ -214,6 +224,7 @@ export default async function Admin() {
           </Section>
         </div>
 
+        {team && (
         <Section id="moderation" title={A.moderationTitle} hint={A.moderationHint} icon={<ShieldAlert size={18} className="text-ink-2" aria-hidden="true" />}>
           <ul className="max-h-[28rem] divide-y divide-line overflow-auto">
             {flagged.map((p) => {
@@ -238,6 +249,7 @@ export default async function Admin() {
             {!flagged.length && <li className="py-2 text-subhead text-ink-2"><T s={A.nothingToReview} /></li>}
           </ul>
         </Section>
+        )}
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Ranked bars, one hue (--chart-1, validated in light and dark); the numbers are text, so the list is its own table */}

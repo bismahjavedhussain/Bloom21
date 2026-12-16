@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { Msg } from "@/lib/i18n";
 import { isCritical, ageInMonths, taskTitle } from "./schedule";
@@ -24,9 +25,10 @@ export function composeReminder(name: string | null, overdue: { title: string; t
   return { en, roman, ur };
 }
 
-export async function scanRegistry(opts: { createCallbacks?: boolean } = {}): Promise<Reminder[]> {
+/** `where`: only these children (a partner's health worker sees its partner's only, lib/partners.ts). */
+export async function scanRegistry(opts: { createCallbacks?: boolean; where?: Prisma.ChildWhereInput } = {}): Promise<Reminder[]> {
   const now = new Date();
-  const children = await prisma.child.findMany({ include: { careTasks: { where: { status: "pending", dueDate: { lte: now } } }, guardians: true } });
+  const children = await prisma.child.findMany({ where: opts.where, include: { careTasks: { where: { status: "pending", dueDate: { lte: now } } }, guardians: true } });
   const out: Reminder[] = [];
   for (const c of children) {
     if (!c.careTasks.length) continue;

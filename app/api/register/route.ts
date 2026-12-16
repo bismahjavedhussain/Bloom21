@@ -79,6 +79,8 @@ export async function POST(req: NextRequest) {
           city: d.city || null, district: d.district, province: d.province, diagnosisStatus: d.diagnosisStatus,
           karyotypeType: d.karyotypeType || null, knownConditions: JSON.stringify(d.knownConditions), motherName: d.motherName,
           registeredById: user.id, registeredByRole: user.role,
+          // Registered by a partner's health worker or one of its families: that partner follows the child up.
+          partner: user.role === "partner_worker" || user.role === "parent" ? user.partner ?? null : null,
           guardians: { create: { name: d.guardianName, phone, relationship: d.relationship, literacy: d.literacy, consentAt: new Date(), userId: existingUser?.id || (user.role === "parent" && user.phone === phone ? user.id : null) } },
         },
       });

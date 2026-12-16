@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { partnerPassword } from "@/lib/partners";
 
 /**
  * Sign-in PIN and staff password (2026-12-11). Since 2026-12-12 there are no sign-in codes at all (user: nothing by
@@ -34,11 +35,12 @@ export function verifyPin(pin: string, stored: string): boolean {
  * Whether `given` is the password for a staff account with this `role`; null = not set up (no password of at least 8
  * characters). Admins use ADMIN_PASSWORD when it is set (even a too-short one: then they can't sign in, rather than
  * quietly falling back), else STAFF_PASSWORD. Keep the two different on a real service: every health worker knows
- * STAFF_PASSWORD, and an admin account also sees payments and moderation.
+ * STAFF_PASSWORD, and an admin account also sees payments and moderation. A partner's health worker uses only its
+ * partner's password (PARTNER_<KEY>_PASSWORD, lib/partners.ts), never STAFF_PASSWORD.
  */
-export function staffPasswordOk(given: string, role: string): boolean | null {
+export function staffPasswordOk(given: string, role: string, partner?: string | null): boolean | null {
   const admin = process.env.ADMIN_PASSWORD?.trim();
-  const want = role === "admin" && admin ? admin : process.env.STAFF_PASSWORD?.trim();
+  const want = role === "partner_worker" ? partnerPassword(partner) : role === "admin" && admin ? admin : process.env.STAFF_PASSWORD?.trim();
   if (!want || want.length < 8) return null;
   const a = crypto.createHash("sha256").update(given).digest();
   const b = crypto.createHash("sha256").update(want).digest();
