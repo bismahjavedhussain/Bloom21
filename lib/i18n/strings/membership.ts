@@ -22,9 +22,9 @@ export const membership = {
   },
   codeLabel: { en: "Collaboration code", roman: "Collaboration code", ur: "کولیبوریشن کوڈ" },
   codeHint: {
-    en: "Partner organisations give this code to the families they support. With a partner's code, its health workers can see your child's registry record, to follow up with you.",
-    roman: "Partner idaare yeh code un khandanon ko dete hain jin ki woh madad karte hain. Partner ke code se us ke health workers aap ke bachay ka registry record dekh sakte hain, taake aap se rabta rakh sakein.",
-    ur: "شراکت دار ادارے یہ کوڈ ان خاندانوں کو دیتے ہیں جن کی وہ مدد کرتے ہیں۔ شراکت دار کے کوڈ سے اس کے ہیلتھ ورکرز آپ کے بچے کا رجسٹری ریکارڈ دیکھ سکتے ہیں، تاکہ آپ سے رابطہ رکھ سکیں۔",
+    en: "Type the code you were given for free access.",
+    roman: "Muft access ke liye jo code aap ko diya gaya hai, woh likhein.",
+    ur: "مفت رسائی کے لیے جو کوڈ آپ کو دیا گیا ہے، وہ لکھیں۔",
   },
   errCodeEmpty: { en: "Enter the code.", roman: "Code likhein.", ur: "کوڈ لکھیں۔" },
   errCodeWrong: {

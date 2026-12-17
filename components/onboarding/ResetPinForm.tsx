@@ -114,6 +114,7 @@ export function ResetPinForm({ token, linkOk }: { token: string | null; linkOk: 
         <TextField label={<T s={A.newPin2} />} error={errs.pin2 && <T s={errs.pin2} />} value={pin2}
           onChange={(e) => { setPin2(e.target.value.replace(/\D/g, "").slice(0, 6)); setErrs((x) => ({ ...x, pin2: null })); }}
           type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} dir="ltr" data-testid="reset-new-pin2" inputClassName="text-center tracking-[0.4em]" />
+        <div className="rounded-2xl bg-grouped p-3 text-subhead text-ink-2" data-testid="reset-chats-note"><T s={A.resetClearsChats} variant="block" /></div>
         {formErr && <p role="alert" className="text-subhead font-medium text-alert-ink" data-testid="reset-error"><T s={formErr} /></p>}
         <Button type="submit" size="lg" full disabled={busy} data-testid="reset-submit"><T s={A.savePin} variant="stack" /></Button>
         <div className="flex flex-col items-center gap-1 pt-1">

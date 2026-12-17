@@ -5,6 +5,8 @@ import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
 import { hasAccess } from "@/lib/membership";
 import { isTeam, partnerChildWhere } from "@/lib/partners";
+import { isDemoFamily } from "@/lib/pin";
+import { CHAT_KEY_COOKIE, lockKey, unlockKey } from "@/lib/chatkey";
 
 export const SESSION_COOKIE = "b21_session";
 /** The cookie's name before the rename to Bloom 21. Still read so nobody is signed out by the rename. */
@@ -22,17 +24,29 @@ export const sessionCookieOptions = () => ({
  * from now, with at most one database write a day. middleware.ts refreshes the cookie itself.
  * Only for what a family without a membership may still do: /membership, sign-up/in, languages, deleting the account.
  */
-export const getAccount = cache(async () => {
+const sessionState = cache(async () => {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value || store.get(LEGACY_SESSION_COOKIE)?.value;
   if (!token) return null;
   const s = await prisma.session.findUnique({ where: { token }, include: { user: true } });
   if (!s || s.expiresAt < new Date()) return null;
+  // The family's chat key (lib/chatkey.ts): locked on the session with the key in this phone's cookie. A session
+  // without it (from before sealed chats, or a phone that lost that cookie) must sign in once more, so chats are
+  // never saved unsealed. The shared demo accounts have no key.
+  const ck = store.get(CHAT_KEY_COOKIE)?.value;
+  let chatKey: Buffer | null = null;
+  try { chatKey = ck && s.chatKey ? unlockKey(Buffer.from(ck, "base64url"), s.chatKey) : null; } catch { chatKey = null; }
+  if (!chatKey && !isDemoFamily(s.user.phone)) return null;
   if (s.expiresAt.getTime() - Date.now() < (SESSION_DAYS - 1) * DAY_MS) {
     prisma.session.update({ where: { id: s.id }, data: { expiresAt: new Date(Date.now() + SESSION_DAYS * DAY_MS) } }).catch(() => {});
   }
-  return s.user;
+  return { user: s.user, chatKey };
 });
+
+export const getAccount = cache(async () => (await sessionState())?.user ?? null);
+
+/** The signed-in account's chat key (lib/chatkey.ts), or null (signed out, or a shared demo account). */
+export const getChatKey = cache(async () => (await sessionState())?.chatKey ?? null);
 
 /**
  * The signed-in user with access to Bloom 21 (lib/membership.ts), or null. A paid account whose month has run out
@@ -66,11 +80,20 @@ export async function requireUser(next?: string) {
   return user;
 }
 
-export async function createSession(userId: string) {
+/**
+ * Signs this phone in. `chatKey`: the account's chat key, opened with the PIN just given (lib/chatlock.ts); it is kept
+ * on the session locked with a new random key that only this phone's cookie holds.
+ */
+export async function createSession(userId: string, chatKey: Buffer | null = null) {
   const token = crypto.randomBytes(24).toString("hex");
-  await prisma.session.create({ data: { token, userId, expiresAt: new Date(Date.now() + SESSION_DAYS * DAY_MS) } });
+  const phoneKey = chatKey ? crypto.randomBytes(32) : null;
+  await prisma.session.create({
+    data: { token, userId, expiresAt: new Date(Date.now() + SESSION_DAYS * DAY_MS), chatKey: chatKey && phoneKey ? lockKey(phoneKey, chatKey) : null },
+  });
   const store = await cookies();
   store.set(SESSION_COOKIE, token, sessionCookieOptions());
+  if (phoneKey) store.set(CHAT_KEY_COOKIE, phoneKey.toString("base64url"), sessionCookieOptions());
+  else store.delete(CHAT_KEY_COOKIE);
   store.delete(LEGACY_SESSION_COOKIE);
 }
 
@@ -86,6 +109,7 @@ export async function destroySession() {
   if (token) await prisma.session.deleteMany({ where: { token } });
   store.delete(SESSION_COOKIE);
   store.delete(LEGACY_SESSION_COOKIE);
+  store.delete(CHAT_KEY_COOKIE);
   store.delete("b21_fresh");
 }
 

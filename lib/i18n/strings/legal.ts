@@ -38,9 +38,9 @@ export const legal = {
     ur: "آپ کے بچے کا ریکارڈ، اگر آپ رجسٹر کریں: تاریخِ پیدائش، جنس، شہر، ضلع اور صوبہ، پیدائش کا ہسپتال، تشخیص اور معلوم صحت کے مسائل، ماں اور سرپرست کے نام اور سرپرست کا موبائل نمبر۔ ساتھ چیک اپ پلان اور کون سے چیک اپ ہو چکے ہیں۔",
   },
   collectChats: {
-    en: "Your questions to Sage and Sage's answers, so you can return to them. Only you can see your chats in the app: not the Bloom 21 team, health workers or partner organisations. A photo you attach is looked at to answer and is not saved. If you report an answer, a copy of it, your question and your note go to Bloom 21's registry admins to check.",
-    roman: "Sage se aap ke sawal aur Sage ke jawab, taake aap dobara dekh sakein. App mein aap ki chats sirf aap dekh sakte hain: Bloom 21 ki team, health workers ya partner idaray nahi. Jo tasveer aap lagayein woh jawab ke liye dekhi jaati hai aur mehfooz nahi hoti. Agar aap kisi jawab ki shikayat karein to us ki copy, aap ka sawal aur note Bloom 21 ke registry admins ke paas jaanch ke liye jaate hain.",
-    ur: "سیج سے آپ کے سوال اور سیج کے جواب، تاکہ آپ دوبارہ دیکھ سکیں۔ ایپ میں آپ کی چیٹس صرف آپ دیکھ سکتے ہیں: بلوم 21 کی ٹیم، ہیلتھ ورکرز یا شراکت دار ادارے نہیں۔ جو تصویر آپ لگائیں وہ جواب کے لیے دیکھی جاتی ہے اور محفوظ نہیں ہوتی۔ اگر آپ کسی جواب کی شکایت کریں تو اس کی نقل، آپ کا سوال اور نوٹ بلوم 21 کے رجسٹری ایڈمنز کے پاس جانچ کے لیے جاتے ہیں۔",
+    en: "Your questions to Sage and Sage's answers, so you can return to them. They're saved locked with a key that only your PIN opens, so the Bloom 21 team and health workers can't read them. A photo you attach is looked at to answer and is not saved. If you report an answer, a copy of it, your question and your note go to Bloom 21's registry admins to check. If you reset a forgotten PIN, your past chats can't be opened any more, so they're cleared.",
+    roman: "Sage se aap ke sawal aur Sage ke jawab, taake aap dobara dekh sakein. Yeh aisi chaabi se band mehfooz hote hain jo sirf aap ka PIN kholta hai, is liye Bloom 21 ki team aur health workers inhein nahi parh sakte. Jo tasveer aap lagayein woh jawab ke liye dekhi jaati hai aur mehfooz nahi hoti. Agar aap kisi jawab ki shikayat karein to us ki copy, aap ka sawal aur note Bloom 21 ke registry admins ke paas jaanch ke liye jaate hain. Agar aap bhoola hua PIN reset karein to purani chats khul nahi saktin, is liye mita di jaati hain.",
+    ur: "سیج سے آپ کے سوال اور سیج کے جواب، تاکہ آپ دوبارہ دیکھ سکیں۔ یہ ایسی چابی سے بند محفوظ ہوتے ہیں جو صرف آپ کا پن کھولتا ہے، اس لیے بلوم 21 کی ٹیم اور ہیلتھ ورکرز انہیں نہیں پڑھ سکتے۔ جو تصویر آپ لگائیں وہ جواب کے لیے دیکھی جاتی ہے اور محفوظ نہیں ہوتی۔ اگر آپ کسی جواب کی شکایت کریں تو اس کی نقل، آپ کا سوال اور نوٹ بلوم 21 کے رجسٹری ایڈمنز کے پاس جانچ کے لیے جاتے ہیں۔ اگر آپ بھولا ہوا پن ری سیٹ کریں تو پرانی چیٹس کھل نہیں سکتیں، اس لیے مٹا دی جاتی ہیں۔",
   },
   collectBreathing: {
     en: "Breathing checks: your count, the result and the app's estimate. The video is analysed on our server and deleted straight away.",
@@ -48,9 +48,9 @@ export const legal = {
     ur: "سانس کی جانچ: آپ کی گنتی، نتیجہ اور ایپ کا اندازہ۔ ویڈیو ہمارے سرور پر دیکھی جاتی ہے اور فوراً مٹا دی جاتی ہے۔",
   },
   collectReports: {
-    en: "Test reports, only if you choose to save them after agreeing: the file and the values you checked. Only the child's parents can see them in the app (not the Bloom 21 team, health workers or partner organisations), and you can delete each one.",
-    roman: "Test reports, sirf agar aap raza-mandi de kar unhein mehfooz karein: file aur woh values jo aap ne check ki. App mein inhein sirf bachay ke walidain dekh sakte hain (Bloom 21 ki team, health workers ya partner idaray nahi), aur aap har ek ko mita sakte hain.",
-    ur: "ٹیسٹ رپورٹس، صرف اگر آپ رضامندی دے کر انہیں محفوظ کریں: فائل اور وہ ویلیوز جو آپ نے چیک کیں۔ ایپ میں انہیں صرف بچے کے والدین دیکھ سکتے ہیں (بلوم 21 کی ٹیم، ہیلتھ ورکرز یا شراکت دار ادارے نہیں)، اور آپ ہر ایک کو مٹا سکتے ہیں۔",
+    en: "Test reports, only if you choose to save them after agreeing: the file and the values you checked. Only the child's parents can see them in the app (not the Bloom 21 team or health workers), and you can delete each one.",
+    roman: "Test reports, sirf agar aap raza-mandi de kar unhein mehfooz karein: file aur woh values jo aap ne check ki. App mein inhein sirf bachay ke walidain dekh sakte hain (Bloom 21 ki team ya health workers nahi), aur aap har ek ko mita sakte hain.",
+    ur: "ٹیسٹ رپورٹس، صرف اگر آپ رضامندی دے کر انہیں محفوظ کریں: فائل اور وہ ویلیوز جو آپ نے چیک کیں۔ ایپ میں انہیں صرف بچے کے والدین دیکھ سکتے ہیں (بلوم 21 کی ٹیم یا ہیلتھ ورکرز نہیں)، اور آپ ہر ایک کو مٹا سکتے ہیں۔",
   },
   collectCommunity: {
     en: "Community posts and voice notes, which other members see. Phone and CNIC numbers in posts are hidden automatically. If you block a member, the app remembers it so you don't see their messages.",
@@ -65,27 +65,27 @@ export const legal = {
 
   useH: { en: "Why", roman: "Kyun", ur: "کیوں" },
   useBody: {
-    en: "To answer your questions, plan your child's checkups, suggest hospitals near your city and run the community. The Bloom 21 team (registry staff and health workers) can see registry records and callback requests, to call families who may need help, for example after an emergency answer. If you joined with a partner organisation's code (for example a hospital or an NGO), or its health workers registered your child, that partner's health workers can also see your child's registry record and your callback requests, to follow up with you. As with any online service, the people who run Bloom 21's servers could technically reach stored information; we don't look at your chats or reports unless you report an answer, ask us to fix a problem, or the law requires it. We never sell your information or show ads.",
-    roman: "Aap ke sawalon ke jawab dene, bachay ke checkup plan karne, aap ke shehar ke qareeb hospital batane aur community chalane ke liye. Bloom 21 ki team (registry staff aur health workers) registry records aur callback ki darkhwastein dekh sakti hai, taake madad ki zaroorat wale khandanon ko call kar sake, maslan emergency jawab ke baad. Agar aap ne kisi partner idaray (maslan hospital ya NGO) ke code se account banaya, ya us ke health workers ne aap ke bachay ko register kiya, to us partner ke health workers bhi aap ke bachay ka registry record aur aap ki callback darkhwastein dekh sakte hain, taake aap se rabta rakh sakein. Har online service ki tarah, Bloom 21 ke server chalane wale log technically mehfooz maloomat tak pohanch sakte hain; hum aap ki chats ya reports nahi dekhte, siwaye is ke ke aap kisi jawab ki shikayat karein, hum se koi masla theek karwane ko kahein, ya qanoon is ka taqaza kare. Hum aap ki maloomat kabhi nahi bechte aur ishtehar nahi dikhate.",
-    ur: "آپ کے سوالوں کے جواب دینے، بچے کے چیک اپ پلان کرنے، آپ کے شہر کے قریب ہسپتال بتانے اور کمیونٹی چلانے کے لیے۔ بلوم 21 کی ٹیم (رجسٹری اسٹاف اور ہیلتھ ورکرز) رجسٹری ریکارڈ اور کال بیک کی درخواستیں دیکھ سکتی ہے، تاکہ مدد کی ضرورت والے خاندانوں کو کال کر سکے، مثلاً ایمرجنسی جواب کے بعد۔ اگر آپ نے کسی شراکت دار ادارے (مثلاً ہسپتال یا این جی او) کے کوڈ سے اکاؤنٹ بنایا، یا اس کے ہیلتھ ورکرز نے آپ کے بچے کو رجسٹر کیا، تو اس ادارے کے ہیلتھ ورکرز بھی آپ کے بچے کا رجسٹری ریکارڈ اور آپ کی کال بیک کی درخواستیں دیکھ سکتے ہیں، تاکہ آپ سے رابطہ رکھ سکیں۔ ہر آن لائن سروس کی طرح، بلوم 21 کے سرور چلانے والے لوگ تکنیکی طور پر محفوظ معلومات تک پہنچ سکتے ہیں؛ ہم آپ کی چیٹس یا رپورٹس نہیں دیکھتے، سوائے اس کے کہ آپ کسی جواب کی شکایت کریں، ہم سے کوئی مسئلہ ٹھیک کروانے کو کہیں، یا قانون اس کا تقاضا کرے۔ ہم آپ کی معلومات کبھی نہیں بیچتے اور اشتہار نہیں دکھاتے۔",
+    en: "To answer your questions, plan your child's checkups, suggest hospitals near your city and run the community. The Bloom 21 team (registry staff and health workers) can see registry records and callback requests, to call families who may need help, for example after an emergency answer. Otherwise the team sees only basic account details (name, mobile number, city, membership) and totals, never your Sage chats. We never sell your information or show ads.",
+    roman: "Aap ke sawalon ke jawab dene, bachay ke checkup plan karne, aap ke shehar ke qareeb hospital batane aur community chalane ke liye. Bloom 21 ki team (registry staff aur health workers) registry records aur callback ki darkhwastein dekh sakti hai, taake madad ki zaroorat wale khandanon ko call kar sake, maslan emergency jawab ke baad. Is ke ilawa team sirf account ki bunyadi maloomat (naam, mobile number, shehar, membership) aur kul tadaad dekhti hai, aap ki Sage chats kabhi nahi. Hum aap ki maloomat kabhi nahi bechte aur ishtehar nahi dikhate.",
+    ur: "آپ کے سوالوں کے جواب دینے، بچے کے چیک اپ پلان کرنے، آپ کے شہر کے قریب ہسپتال بتانے اور کمیونٹی چلانے کے لیے۔ بلوم 21 کی ٹیم (رجسٹری اسٹاف اور ہیلتھ ورکرز) رجسٹری ریکارڈ اور کال بیک کی درخواستیں دیکھ سکتی ہے، تاکہ مدد کی ضرورت والے خاندانوں کو کال کر سکے، مثلاً ایمرجنسی جواب کے بعد۔ اس کے علاوہ ٹیم صرف اکاؤنٹ کی بنیادی معلومات (نام، موبائل نمبر، شہر، ممبرشپ) اور کل تعداد دیکھتی ہے، آپ کی سیج چیٹس کبھی نہیں۔ ہم آپ کی معلومات کبھی نہیں بیچتے اور اشتہار نہیں دکھاتے۔",
   },
 
   sharedH: { en: "Services that process it for us", roman: "Woh services jo hamare liye kaam karti hain", ur: "وہ سروسز جو ہمارے لیے کام کرتی ہیں" },
   sharedAi: {
-    en: "Google (Gemini AI): your questions with the recent chat, photos you attach, report files you upload, your voice when your browser can't type speech, and community posts (checked for safety, and translated when someone asks), so the AI can answer, read or check them.",
-    roman: "Google (Gemini AI): aap ke sawal haaliya chat ke saath, aap ki lagayi tasveerein, aap ki upload ki hui report files, aap ki awaz jab aap ka browser bol kar likh na sake, aur community posts (hifazat ke liye jaanchi jaati hain, aur koi kahe to tarjuma hoti hain), taake AI jawab de, parh sake ya jaanch sake.",
-    ur: "گوگل (Gemini AI): آپ کے سوال حالیہ چیٹ کے ساتھ، آپ کی لگائی تصویریں، آپ کی اپ لوڈ کی ہوئی رپورٹ فائلیں، آپ کی آواز جب آپ کا براؤزر بول کر لکھ نہ سکے، اور کمیونٹی پوسٹس (حفاظت کے لیے جانچی جاتی ہیں، اور کوئی کہے تو ترجمہ ہوتی ہیں)، تاکہ AI جواب دے، پڑھ سکے یا جانچ سکے۔",
+    en: "Google's Gemini AI, which writes Sage's answers and checks community messages for safety. What you ask Sage, and any photo, report or voice note you add, goes to it to make the answer, as with any AI assistant.",
+    roman: "Google ka Gemini AI, jo Sage ke jawab likhta hai aur community ke paighamat hifazat ke liye jaanchta hai. Jo aap Sage se poochein, aur jo tasveer, report ya awaz aap shamil karein, woh jawab banane ke liye us ke paas jaata hai, jaise kisi bhi AI assistant ke saath hota hai.",
+    ur: "گوگل کا Gemini AI، جو سیج کے جواب لکھتا ہے اور کمیونٹی کے پیغامات حفاظت کے لیے جانچتا ہے۔ جو آپ سیج سے پوچھیں، اور جو تصویر، رپورٹ یا آواز آپ شامل کریں، وہ جواب بنانے کے لیے اس کے پاس جاتا ہے، جیسے کسی بھی AI اسسٹنٹ کے ساتھ ہوتا ہے۔",
   },
   // The sentence after sharedAi, by GEMINI_BILLING (app/(app)/privacy/page.tsx): keep it true to the key in use.
   sharedAiFree: {
-    en: "During this test phase we use Gemini's free service, under which Google may use what is sent to improve its products.",
-    roman: "Is test ke dauran hum Gemini ki muft service istemal karte hain, jis ke tehat Google bheji gayi cheezon ko apni products behtar karne ke liye istemal kar sakta hai.",
-    ur: "اس ٹیسٹ کے دوران ہم Gemini کی مفت سروس استعمال کرتے ہیں، جس کے تحت گوگل بھیجی گئی چیزوں کو اپنی پروڈکٹس بہتر کرنے کے لیے استعمال کر سکتا ہے۔",
+    en: "Google may use it to improve its services, as it does when you use Gemini directly.",
+    roman: "Google ise apni services behtar karne ke liye istemal kar sakta hai, jaise woh tab karta hai jab aap Gemini seedha istemal karte hain.",
+    ur: "گوگل اسے اپنی سروسز بہتر کرنے کے لیے استعمال کر سکتا ہے، جیسے وہ تب کرتا ہے جب آپ Gemini براہِ راست استعمال کرتے ہیں۔",
   },
   sharedAiPaid: {
-    en: "We use Gemini's paid service: Google does not use what is sent to improve its products, and keeps it only for a limited time to detect misuse.",
-    roman: "Hum Gemini ki paid service istemal karte hain: Google bheji gayi cheezon ko apni products behtar karne ke liye istemal nahi karta, aur unhein sirf kuch arse ke liye ghalat istemal pakarne ke liye rakhta hai.",
-    ur: "ہم Gemini کی ادا شدہ سروس استعمال کرتے ہیں: گوگل بھیجی گئی چیزوں کو اپنی پروڈکٹس بہتر کرنے کے لیے استعمال نہیں کرتا، اور انہیں صرف کچھ عرصے کے لیے غلط استعمال پکڑنے کے لیے رکھتا ہے۔",
+    en: "Google doesn't use it to improve its products.",
+    roman: "Google ise apni products behtar karne ke liye istemal nahi karta.",
+    ur: "گوگل اسے اپنی پروڈکٹس بہتر کرنے کے لیے استعمال نہیں کرتا۔",
   },
   sharedVoice: {
     en: "Microsoft: the text of answers read aloud, when your phone has no Urdu voice of its own, to make the spoken voice. Your browser: when you type by voice, your speech goes to your browser's speech service (for Chrome, Google).",
