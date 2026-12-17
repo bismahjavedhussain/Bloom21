@@ -25,7 +25,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   applicationName: "Bloom 21",
   appleWebApp: { capable: true, title: "Bloom 21", statusBarStyle: "default" },
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" },
+  // ?v=: installed apps only fetch icons whose address changes (Chrome 144+); bump it with the icons (scripts/brand-icons.ts)
+  icons: { icon: [{ url: "/favicon.ico?v=2", sizes: "16x16 32x32 48x48" }, { url: "/icon.svg?v=2", type: "image/svg+xml" }], apple: "/apple-touch-icon.png?v=2" },
   formatDetection: { telephone: false },
 };
 
