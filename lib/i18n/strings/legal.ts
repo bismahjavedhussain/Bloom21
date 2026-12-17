@@ -72,9 +72,9 @@ export const legal = {
 
   sharedH: { en: "Services that process it for us", roman: "Woh services jo hamare liye kaam karti hain", ur: "وہ سروسز جو ہمارے لیے کام کرتی ہیں" },
   sharedAi: {
-    en: "Google's Gemini AI, which writes Sage's answers and checks community messages for safety. What you ask Sage, and any photo, report or voice note you add, goes to it to make the answer, as with any AI assistant.",
-    roman: "Google ka Gemini AI, jo Sage ke jawab likhta hai aur community ke paighamat hifazat ke liye jaanchta hai. Jo aap Sage se poochein, aur jo tasveer, report ya awaz aap shamil karein, woh jawab banane ke liye us ke paas jaata hai, jaise kisi bhi AI assistant ke saath hota hai.",
-    ur: "گوگل کا Gemini AI، جو سیج کے جواب لکھتا ہے اور کمیونٹی کے پیغامات حفاظت کے لیے جانچتا ہے۔ جو آپ سیج سے پوچھیں، اور جو تصویر، رپورٹ یا آواز آپ شامل کریں، وہ جواب بنانے کے لیے اس کے پاس جاتا ہے، جیسے کسی بھی AI اسسٹنٹ کے ساتھ ہوتا ہے۔",
+    en: "Google's Gemini API is used for Sage, together with Bloom 21's own health library, and to check community messages for safety. What you ask Sage, and any photo, report or voice note you add, is sent to it for this.",
+    roman: "Sage ke liye Google ka Gemini API istemal hota hai, Bloom 21 ki apni sehat ki library ke saath, aur community ke paighamat hifazat ke liye jaanchne ke liye bhi. Jo aap Sage se poochein, aur jo tasveer, report ya awaz aap shamil karein, woh is kaam ke liye us ke paas bheji jaati hai.",
+    ur: "سیج کے لیے گوگل کا Gemini API استعمال ہوتا ہے، بلوم 21 کی اپنی صحت کی لائبریری کے ساتھ، اور کمیونٹی کے پیغامات حفاظت کے لیے جانچنے کے لیے بھی۔ جو آپ سیج سے پوچھیں، اور جو تصویر، رپورٹ یا آواز آپ شامل کریں، وہ اس کام کے لیے اس کے پاس بھیجی جاتی ہے۔",
   },
   // The sentence after sharedAi, by GEMINI_BILLING (app/(app)/privacy/page.tsx): keep it true to the key in use.
   sharedAiFree: {
