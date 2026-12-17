@@ -2,6 +2,8 @@
  * Privacy policy, account deletion and the Android app link, end to end:
  *   node tests/e2e/account.cjs
  * Signed out: /privacy and /delete-account open without an account; /.well-known/assetlinks.json is valid JSON.
+ * The policy's red ✕ goes back to the page before, closes a tab opened just for it (the sign-up form's link), or
+ * else goes home.
  * A fresh parent (a new number) gets a child they registered, a child a health worker registered for them, a chat,
  * a community post, an appointment, a report, a breathing check and a callback. Settings → Delete account (with
  * the confirmation) removes every one of them and signs out; the health worker's child stays, unlinked. The shared
@@ -34,10 +36,27 @@ const settle = () => sleep(1500); // React attaches its handlers after the page 
     r.check("…without naming the hosting or email companies", !/\b(Render|Neon|Resend)\b/.test(privacy));
     r.check("…says Sage chats are locked with the family's PIN", /only your PIN opens/.test(privacy));
     r.check("…and how to delete (link to /delete-account)", !!(await p0.$(tid("privacy-delete-link"))));
+    // Owner, 2026-12-17: a red ✕ leaves the policy (components/ui/CloseBack.tsx).
+    const xb = await p0.evaluate(() => {
+      const b = document.querySelector('[data-testid="privacy-close"]'), sos = document.querySelector('[data-testid="sos"]');
+      if (!b) return null;
+      const probe = document.createElement("i"); probe.style.background = "var(--alert)"; document.body.append(probe);
+      const red = getComputedStyle(probe).backgroundColor; probe.remove();
+      const rb = b.getBoundingClientRect(), rs = sos?.getBoundingClientRect();
+      return { label: b.getAttribute("aria-label"), red: getComputedStyle(b).backgroundColor === red, size: Math.round(Math.min(rb.width, rb.height)), awayFromSos: !rs || rb.right < rs.left };
+    });
+    r.check("…with a red ✕ (\"Close\") at the start of the bar, away from SOS", /Close/.test(xb?.label || "") && xb.red && xb.size >= 44 && xb.awayFromSos, JSON.stringify(xb));
     const noScroll = await p0.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     r.check("No sideways scrolling on a 390 px phone", noScroll <= 0, `${noScroll}px`);
     await p0.goto(`${BASE}/delete-account`, { waitUntil: "networkidle2" });
     r.check("/delete-account opens without an account and offers sign-in", p0.url().endsWith("/delete-account") && !!(await p0.$(tid("delete-sign-in"))));
+    await settle();
+    await domClick(p0, 'a[href="/privacy"]'); // "Read the privacy policy"
+    await p0.waitForSelector(tid("privacy-close"), { timeout: 20000 });
+    await settle();
+    await p0.$eval(tid("privacy-close"), (b) => b.click());
+    const backToDelete = await p0.waitForFunction(() => location.pathname === "/delete-account", { polling: 300, timeout: 15000 }).then(() => true).catch(() => false);
+    r.check("The ✕ goes back to the page before (Delete account → policy → ✕)", backToDelete, p0.url().replace(BASE, ""));
     const links = await p0.evaluate(async () => { const x = await fetch("/.well-known/assetlinks.json"); return { status: x.status, type: x.headers.get("content-type"), body: await x.json().catch(() => "bad") }; });
     r.check("/.well-known/assetlinks.json is public JSON (empty until the app's key is set)", links.status === 200 && /json/.test(links.type || "") && Array.isArray(links.body), JSON.stringify(links));
 
@@ -48,6 +67,32 @@ const settle = () => sleep(1500); // React attaches its handlers after the page 
     let filled = null; try { filled = JSON.parse(out.stdout.trim().split("\n").pop()); } catch { /* shown below */ }
     const t = filled?.[0]?.target;
     r.check("With ANDROID_PACKAGE_NAME and ANDROID_CERT_SHA256 set, it lists the app and only the valid fingerprint", t?.package_name === "org.bloom21.app" && t?.sha256_cert_fingerprints?.length === 1 && t.sha256_cert_fingerprints[0] === `${"AB:".repeat(31)}CD`, out.stdout.trim().slice(0, 200) || out.stderr.slice(0, 200));
+
+    // The sign-up form opens the policy in a new tab: its ✕ closes that tab, and the form keeps what was typed.
+    const j = await userPage(browser, null, { width: 390, height: 900 }, { langs: "en" });
+    await j.page.goto(`${BASE}/join`, { waitUntil: "networkidle2" });
+    await settle();
+    await j.page.type(tid("join-name"), "Tab Test");
+    await j.page.click(tid("join-privacy")); // a real click: a script click on a new-tab link counts as a pop-up
+    const tab = await (await j.ctx.waitForTarget((x) => x.url().endsWith("/privacy"), { timeout: 20000 })).page();
+    await tab.waitForSelector(tid("privacy-close"), { timeout: 20000 });
+    await settle();
+    const closed = new Promise((res) => tab.once("close", () => res(true)));
+    await tab.$eval(tid("privacy-close"), (b) => b.click());
+    const tabClosed = await Promise.race([closed, sleep(8000).then(() => false)]);
+    const kept = await j.page.$eval(tid("join-name"), (e) => e.value).catch(() => "");
+    r.check("From the sign-up form (a new tab), the ✕ closes that tab and the form keeps what was typed", tabClosed && kept === "Tab Test" && j.page.url().endsWith("/join"), `closed ${tabClosed}, name "${kept}"`);
+
+    // A browser that won't let the page close its tab (here: closing switched off in a second such tab): home instead.
+    await j.page.click(tid("join-privacy"));
+    const tab2 = await (await j.ctx.waitForTarget((x) => x.url().endsWith("/privacy"), { timeout: 20000 })).page();
+    await tab2.waitForSelector(tid("privacy-close"), { timeout: 20000 });
+    await settle();
+    await tab2.evaluate(() => { window.close = () => {}; });
+    await tab2.$eval(tid("privacy-close"), (b) => b.click());
+    const home = await tab2.waitForFunction(() => ["/welcome", "/join"].includes(location.pathname), { polling: 300, timeout: 15000 }).then(() => true).catch(() => false);
+    r.check("…and where the tab can't close, it goes to the home screen", home, tab2.url().replace(BASE, ""));
+    await j.ctx.close();
     await anon.ctx.close();
 
     // ---------------------------------------------- B. a fresh parent with data of every kind
@@ -74,6 +119,13 @@ const settle = () => sleep(1500); // React attaches its handlers after the page 
     await page.goto(`${BASE}/settings`, { waitUntil: "networkidle2" });
     await settle();
     r.check("Settings links to the privacy policy", !!(await page.$(`${tid("privacy-link")}`)));
+    await domClick(page, tid("privacy-link"));
+    await page.waitForSelector(tid("privacy-close"), { timeout: 20000 });
+    await settle();
+    await page.$eval(tid("privacy-close"), (b) => b.click());
+    const backToSettings = await page.waitForFunction(() => location.pathname === "/settings", { polling: 300, timeout: 15000 }).then(() => true).catch(() => false);
+    r.check("…and the policy's ✕ brings the parent back to Settings", backToSettings, page.url().replace(BASE, ""));
+    await settle();
     await domClick(page, tid("delete-account"));
     await page.waitForSelector(tid("delete-account-form"), { timeout: 10000 });
     const form = await page.$eval(tid("delete-account-form"), (e) => e.innerText);
