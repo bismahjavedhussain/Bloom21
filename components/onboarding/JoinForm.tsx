@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, Globe, Siren } from "lucide-react";
 import { fmt, type Msg } from "@/lib/i18n";
 import type { PaymentConfig } from "@/lib/membership";
@@ -14,6 +15,10 @@ import { Field, TextField, inputClass } from "@/components/ui/TextField";
 import { cx } from "@/components/ui/cx";
 import { parseBornMonth } from "@/lib/community-tag";
 import { PaymentForm, type PaymentChoice } from "@/components/membership/PaymentForm";
+import { CityField } from "@/components/ui/CityField";
+import { Sheet } from "@/components/ui/Sheet";
+import { PrivacyPolicy } from "@/components/legal/PrivacyPolicy";
+import type { PrivacyInfo } from "@/lib/privacy";
 import { ChildTagFields } from "./ChildTagFields";
 
 const O = S.onboarding;
@@ -42,8 +47,10 @@ const validPhone = (p: string) => /^03\d{9}$/.test(p.replace(/[^\d+]/g, "").repl
  *   (lib/membership.ts) → /api/auth/signup. With a code the family lands in Sage; with a payment they land on
  *   /membership until the team confirms it. The email is saved once the family confirms the link sent to it
  *   (/verify-email). startWith "back" (/join?have=1) opens on "I have an account".
+ * "Read the privacy policy" opens it in a sheet on this page (owner, 2026-12-18: on an iPhone the link's new tab came
+ * back as a fresh sign-up page, and everything typed seemed lost).
  */
-export function JoinForm({ next, cities, payment, emailOn = false, startWith = "new" }: { next: string | null; cities: string[]; payment: PaymentConfig; emailOn?: boolean; startWith?: "new" | "back" }) {
+export function JoinForm({ next, cities, payment, emailOn = false, startWith = "new", privacy }: { next: string | null; cities: string[]; payment: PaymentConfig; emailOn?: boolean; startWith?: "new" | "back"; privacy: PrivacyInfo }) {
   const tx = useTx();
   const langs = useLangs();
   const [mode, setMode] = useState<"new" | "back">(startWith);
@@ -58,6 +65,7 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
   const asksChild = rel !== "health_worker";
   const [city, setCity] = useState("");
   const [consent, setConsent] = useState(false);
+  const [policyOpen, setPolicyOpen] = useState(false);
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
   const [email, setEmail] = useState("");
@@ -201,14 +209,18 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
                   onBorn={(v) => { setChildBorn(v); setErrs((e) => ({ ...e, childBorn: null })); }} />
               )}
               <Field label={<span><T s={O.city} /> <span className="font-normal text-ink-2">(<T s={S.common.optional} />)</span></span>} hint={<T s={O.cityHint} />} htmlFor="join-city">
-                <input id="join-city" list="b21-cities" value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" className={inputClass()} />
-                <datalist id="b21-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
+                <CityField id="join-city" value={city} onChange={setCity} cities={cities} className={inputClass()} testId="join-city" />
               </Field>
               <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-surface p-3 shadow-[var(--shadow-card)]">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--tint)]" data-testid="join-consent" />
                 <span className="text-subhead"><T s={O.consent} variant="stack" /></span>
               </label>
-              <a href="/privacy" target="_blank" rel="noopener" className="-mt-1 inline-block px-1 text-subhead font-semibold text-tint underline" data-testid="join-privacy"><T s={S.legal.readPrivacy} /></a>
+              <button type="button" onClick={() => setPolicyOpen(true)} className="-mt-1 inline-block px-1 text-start text-subhead font-semibold text-tint underline" data-testid="join-privacy"><T s={S.legal.readPrivacy} /></button>
+              {policyOpen && createPortal(
+                <Sheet open onClose={() => setPolicyOpen(false)} title={<T s={S.legal.privacyTitle} />} closeLabel={tx(S.common.close)}
+                  focusFirst={false} closeTone="alert" closeTestId="join-privacy-close">
+                  <PrivacyPolicy {...privacy} inSheet />
+                </Sheet>, document.body)}
               {errs.consent && <p role="alert" className="text-subhead font-medium text-alert-ink"><T s={errs.consent} /></p>}
             </>
           ) : (

@@ -8,6 +8,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { TextField, Field, inputClass } from "@/components/ui/TextField";
+import { CityField } from "@/components/ui/CityField";
 import { currentTheme, setTextSize, setTheme } from "./prefs";
 import { ChildTagFields } from "@/components/onboarding/ChildTagFields";
 
@@ -77,8 +78,7 @@ export function ProfileEditor({ name, city, cities, child }: { name: string; cit
         <form onSubmit={save} className="space-y-4">
           <TextField label={<T s={ST.name} />} value={n} onChange={(e) => { setN(e.target.value); setErr(false); }} error={err && <T s={S.onboarding.errName} />} autoComplete="name" />
           <Field label={<T s={ST.city} />} htmlFor="settings-city">
-            <input id="settings-city" list="settings-cities" value={c} onChange={(e) => setC(e.target.value)} className={inputClass()} />
-            <datalist id="settings-cities">{cities.map((x) => <option key={x} value={x} />)}</datalist>
+            <CityField id="settings-city" value={c} onChange={setC} cities={cities} className={inputClass()} testId="settings-city" />
           </Field>
           {child && <ChildTagFields idPrefix="settings" sex={sex} born={born} onSex={setSex} onBorn={setBorn} />}
           <Button type="submit" full size="lg" disabled={busy} data-testid="save-profile"><T s={ST.saveProfile} /></Button>
