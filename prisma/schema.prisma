@@ -48,6 +48,10 @@ model User {
   paidUntil     DateTime? // "paid": the end of the last confirmed month
   payments      Payment[]
   createdAt     DateTime  @default(now())
+  // The add-to-home-screen card (lib/install-card.ts, owner 2026-12-18): when the app was first opened from the home
+  // screen (or the browser reported an install), and the family's last "✕" on the card.
+  installedAt        DateTime?
+  installDismissedAt DateTime?
   sessions      Session[]
   appointments  Appointment[]
   reports       Report[]

@@ -117,10 +117,12 @@ function answerSections(m: SageMsg, child: { name?: string | null; label: string
 }
 const isUrdu = (s: string) => /[؀-ۿ]/.test(s);
 
-export default function SageChat({ childOptions, initialQuestion, panelInitiallyOpen = true }: {
+export default function SageChat({ childOptions, initialQuestion, panelInitiallyOpen = true, installDue = false }: {
   childOptions: { id: string; label: string; ageMonths?: number; name?: string | null; age?: Msg }[]; initialQuestion?: string | null;
   /** Wide-screen chats panel: from cookie b21_chats_panel, so it renders without a jump. */
   panelInitiallyOpen?: boolean;
+  /** The add-to-home-screen card is due for this account today (lib/install-card.ts). */
+  installDue?: boolean;
 }) {
   const langs = useLangs();
   const tx = useTx();
@@ -413,7 +415,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
               <p className="mt-1 text-subhead text-ink-2 text-pretty"><T s={fmt(G.heroSub, { name: child?.name ? same(child.name) : G.yourChild })} variant="stack" /></p>
             </div>
           </div>
-          <InstallApp />
+          <InstallApp due={installDue} />
           {childOptions.length > 0 && (
             // Compact: snug around the child's name and age. A real <select> sits over it for every input method.
             // Grows and wraps (never cuts the name) when a long name meets a large text size.
