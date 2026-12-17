@@ -4,9 +4,13 @@
  * 1. Places the original flower and the two leaves from PARAMS and writes the numbers into components/ui/brandMark.ts
  *    (the generated block), which BloomMark and the share image read.
  * 2. Writes public/icon.svg (favicon and app icon), the PNG app icons (icon-192, icon-512, icon-maskable-512,
- *    apple-touch-icon), app/favicon.ico (16/32/48), and the mark in public/offline.html (between bloom-mark comments).
- * PNGs are drawn by Edge/Chrome (tests/e2e/helpers.cjs). After changing the icons, bump VERSION in public/sw.js:
- * installed phones cache icon.svg and the offline page.
+ *    apple-touch-icon), public/favicon.ico (16/32/48; linked from app/layout.tsx with ?v=, not app/favicon.ico, whose
+ *    automatic link can't carry a version), and the mark in public/offline.html (between bloom-mark comments).
+ * PNGs are drawn by Edge/Chrome (tests/e2e/helpers.cjs). After changing the icons, also:
+ *   - bump the ?v= on every icon address in public/manifest.webmanifest and app/layout.tsx: installed apps (Chrome 144+)
+ *     treat an icon's address as fixed and only fetch icons whose address changes, so a new image at the same address
+ *     never reaches them (the owner's taskbar kept the old flower, 2026-12-18);
+ *   - bump VERSION in public/sw.js: it serves the manifest, icon.svg and the offline page from its cache.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -106,7 +110,7 @@ function ico(images: { size: number; png: Buffer }[]) { // PNG-in-ICO: every bro
     ];
     const small: { size: number; png: Buffer }[] = [];
     for (const s of [16, 32, 48]) small.push({ size: s, png: await png(icon("rounded", 0.9, s), s) }); // one page: in turn
-    out.push(["app/favicon.ico", ico(small)]);
+    out.push(["public/favicon.ico", ico(small)]);
     for (const [rel, data] of out) fs.writeFileSync(file(rel), data);
     console.log(`wrote public/icon.svg, public/offline.html, ${out.map(([r]) => r).join(", ")}`);
   } finally {
