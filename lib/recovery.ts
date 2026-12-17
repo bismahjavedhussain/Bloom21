@@ -7,8 +7,9 @@ import { hashPin } from "@/lib/pin";
  * Account recovery and account records (owner, 2026-12-16: "if they forget their PIN they should be able to recover
  * it"). There are still no sign-in codes by SMS or WhatsApp, so a forgotten PIN is reset one of two ways:
  *
- *   1. Email link: a family that added a recovery email (Settings → Account and security; saved only after they open
- *      the confirmation link) asks on /forgot-pin; we email a link that opens /reset-pin for 30 minutes, once.
+ *   1. Email link: a family that added a recovery email (at sign-up or in Settings → Account and security; saved only
+ *      after they tap Confirm email on the link's page) asks on /forgot-pin; we email a link that opens /reset-pin for
+ *      30 minutes, once.
  *   2. The team: a family without email asks for a call (/forgot-pin → a callback in /admin). Someone on the team
  *      calls the number registered on the account, checks it's them, and makes a 6-digit code in /admin → "Reset a
  *      family's PIN" (valid 24 hours, 5 tries), which the family types on /reset-pin with their number.
@@ -108,7 +109,7 @@ export async function setNewPin(userId: string, pin: string, type: "pin_changed"
 
 // ---------- 1. Email link ----------
 
-/** Emails a link to confirm `email` as the account's recovery email (saved only once the link is opened). */
+/** Emails a link to confirm `email` as the account's recovery email (saved only once confirmed on /verify-email). */
 export async function sendVerifyEmail(user: { id: string; name: string | null; phone: string }, email: string, req?: Request) {
   const base = siteUrl(req);
   if (!base || !emailEnabled()) return false;
@@ -117,9 +118,24 @@ export async function sendVerifyEmail(user: { id: string; name: string | null; p
 }
 
 /**
- * Opens a confirmation link: saves the email as verified. Returns the account and email, or null if the link is bad.
- * Opening it again still shows success while that address is the account's confirmed email (some email apps open
- * links to scan them before the person taps, which uses the link up).
+ * /verify-email opening the link: what it can do, without using it. The family confirms with a button (owner,
+ * 2026-12-17), so an email app that opens links to scan them can't confirm for them. "ready": unused and in time;
+ * "done": already used, and that address is the account's confirmed email; null: bad, expired, or replaced by a
+ * newer link.
+ */
+export async function checkVerifyLink(secret: unknown): Promise<{ state: "ready" | "done"; email: string } | null> {
+  const s = String(secret ?? "");
+  if (s.length < 20 || s.length > 100) return null;
+  const t = await prisma.accountToken.findUnique({ where: { tokenHash: sha256(s) }, include: { user: true } });
+  if (!t || t.purpose !== "verify_email" || !t.email) return null;
+  if (t.usedAt) return t.user.email === t.email && t.user.emailVerifiedAt ? { state: "done", email: t.email } : null;
+  return t.expiresAt < new Date() ? null : { state: "ready", email: t.email };
+}
+
+/**
+ * The Confirm email button (/api/auth/verify-email): saves the email as verified. Returns the account and email, or
+ * null if the link is bad. A second tap (or another phone) still succeeds while that address is the account's
+ * confirmed email.
  */
 export async function confirmEmail(secret: unknown) {
   const s = String(secret ?? "");
@@ -248,12 +264,12 @@ function verifyEmailMessage(to: string, link: string, user: { name: string | nul
   const hiUr = user.name ? `السلام علیکم ${user.name}،` : "السلام علیکم،";
   const en = [
     hi,
-    `Please confirm that this is your email for the Bloom 21 account of ${phone}. If you ever forget your PIN, we'll send a link here to set a new one. Open this link within ${VERIFY_LINK_HOURS} hours.`,
+    `Please confirm that this is your email for the Bloom 21 account of ${phone}. If you ever forget your PIN, we'll send a link here to set a new one. Open this link within ${VERIFY_LINK_HOURS} hours and tap Confirm email.`,
     "If you didn't ask for this, ignore this email.",
   ];
   const ur = [
     hiUr,
-    `براہِ کرم تصدیق کریں کہ یہ ${LTR(phone)} کے بلوم 21 اکاؤنٹ کے لیے آپ کی ای میل ہے۔ اگر آپ کبھی اپنا پن بھول جائیں تو ہم نیا پن بنانے کا لنک یہیں بھیجیں گے۔ یہ لنک ${VERIFY_LINK_HOURS} گھنٹے کے اندر کھولیں۔`,
+    `براہِ کرم تصدیق کریں کہ یہ ${LTR(phone)} کے بلوم 21 اکاؤنٹ کے لیے آپ کی ای میل ہے۔ اگر آپ کبھی اپنا پن بھول جائیں تو ہم نیا پن بنانے کا لنک یہیں بھیجیں گے۔ یہ لنک ${VERIFY_LINK_HOURS} گھنٹے کے اندر کھولیں اور «ای میل کی تصدیق کریں» دبائیں۔`,
     "اگر آپ نے یہ نہیں کہا تو اس ای میل کو نظرانداز کریں۔",
   ];
   return {

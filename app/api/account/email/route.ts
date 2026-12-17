@@ -14,7 +14,7 @@ const fail = (code: string, error: string, status: number) => NextResponse.json(
 /**
  * The recovery email (Settings → Account and security; lib/recovery.ts). Family accounts only: staff use the staff
  * password, and the shared demo accounts can't have one.
- *   POST {email}  emails a confirmation link; the address is saved only when the link is opened (/verify-email).
+ *   POST {email}  emails a confirmation link; the address is saved only when the family confirms on /verify-email.
  *   DELETE        removes the recovery email.
  */
 async function familyAccount() {

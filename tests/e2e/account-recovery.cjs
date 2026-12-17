@@ -112,13 +112,24 @@ async function anon(browser) { const u = await userPage(browser, null); await go
 
     const verifyLink = linkIn(verifyMail);
     await go(A.page, verifyLink.replace(BASE, ""));
-    r.check("The link confirms the email (no sign-in needed)", await visible(A.page, "verify-ok"));
+    // Owner, 2026-12-17: opening the link only shows a Confirm email button (an email app scanning links can't confirm).
+    r.check("The link opens a page with one Confirm email button (no sign-in needed)", await visible(A.page, "verify-confirm"));
+    r.check("…opening it saves nothing yet, and the secret leaves the address bar", !(await prisma.user.findUnique({ where: { id: userId } })).email && new URL(A.page.url()).search === "", A.page.url().replace(BASE, ""));
+    await click(A.page, "verify-confirm");
+    r.check("Tapping it confirms the email", await visible(A.page, "verify-ok"));
+    const open1 = await A.page.$eval(tid("verify-open"), (a) => ({ text: a.innerText, href: a.getAttribute("href"), focused: document.activeElement === a })).catch(() => null);
+    r.check("…and the button turns into Open Bloom 21 (to sign-in: this browser isn't signed in)", /Open Bloom 21/.test(open1?.text || "") && open1?.href === "/join?have=1" && open1.focused && !(await A.page.$(tid("verify-confirm"))), JSON.stringify(open1));
     const u1 = await prisma.user.findUnique({ where: { id: userId } });
     r.check("The confirmed email is saved", u1.email === EMAIL && !!u1.emailVerifiedAt);
+    await click(A.page, "verify-open");
+    const toSignIn = await A.page.waitForFunction(() => location.pathname === "/join", { polling: 300, timeout: 20000 }).then(() => true).catch(() => false);
+    r.check("Open Bloom 21 opens sign-in with \"I have an account\" chosen", toSignIn && (await visible(A.page, "join-signin-pin", 10000)), A.page.url().replace(BASE, ""));
     await go(A.page, verifyLink.replace(BASE, ""));
-    r.check("Opening the link again still shows it confirmed", await visible(A.page, "verify-ok"));
+    r.check("Opening the link again shows it confirmed", await visible(A.page, "verify-ok"));
     await go(A.page, "/verify-email?token=" + "x".repeat(43));
     r.check("A made-up link is refused", await visible(A.page, "verify-bad"));
+    const fake = await api(A.page, "/api/auth/verify-email", { method: "POST", body: JSON.stringify({ token: "x".repeat(43) }) });
+    r.check("…by the server too", fake.status === 400 && fake.body?.code === "bad_link", JSON.stringify(fake));
     await go(P.page, "/settings");
     const shown = await P.page.$eval(tid("recovery-email-value"), (e) => e.innerText).catch(() => "");
     r.check("Settings shows the confirmed email", shown.includes(EMAIL) && /Confirmed/.test(shown), shown);
@@ -336,9 +347,14 @@ async function anon(browser) { const u = await userPage(browser, null); await go
     const again9 = await S.page.$eval(tid("recovery-email-edit"), (e) => e.innerText).catch(() => "");
     r.check("Settings shows the link is waiting, with Send again", (await visible(S.page, "recovery-email-pending", 10000)) && /Send again/.test(again9), again9);
     const l9 = linkIn(m9);
-    if (l9) await go(S.page, l9.replace(BASE, ""));
+    if (l9) { await go(S.page, l9.replace(BASE, "")); await click(S.page, "verify-confirm"); }
+    const ok9 = await visible(S.page, "verify-ok");
     const u9b = await prisma.user.findUnique({ where: { phone: SIGNUP_PHONE } });
-    r.check("Opening it saves the email: resetting the PIN by email is on", u9b?.email === SIGNUP_EMAIL && !!u9b?.emailVerifiedAt);
+    r.check("Confirming it saves the email: resetting the PIN by email is on", ok9 && u9b?.email === SIGNUP_EMAIL && !!u9b?.emailVerifiedAt);
+    const open9 = await S.page.$eval(tid("verify-open"), (a) => a.getAttribute("href")).catch(() => null);
+    if (open9) await click(S.page, "verify-open");
+    const inApp9 = await S.page.waitForFunction(() => location.pathname === "/sage", { polling: 300, timeout: 20000 }).then(() => true).catch(() => false);
+    r.check("Signed in on this phone, Open Bloom 21 goes straight into the app", open9 === "/sage" && inApp9, `${open9} → ${S.page.url().replace(BASE, "")}`);
     const before9b = signupMails().length;
     const fp9 = await api(S.page, "/api/auth/forgot-pin", { method: "POST", body: JSON.stringify({ phone: SIGNUP_PHONE, method: "email" }) });
     const m9b = await waitSignupMail(before9b);
