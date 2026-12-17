@@ -30,7 +30,8 @@ const settle = () => sleep(1500); // React attaches its handlers after the page 
     const privacy = await p0.$eval(tid("privacy-page"), (e) => e.innerText).catch(() => "");
     r.check("The privacy policy opens without an account", res.status() === 200 && p0.url().endsWith("/privacy"), `${res.status()} ${p0.url().replace(BASE, "")}`);
     r.check("…before a language is chosen, in English and Urdu", /What the app keeps/.test(privacy) && /ایپ کیا رکھتی ہے/.test(privacy));
-    r.check("…says what goes to Google, Microsoft and the hosting", /Google's Gemini API is used for Sage/.test(privacy) && /Microsoft/.test(privacy) && /Render and Neon/.test(privacy));
+    r.check("…says what goes to Google, Microsoft and the hosting", /Google's Gemini API is used for Sage/.test(privacy) && /Microsoft/.test(privacy) && /servers we rent in Singapore/.test(privacy));
+    r.check("…without naming the hosting or email companies", !/\b(Render|Neon|Resend)\b/.test(privacy));
     r.check("…says Sage chats are locked with the family's PIN", /only your PIN opens/.test(privacy));
     r.check("…and how to delete (link to /delete-account)", !!(await p0.$(tid("privacy-delete-link"))));
     const noScroll = await p0.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
