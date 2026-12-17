@@ -4,6 +4,7 @@ import { S } from "@/lib/i18n/strings";
 import { joinMsg, type Msg } from "@/lib/i18n";
 import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { CloseBack } from "@/components/ui/CloseBack";
 import { emailService } from "@/lib/email";
 
 const L = S.legal;
@@ -31,7 +32,8 @@ export default function PrivacyPage() {
   const paidAi = process.env.GEMINI_BILLING === "paid"; // a paid Google project: Google doesn't use what is sent
   return (
     <div>
-      <PageHeader title={L.privacyTitle} subtitle={L.updated} icon={<ShieldCheck size={24} aria-hidden="true" />} hue="amber" />
+      <PageHeader title={L.privacyTitle} subtitle={L.updated} icon={<ShieldCheck size={24} aria-hidden="true" />} hue="amber"
+        leading={<CloseBack label={S.common.close} testId="privacy-close" />} />
       <div className="mx-auto max-w-[760px] space-y-4 px-4 pb-8" data-testid="privacy-page">
         <T s={L.intro} variant="block" />
         {demo && <div className="alert-panel rounded-2xl p-3 text-subhead font-semibold" data-testid="privacy-demo"><T s={L.demoNote} variant="block" /></div>}
