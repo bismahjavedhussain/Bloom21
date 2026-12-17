@@ -5,6 +5,7 @@ import { hasChosenLangs } from "@/lib/i18n/server";
 import { CITIES } from "@/lib/geo";
 import { JoinForm } from "@/components/onboarding/JoinForm";
 import { emailEnabled } from "@/lib/email";
+import { privacyInfo } from "@/lib/privacy";
 import { safeNext as safeNextPath } from "@/lib/safe-next";
 
 export const dynamic = "force-dynamic";
@@ -24,5 +25,5 @@ export default async function Join({ searchParams }: { searchParams: Promise<{ n
     redirect(`/welcome${back ? `?next=${encodeURIComponent(back)}` : ""}`);
   }
   const cities = [...new Set(CITIES.map((c) => c.name))].sort();
-  return <JoinForm next={safeNext} cities={cities} payment={paymentConfig()} emailOn={emailEnabled()} startWith={signIn ? "back" : "new"} />;
+  return <JoinForm next={safeNext} cities={cities} payment={paymentConfig()} emailOn={emailEnabled()} startWith={signIn ? "back" : "new"} privacy={privacyInfo()} />;
 }

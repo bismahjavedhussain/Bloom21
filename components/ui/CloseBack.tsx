@@ -9,8 +9,8 @@ import { cx } from "./cx";
  * A round red ✕ that leaves the page (owner, 2026-12-17: on the privacy policy), at the start of the header bar,
  * away from SOS:
  *   - a page before it in this tab: back to it (Settings, Delete account, or the site the visitor came from);
- *   - none (the sign-up form opens the policy in a new tab; a link from the Play Store): the tab closes, so the
- *     family is back on the form with what they typed;
+ *   - none (a shared link or the Play Store opened the policy in its own tab): the tab closes, back to where they
+ *     were (the sign-up form shows the policy in a sheet instead, components/onboarding/JoinForm.tsx);
  *   - the browser keeps the tab open, or back had nowhere to go: the home screen (`fallback`).
  */
 export function CloseBack({ label, fallback = "/", testId, className }: { label: Msg; fallback?: string; testId?: string; className?: string }) {

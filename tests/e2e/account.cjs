@@ -2,8 +2,8 @@
  * Privacy policy, account deletion and the Android app link, end to end:
  *   node tests/e2e/account.cjs
  * Signed out: /privacy and /delete-account open without an account; /.well-known/assetlinks.json is valid JSON.
- * The policy's red ✕ goes back to the page before, closes a tab opened just for it (the sign-up form's link), or
- * else goes home.
+ * The policy's red ✕ goes back to the page before, closes a tab opened just for it, or else goes home. On the
+ * sign-up form the policy opens in a sheet (the form keeps what was typed).
  * A fresh parent (a new number) gets a child they registered, a child a health worker registered for them, a chat,
  * a community post, an appointment, a report, a breathing check and a callback. Settings → Delete account (with
  * the confirmation) removes every one of them and signs out; the health worker's child stays, unlinked. The shared
@@ -68,24 +68,41 @@ const settle = () => sleep(1500); // React attaches its handlers after the page 
     const t = filled?.[0]?.target;
     r.check("With ANDROID_PACKAGE_NAME and ANDROID_CERT_SHA256 set, it lists the app and only the valid fingerprint", t?.package_name === "org.bloom21.app" && t?.sha256_cert_fingerprints?.length === 1 && t.sha256_cert_fingerprints[0] === `${"AB:".repeat(31)}CD`, out.stdout.trim().slice(0, 200) || out.stderr.slice(0, 200));
 
-    // The sign-up form opens the policy in a new tab: its ✕ closes that tab, and the form keeps what was typed.
+    // Sign-up: Read the privacy policy opens it in a sheet on the same page (owner, 2026-12-18: on an iPhone the old
+    // new-tab link came back as a fresh sign-up page, so everything typed seemed lost). Its red ✕ closes it.
     const j = await userPage(browser, null, { width: 390, height: 900 }, { langs: "en" });
     await j.page.goto(`${BASE}/join`, { waitUntil: "networkidle2" });
     await settle();
-    await j.page.type(tid("join-name"), "Tab Test");
-    await j.page.click(tid("join-privacy")); // a real click: a script click on a new-tab link counts as a pop-up
-    const tab = await (await j.ctx.waitForTarget((x) => x.url().endsWith("/privacy"), { timeout: 20000 })).page();
+    await j.page.type(tid("join-name"), "Sheet Test");
+    const tabsBefore = (await j.ctx.pages()).length;
+    await j.page.click(tid("join-privacy"));
+    const sheetText = await j.page.waitForSelector(tid("privacy-sheet-body"), { timeout: 10000 }).then((el) => el.evaluate((e) => e.innerText)).catch(() => "");
+    const tabsNow = (await j.ctx.pages()).length;
+    r.check("On the sign-up form, Read the privacy policy opens it on the same page, no new tab", /What the app keeps/.test(sheetText) && tabsNow === tabsBefore && j.page.url().endsWith("/join"), `${tabsNow} tab(s)`);
+    const redX = await j.page.$eval(tid("join-privacy-close"), (b) => {
+      const probe = document.createElement("i"); probe.style.background = "var(--alert)"; document.body.append(probe);
+      const red = getComputedStyle(probe).backgroundColor; probe.remove();
+      return getComputedStyle(b).backgroundColor === red;
+    }).catch(() => false);
+    await j.page.$eval(tid("join-privacy-close"), (b) => b.click());
+    await sleep(500);
+    const kept = await j.page.$eval(tid("join-name"), (e) => e.value).catch(() => "");
+    r.check("…its red ✕ closes it, and the form keeps what was typed", redX && !(await j.page.$(tid("privacy-sheet-body"))) && kept === "Sheet Test", `red ${redX}, name "${kept}"`);
+
+    // A tab opened just for the policy (a shared link): the ✕ on /privacy closes that tab.
+    const opened = j.ctx.waitForTarget((x) => x.url().endsWith("/privacy"), { timeout: 20000 });
+    await j.page.evaluate(() => { window.open("/privacy", "_blank"); });
+    const tab = await (await opened).page();
     await tab.waitForSelector(tid("privacy-close"), { timeout: 20000 });
     await settle();
     const closed = new Promise((res) => tab.once("close", () => res(true)));
     await tab.$eval(tid("privacy-close"), (b) => b.click());
-    const tabClosed = await Promise.race([closed, sleep(8000).then(() => false)]);
-    const kept = await j.page.$eval(tid("join-name"), (e) => e.value).catch(() => "");
-    r.check("From the sign-up form (a new tab), the ✕ closes that tab and the form keeps what was typed", tabClosed && kept === "Tab Test" && j.page.url().endsWith("/join"), `closed ${tabClosed}, name "${kept}"`);
+    r.check("In a tab opened just for the policy, the ✕ closes that tab", await Promise.race([closed, sleep(8000).then(() => false)]));
 
-    // A browser that won't let the page close its tab (here: closing switched off in a second such tab): home instead.
-    await j.page.click(tid("join-privacy"));
-    const tab2 = await (await j.ctx.waitForTarget((x) => x.url().endsWith("/privacy"), { timeout: 20000 })).page();
+    // A browser that won't let the page close its tab (here: closing switched off): home instead.
+    const opened2 = j.ctx.waitForTarget((x) => x.url().endsWith("/privacy"), { timeout: 20000 });
+    await j.page.evaluate(() => { window.open("/privacy", "_blank"); });
+    const tab2 = await (await opened2).page();
     await tab2.waitForSelector(tid("privacy-close"), { timeout: 20000 });
     await settle();
     await tab2.evaluate(() => { window.close = () => {}; });

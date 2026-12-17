@@ -9,7 +9,8 @@ import { cx } from "./cx";
  * `focusFirst` (default true) focuses the first field or button; false focuses the sheet itself, so a long text
  * (the community rules) opens at its top instead of scrolling to an "I agree" button at the bottom.
  */
-export function Sheet({ open, onClose, title, closeLabel, children, className, focusFirst = true }: { open: boolean; onClose: () => void; title: ReactNode; closeLabel: string; children: ReactNode; className?: string; focusFirst?: boolean }) {
+export function Sheet({ open, onClose, title, closeLabel, children, className, focusFirst = true, closeTone = "plain", closeTestId }: { open: boolean; onClose: () => void; title: ReactNode; closeLabel: string; children: ReactNode; className?: string; focusFirst?: boolean;
+  /** "alert": the round red ✕ the privacy policy uses (owner, 2026-12-17) */ closeTone?: "plain" | "alert"; closeTestId?: string }) {
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
   const titleId = useId();
@@ -48,8 +49,9 @@ export function Sheet({ open, onClose, title, closeLabel, children, className, f
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" aria-hidden="true" />
         <div className="mb-4 flex items-start gap-3">
           <h2 id={titleId} className="text-title-3 flex-1">{title}</h2>
-          <button type="button" data-close onClick={onClose} aria-label={closeLabel} className="press grid h-9 w-9 place-items-center rounded-full bg-grouped text-ink-2">
-            <X size={18} aria-hidden="true" />
+          <button type="button" data-close onClick={onClose} aria-label={closeLabel} data-testid={closeTestId}
+            className={cx("press grid shrink-0 place-items-center rounded-full", closeTone === "alert" ? "h-11 w-11 bg-alert text-on-alert shadow-sm" : "h-9 w-9 bg-grouped text-ink-2")}>
+            <X size={closeTone === "alert" ? 22 : 18} strokeWidth={closeTone === "alert" ? 2.75 : 2} aria-hidden="true" />
           </button>
         </div>
         {children}
