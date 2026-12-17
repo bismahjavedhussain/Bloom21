@@ -52,7 +52,7 @@ export function PageHeader({ title, subtitle, back, accessory, actions = true, i
                 <span className="min-w-0 py-1 leading-tight"><T s={back.label} /></span>
               </Link>
             ) : leading ?? (
-              <span className="hidden shrink-0 min-[400px]:block" aria-hidden="true"><BloomMark size={32} /></span>
+              <span className="hidden shrink-0 min-[400px]:block" aria-hidden="true"><BloomMark size={36} /></span>
             )}
             <div className="min-w-0 flex-1" />
             {actions && <HeaderActions />}

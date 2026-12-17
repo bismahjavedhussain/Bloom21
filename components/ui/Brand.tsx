@@ -1,16 +1,25 @@
 import { cx } from "./cx";
+import { MARK, MARK_HEX, PETAL_OPACITY, PETAL_TURNS } from "./brandMark";
 
-/** The Bloom 21 mark: five soft sky petals around a sunny centre. Decorative (the name is always shown beside it). */
-export function BloomMark({ size = 40, className }: { size?: number; className?: string }) {
+/**
+ * The Bloom 21 mark (components/ui/brandMark.ts): the original flower, five sky petals around a sunny centre, with
+ * two leaves curving up beneath it like open hands (the family, and Bloom 21, holding the child). tone="mono" draws it
+ * in currentColor. Decorative: the name is always shown beside it.
+ */
+export function BloomMark({ size = 40, className, tone = "color" }: { size?: number; className?: string; tone?: "color" | "mono" }) {
+  const mono = tone === "mono";
+  const { petal: p, pivot: v, centre: o } = MARK;
   return (
-    // Flat petals, no gradient id: a shared id breaks every other mark on the page when the first one is hidden
+    // No ids, gradients or filters: a shared id breaks every other mark on the page when the first one is hidden
     // (Chrome does not paint a gradient defined inside a display:none SVG), as the header's mark is below 400px.
+    // The ring takes the page colour, so it reads as a gap around the centre on every theme.
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className={className}>
-      {[0, 72, 144, 216, 288].map((r, i) => (
-        <ellipse key={r} cx="32" cy="17" rx="10.5" ry="15" fill={i % 2 ? "#8DBDE8" : "#6FA8DC"} opacity="0.92" transform={`rotate(${r} 32 32)`} />
+      <path d={MARK.leaves} fill={mono ? "currentColor" : "var(--leaf)"} />
+      {PETAL_TURNS.map((t, i) => (
+        <ellipse key={t} cx={p.cx} cy={p.cy} rx={p.rx} ry={p.ry} fill={mono ? "currentColor" : MARK_HEX.petals[i % 2]}
+          opacity={PETAL_OPACITY} transform={t ? `rotate(${t} ${v.x} ${v.y})` : undefined} />
       ))}
-      <circle cx="32" cy="32" r="9.5" fill="#F6C85F" />
-      <circle cx="32" cy="32" r="9.5" fill="none" stroke="#FDFBF6" strokeWidth="2" />
+      <circle cx={o.cx} cy={o.cy} r={o.r} fill={mono ? "currentColor" : MARK_HEX.centre} stroke="var(--bg)" strokeWidth={MARK.ring} />
     </svg>
   );
 }
