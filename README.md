@@ -1,8 +1,7 @@
 # Bloom 21: Down Syndrome Support for Families in Pakistan
 
-> **Every child counted. No family alone.** · **ہر بچہ اہم ہے۔ کوئی خاندان اکیلا نہیں۔**
->
-> *Formerly "Umeed". The code folder keeps the old name.*
+> **Every child counted. No family alone.** 
+
 
 In Pakistan, a baby with Down syndrome is often sent home with no explanation, no checkup plan and no one to call. The most common causes of death in the first year can usually be caught and treated early: undetected heart defects, feeding problems, infections, a blocked gut and thyroid problems. But parents are rarely told what to watch for, and many cannot read the leaflets.
 
