@@ -8,7 +8,7 @@
 export const legal = {
   // ---------- privacy policy ----------
   privacyTitle: { en: "Privacy policy", roman: "Privacy policy", ur: "رازداری کی پالیسی" },
-  updated: { en: "Last updated: 16 December 2026", roman: "Aakhri tabdeeli: 16 December 2026", ur: "آخری تبدیلی: 16 دسمبر 2026" },
+  updated: { en: "Last updated: 17 December 2026", roman: "Aakhri tabdeeli: 17 December 2026", ur: "آخری تبدیلی: 17 دسمبر 2026" },
   intro: {
     en: "Bloom 21 supports families of children with Down syndrome in Pakistan. This page explains what information the app keeps, why, who else sees it, and how to delete it.",
     roman: "Bloom 21 Pakistan mein Down syndrome wale bachon ke khandanon ki madad karta hai. Is safhe par likha hai ke app kaun si maloomat rakhti hai, kyun, aur kaun dekhta hai, aur aap use kaise mita sakte hain.",
@@ -92,16 +92,18 @@ export const legal = {
     roman: "Microsoft: parh kar sunaye jaane wale jawabon ka text, jab aap ke phone mein apni Urdu awaz na ho, awaz banane ke liye. Aap ka browser: jab aap bol kar likhein, aap ki awaz browser ki speech service ko jaati hai (Chrome ke liye Google).",
     ur: "مائیکروسافٹ: پڑھ کر سنائے جانے والے جوابوں کا متن، جب آپ کے فون میں اپنی اردو آواز نہ ہو، آواز بنانے کے لیے۔ آپ کا براؤزر: جب آپ بول کر لکھیں، آپ کی آواز براؤزر کی اسپیچ سروس کو جاتی ہے (کروم کے لیے گوگل)۔",
   },
+  // Hosting and email name no company (owner, 2026-12-17): they only store or send for us. Keep the place true to
+  // render.yaml's region and the Neon project's region.
   sharedHosting: {
-    en: "Hosting: the app and its database run on servers rented from Render and Neon, in Singapore.",
-    roman: "Hosting: app aur us ka database Render aur Neon se kiraye par liye gaye servers par, Singapore mein, chalte hain.",
-    ur: "ہوسٹنگ: ایپ اور اس کا ڈیٹابیس Render اور Neon سے کرائے پر لیے گئے سرورز پر، سنگاپور میں، چلتے ہیں۔",
+    en: "Hosting: the app runs on servers we rent in Singapore, and your information is kept there.",
+    roman: "Hosting: app Singapore mein hamare kiraye ke servers par chalti hai, aur aap ki maloomat wahin rakhi jaati hai.",
+    ur: "ہوسٹنگ: ایپ سنگاپور میں ہمارے کرائے کے سرورز پر چلتی ہے، اور آپ کی معلومات وہیں رکھی جاتی ہے۔",
   },
-  // Shown only while email is set up on the server (lib/email.ts emailService): keep it true to the service in use.
+  // Shown only while email is set up on the server (lib/email.ts emailService).
   sharedEmail: {
-    en: "Email: Resend sends the emails for your account (a link to confirm your recovery email, or to set a new PIN), so it receives your email address and those messages.",
-    roman: "Email: Resend aap ke account ki emails bhejta hai (recovery email ki tasdeeq ka link, ya naya PIN banane ka link), is liye use aap ka email address aur yeh paigham milte hain.",
-    ur: "ای میل: Resend آپ کے اکاؤنٹ کی ای میلز بھیجتا ہے (ریکوری ای میل کی تصدیق کا لنک، یا نیا پن بنانے کا لنک)، اس لیے اسے آپ کا ای میل ایڈریس اور یہ پیغامات ملتے ہیں۔",
+    en: "Email: an email service sends your account's emails (a link to confirm your recovery email, or to set a new PIN), so it receives your email address and those messages.",
+    roman: "Email: ek email service aap ke account ki emails bhejti hai (recovery email ki tasdeeq ka link, ya naya PIN banane ka link), is liye use aap ka email address aur yeh paigham milte hain.",
+    ur: "ای میل: ایک ای میل سروس آپ کے اکاؤنٹ کی ای میلز بھیجتی ہے (ریکوری ای میل کی تصدیق کا لنک، یا نیا پن بنانے کا لنک)، اس لیے اسے آپ کا ای میل ایڈریس اور یہ پیغامات ملتے ہیں۔",
   },
   sharedPayments: {
     en: "Payments: if you pay by card, our payment partner handles the card on its own page; a bank transfer goes through your bank or app. Each follows its own privacy policy.",
