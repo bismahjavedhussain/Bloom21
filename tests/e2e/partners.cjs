@@ -134,8 +134,9 @@ async function cleanup() {
 
     // ---------- what families are told ----------
     const privacy = await get(A.page, "/privacy");
-    r.check("The privacy policy says what a partner's health workers can see", privacy.text.includes("partner organisation") && privacy.text.includes("health workers can also see your child"));
-    r.check("…and that chats and reports are the parents' alone", privacy.text.includes("Only you can see your chats in the app"));
+    // Owner, 2026-12-16: no partner is confirmed yet, so families aren't told about partners until one is.
+    r.check("The privacy policy doesn't mention partner organisations (none confirmed yet)", !/partner organisation/i.test(privacy.text));
+    r.check("…and says chats are locked with the family's PIN", privacy.text.includes("only your PIN opens"));
 
     for (const u of [A, B, HW, L, M, W]) await u.ctx.close();
   } finally {

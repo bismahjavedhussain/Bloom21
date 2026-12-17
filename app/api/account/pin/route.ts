@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { currentSessionToken, getAccount } from "@/lib/auth";
+import { currentSessionToken, getAccount, getChatKey } from "@/lib/auth";
+import { relockChatKey } from "@/lib/chatlock";
 import { MAX_PIN_FAILS, PIN_LOCK_MINUTES, PIN_RE, isDemoFamily, verifyPin } from "@/lib/pin";
 import { logEvent, setNewPin } from "@/lib/recovery";
 
@@ -39,5 +40,8 @@ export async function POST(req: NextRequest) {
     return fail("wrong_pin", "That isn't your current PIN.", 401);
   }
   await setNewPin(user.id, next, "pin_changed", (await currentSessionToken()) ?? undefined);
+  // The same chat key, now locked with the new PIN: the family keeps its chats (lib/chatkey.ts).
+  const chatKey = await getChatKey();
+  if (chatKey) await relockChatKey(user.id, chatKey, next);
   return NextResponse.json({ ok: true });
 }

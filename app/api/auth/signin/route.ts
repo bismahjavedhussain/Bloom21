@@ -6,6 +6,7 @@ import { MAX_PIN_FAILS, PIN_LOCK_MINUTES, PIN_RE, hashPin, isDemoFamily, staffPa
 import { hasAccess } from "@/lib/membership";
 import { clear, clientIp, count, limited, record } from "@/lib/ratelimit";
 import { logEvent } from "@/lib/recovery";
+import { openChatKey } from "@/lib/chatlock";
 
 export const runtime = "nodejs";
 
@@ -89,6 +90,7 @@ export async function POST(req: NextRequest) {
   clear(`nouser:${phone}`);
   // Link any registry entries where this phone is the guardian.
   await prisma.guardian.updateMany({ where: { phone, userId: null }, data: { userId: user.id } });
-  await createSession(user.id);
+  // The PIN (staff: password) just checked opens the account's chat key; this phone then keeps it (lib/chatkey.ts).
+  await createSession(user.id, await openChatKey(user, pin));
   return NextResponse.json({ ok: true, role: user.role, member: hasAccess(user) });
 }

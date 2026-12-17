@@ -15,9 +15,12 @@ const signInRes = (phone, pin) => fetch(`${BASE}/api/auth/signin`, { method: "PO
 async function signInCookie(phone) {
   const staff = phone === DEMO.admin || phone === DEMO.healthWorker;
   const res = await signInRes(phone, staff ? staffPassword(phone) : TEST_PIN);
-  const cookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("b21_session="));
+  // the session, and this phone's key to the account's sealed chats (lib/chatkey.ts): without it the session is
+  // signed out (the shared demo families have no key)
+  const got = res.headers.getSetCookie().map((c) => c.split(";")[0]);
+  const cookie = got.find((c) => c.startsWith("b21_session="));
   if (!cookie) throw new Error(`no session for ${phone}`);
-  return cookie;
+  return [cookie, got.find((c) => c.startsWith("b21_ck="))].filter(Boolean).join("; ");
 }
 const jar = (cookie) => [LANGS, cookie].filter(Boolean).join("; ");
 const get = (path, cookie) => fetch(`${BASE}${path}`, { headers: { cookie: jar(cookie) }, redirect: "manual" });
@@ -35,6 +38,8 @@ const isRedirect = (res) => [302, 303, 307, 308].includes(res.status);
   r.check("The session cookie is httpOnly and SameSite=Lax (scripts can't read it)", /HttpOnly/i.test(raw) && /SameSite=Lax/i.test(raw));
   const maxAge = Number((raw.match(/Max-Age=(\d+)/i) || [])[1] || 0);
   r.check("Sign-in is remembered for a year (Max-Age 365 days)", maxAge >= 364 * 86400, `${Math.round(maxAge / 86400)} days`);
+  const ck = (await signInRes(DEMO.healthWorker, staffPassword(DEMO.healthWorker))).headers.getSetCookie().find((c) => c.startsWith("b21_ck=")) || "";
+  r.check("The chat-key cookie is httpOnly too, and lasts as long as the session", /HttpOnly/i.test(ck) && Number((ck.match(/Max-Age=(\d+)/i) || [])[1] || 0) >= 364 * 86400);
 
   // --- child records
   r.check("A parent can open their own child's record", (await get(`/child/${ali.id}`, ayesha)).status === 200);

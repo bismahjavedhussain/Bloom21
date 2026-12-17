@@ -133,7 +133,8 @@ const DANGER_Q = "My baby's lips are turning blue";
     if (mother) {
       const convs = await prisma.conversation.findMany({ where: { userId: mother.id, createdAt: { gte: startedAt }, messages: { some: { role: "user", content: { in: [APP_Q, DANGER_Q] } } } }, select: { id: true } });
       const del = await prisma.conversation.deleteMany({ where: { id: { in: convs.map((c) => c.id) } } });
-      await prisma.callback.deleteMany({ where: { userId: mother.id, createdAt: { gte: startedAt }, reason: { contains: "lips are turning blue" } } }).catch(() => null);
+      // the call-back says why to call, never the parent's words (lib/agent/assistant.ts)
+      await prisma.callback.deleteMany({ where: { userId: mother.id, createdAt: { gte: startedAt }, reason: { startsWith: "EMERGENCY: Sage gave emergency advice" } } }).catch(() => null);
       console.log(`(cleaned up ${del.count} test conversation(s))`);
     }
     await prisma.$disconnect();

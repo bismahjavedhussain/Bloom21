@@ -7,6 +7,11 @@
 import type { Message } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { isLang, type Lang } from "@/lib/i18n";
+import { unseal } from "@/lib/chatkey";
+
+// Chat text is sealed with the family's chat key (lib/chatkey.ts); `key` is the signed-in phone's (lib/auth.ts
+// getChatKey), null for the shared demo accounts, whose chats are plain.
+type Key = Buffer | null;
 
 export const PHOTO_NOTE = "[📷 photo attached — not stored]";
 /** A question with no answer yet, newer than this, is still being answered (the server finishes it). */
@@ -32,7 +37,7 @@ export function titleOf(firstQuestion: string | null | undefined) {
 export interface ConversationSummary { id: string; title: string; childId: string | null; childName: string | null; lastAt: string; count: number; photo: boolean }
 
 /** The person's conversations, the most recently used first (empty ones left out). */
-export async function listConversations(userId: string, take = 100): Promise<ConversationSummary[]> {
+export async function listConversations(userId: string, key: Key, take = 100): Promise<ConversationSummary[]> {
   const convs = await prisma.conversation.findMany({
     where: { userId, messages: { some: {} } },
     select: {
@@ -48,16 +53,21 @@ export async function listConversations(userId: string, take = 100): Promise<Con
   const kids = await prisma.child.findMany({ where: { id: { in: [...new Set(convs.map((c) => c.childId).filter((x): x is string => !!x))] } }, select: { id: true, name: true } });
   const names = new Map(kids.map((k) => [k.id, k.name]));
   return convs
-    .map((c) => ({
-      id: c.id, title: titleOf(c.messages[0]?.content) || "…", childId: c.childId, childName: c.childId ? names.get(c.childId) ?? null : null,
-      lastAt: (lastAt.get(c.id) ?? c.createdAt).toISOString(), count: c._count.messages, photo: !!c.messages[0]?.content.includes(PHOTO_NOTE),
-    }))
+    .map((c) => {
+      const first = unseal(key, c.messages[0]?.content) ?? "";
+      return {
+        id: c.id, title: titleOf(first) || "…", childId: c.childId, childName: c.childId ? names.get(c.childId) ?? null : null,
+        lastAt: (lastAt.get(c.id) ?? c.createdAt).toISOString(), count: c._count.messages, photo: first.includes(PHOTO_NOTE),
+      };
+    })
     .sort((a, b) => b.lastAt.localeCompare(a.lastAt))
     .slice(0, take);
 }
 
 /** What the screen needs to redraw one stored answer. */
-export function toHistorySage(m: Message, question?: string): HistorySage {
+export function toHistorySage(stored: Message, question: string | undefined, key: Key): HistorySage {
+  const open = (s: string | null) => unseal(key, s);
+  const m = { ...stored, content: open(stored.content) ?? "", view: open(stored.view), triage: open(stored.triage), sources: open(stored.sources), texts: open(stored.texts) };
   const view = parse<{ texts?: Partial<Record<Lang, string>>; emergency?: Partial<Record<Lang, string>>; meta?: Record<string, unknown>; tookMs?: number; failedLangs?: Lang[] }>(m.view);
   if (view) {
     return { id: m.id, role: "assistant", createdAt: m.createdAt.toISOString(), question, texts: view.texts ?? {}, emergency: view.emergency ?? {}, meta: view.meta ?? null, tookMs: view.tookMs, failedLangs: view.failedLangs ?? [] };
@@ -81,17 +91,18 @@ export function toHistorySage(m: Message, question?: string): HistorySage {
 }
 
 /** One conversation, if it is this person's: its messages in order, and whether Sage is still answering. */
-export async function getConversation(userId: string, id: string) {
+export async function getConversation(userId: string, id: string, key: Key) {
   const c = await prisma.conversation.findFirst({ where: { id, userId }, include: { messages: { orderBy: { createdAt: "asc" } } } });
   if (!c) return null;
   const messages: HistoryMsg[] = [];
   let lastQuestion: string | undefined;
   for (const m of c.messages) {
     if (m.role === "user") {
-      lastQuestion = stripPhoto(m.content);
-      messages.push({ id: m.id, role: "user", text: lastQuestion, photo: m.content.includes(PHOTO_NOTE), createdAt: m.createdAt.toISOString() });
+      const text = unseal(key, m.content) ?? "";
+      lastQuestion = stripPhoto(text);
+      messages.push({ id: m.id, role: "user", text: lastQuestion, photo: text.includes(PHOTO_NOTE), createdAt: m.createdAt.toISOString() });
     } else {
-      messages.push(toHistorySage(m, lastQuestion));
+      messages.push(toHistorySage(m, lastQuestion, key));
     }
   }
   const last = c.messages[c.messages.length - 1];

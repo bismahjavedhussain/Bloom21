@@ -37,6 +37,9 @@ export function middleware(req: NextRequest) {
   if (session && !req.cookies.get("b21_fresh")) {
     const opts = { httpOnly: true, sameSite: "lax" as const, path: "/", secure: prod };
     res.cookies.set("b21_session", session, { ...opts, maxAge: ONE_YEAR });
+    // this phone's key to the family's sealed chats (lib/chatkey.ts) lives exactly as long as the session
+    const chatKey = req.cookies.get("b21_ck")?.value;
+    if (chatKey) res.cookies.set("b21_ck", chatKey, { ...opts, maxAge: ONE_YEAR });
     res.cookies.set("b21_fresh", "1", { ...opts, maxAge: 86400 });
     if (legacy) res.cookies.delete("umeed_session");
   }

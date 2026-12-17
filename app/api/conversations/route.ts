@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getChatKey, getSessionUser } from "@/lib/auth";
 import { listConversations } from "@/lib/conversations";
 
 export const runtime = "nodejs";
@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Please sign in", code: "signin" }, { status: 401 });
-  return NextResponse.json({ conversations: await listConversations(user.id) }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ conversations: await listConversations(user.id, await getChatKey()) }, { headers: { "Cache-Control": "private, no-store" } });
 }

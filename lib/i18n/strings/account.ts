@@ -43,6 +43,17 @@ export const account = {
 
   // ---------- /reset-pin ----------
   resetTitle: { en: "Set a new PIN", roman: "Naya PIN banayein", ur: "نیا پن بنائیں" },
+  // Sealed chats (lib/chatkey.ts): a forgotten-PIN reset can't open the old chats
+  resetClearsChats: {
+    en: "A new PIN starts a fresh Sage chat history: your past chats were locked with your old PIN, so they can't be opened. Your account, children and reports stay.",
+    roman: "Naya PIN Sage ki nayi chat history shuru karta hai: aap ki purani chats purane PIN se band thin, is liye khul nahi saktin. Aap ka account, bachay aur reports wese hi rehte hain.",
+    ur: "نیا پن سیج کی نئی چیٹ ہسٹری شروع کرتا ہے: آپ کی پرانی چیٹس پرانے پن سے بند تھیں، اس لیے کھل نہیں سکتیں۔ آپ کا اکاؤنٹ، بچے اور رپورٹس ویسے ہی رہتے ہیں۔",
+  },
+  adminResetClearsChats: {
+    en: "Tell the family: a reset clears their past Sage chats (they're locked with the old PIN). Their account, children and reports stay.",
+    roman: "Khandan ko batayein: reset se un ki purani Sage chats mit jaati hain (woh purane PIN se band hain). Un ka account, bachay aur reports wese hi rehte hain.",
+    ur: "خاندان کو بتائیں: ری سیٹ سے ان کی پرانی سیج چیٹس مٹ جاتی ہیں (وہ پرانے پن سے بند ہیں)۔ ان کا اکاؤنٹ، بچے اور رپورٹس ویسے ہی رہتے ہیں۔",
+  },
   resetIntroLink: {
     en: "Choose a new PIN of 4 to 6 digits. Any other phone signed in to your account will be signed out.",
     roman: "4 se 6 hindson ka naya PIN chunein. Aap ke account mein sign in koi bhi doosra phone sign out ho jayega.",

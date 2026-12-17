@@ -78,7 +78,8 @@ export default async function Admin() {
     prisma.callback.findMany({ where: { AND: [{ status: "open" }, callbackWhere] }, orderBy: [{ createdAt: "desc" }], take: 30, include: { child: true } }),
     prisma.careTask.count({ where: { code: "echo_newborn", status: "pending", dueDate: { lte: now }, ...(team ? {} : { child: { is: childWhere } }) } }),
     team ? prisma.conversation.count() : Promise.resolve(0),
-    team ? prisma.message.count({ where: { role: "assistant", triage: { contains: "\"level\":\"emergency\"" } } }) : Promise.resolve(0),
+    // counts only: answers are sealed, `level` is their one plain field (older plain answers: the triage text)
+    team ? prisma.message.count({ where: { role: "assistant", OR: [{ level: "emergency" }, { level: null, triage: { contains: "\"level\":\"emergency\"" } }] } }) : Promise.resolve(0),
   ]);
   // Payments to check (lib/membership.ts): registry admins only, oldest first
   const payments = user.role === "admin"

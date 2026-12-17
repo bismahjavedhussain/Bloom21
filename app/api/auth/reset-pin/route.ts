@@ -5,6 +5,7 @@ import { PIN_RE } from "@/lib/pin";
 import { hasAccess } from "@/lib/membership";
 import { clientIp, limited, record } from "@/lib/ratelimit";
 import { resetWithCode, resetWithLink } from "@/lib/recovery";
+import { restartChatKey } from "@/lib/chatlock";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ export async function POST(req: NextRequest) {
   }
 
   const user = await prisma.user.update({ where: { id: userId }, data: { lastSignInAt: new Date() } });
-  await createSession(userId);
+  // The old chat key can't be opened without the old PIN: past chats are cleared, a new key starts (lib/chatlock.ts).
+  await createSession(userId, await restartChatKey(userId, pin));
   return NextResponse.json({ ok: true, member: hasAccess(user) });
 }

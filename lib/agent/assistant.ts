@@ -300,8 +300,15 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     const asksForHuman = HUMAN_REQUEST.test(message);
     let callbackId: string | undefined;
     if (!input.dryRun && (triage.level === "emergency" || parentCrisis || asksForHuman || (p.tools.includes("request_callback") && triage.level === "urgent"))) {
+      // Staff see why to call, never the parent's own words: chats are the family's alone (owner, 2026-12-16). The
+      // danger signs are the rules' fixed labels ("blue lips"), not text from the message.
+      const why = [
+        triage.level === "emergency" ? `EMERGENCY: Sage gave emergency advice (danger signs: ${triage.matched.join(", ")}). Call the family now.` : null,
+        parentCrisis ? "PARENT SUPPORT: the parent may be in crisis (Sage sent the fixed support reply). Call gently." : null,
+        !parentCrisis && triage.level !== "emergency" ? (asksForHuman ? "The family asked Sage to talk to a person." : "Sage noticed an urgent worry; the family may need a call.") : null,
+      ].filter(Boolean).join(" ");
       const cb = await requestCallback({
-        reason: `${triage.level === "emergency" ? "EMERGENCY: " + triage.matched.join(", ") + " — " : ""}${parentCrisis ? "PARENT SUPPORT (parent may be in crisis; fixed reply sent) — " : ""}${message.slice(0, 300)}`,
+        reason: why,
         priority: triage.level === "emergency" || parentCrisis ? "urgent" : "normal",
         childId: child?.id, userId: input.userId,
       });

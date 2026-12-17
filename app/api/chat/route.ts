@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSessionUser, childrenForUser } from "@/lib/auth";
+import { getSessionUser, childrenForUser, getChatKey } from "@/lib/auth";
+import { seal, unseal } from "@/lib/chatkey";
 import { runAssistant } from "@/lib/agent/assistant";
 import { isAppPage } from "@/lib/agent/appHelp";
 import { isMoment } from "@/lib/agent/moments";
@@ -64,8 +65,12 @@ export async function POST(req: NextRequest) {
     const conv = await prisma.conversation.create({ data: { userId: user.id, childId } });
     conversationId = conv.id;
   }
+  // Chats are sealed with the family's chat key, which only their signed-in phone brings (lib/chatkey.ts).
+  const chatKey = await getChatKey();
   const prior = await prisma.message.findMany({ where: { conversationId }, orderBy: { createdAt: "asc" }, take: 20 });
-  const history = prior.slice(-6).map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+  const history = prior.slice(-6)
+    .map((m) => ({ role: m.role as "user" | "assistant", content: unseal(chatKey, m.content) ?? "" }))
+    .filter((m) => m.content);
 
   // Fair use on the free plan (lib/fairuse.ts): a family over today's limit gets a fixed message instead of the AI.
   // Danger signs and a parent in crisis always get their (fixed, AI-free) replies.
@@ -73,7 +78,7 @@ export async function POST(req: NextRequest) {
   const urgent = triageRules(message).level === "emergency" || isParentCrisis(message);
   const held = !!limit && heldBack({ limit, asked: await questionsToday(user.id), role: user.role, urgent });
 
-  const userMsg = await prisma.message.create({ data: { conversationId, role: "user", content: image ? `${message}\n[📷 photo attached — not stored]` : message } });
+  const userMsg = await prisma.message.create({ data: { conversationId, role: "user", content: seal(chatKey, image ? `${message}\n[📷 photo attached — not stored]` : message) } });
 
   // The family's language (English or Urdu): sent by the app, else the language cookie, else the profile. With none
   // of these, null means "answer in the question's own language". An Urdu family can switch on "Translate to
@@ -121,7 +126,7 @@ export async function POST(req: NextRequest) {
           // A Roman Urdu question from an Urdu family was turned into Urdu script: the chat history keeps that version,
           // as the parent's bubble shows it.
           if (ev.question && ev.question !== message) {
-            await prisma.message.update({ where: { id: userMsg.id }, data: { content: image ? `${ev.question}\n[📷 photo attached — not stored]` : ev.question } }).catch(() => {});
+            await prisma.message.update({ where: { id: userMsg.id }, data: { content: seal(chatKey, image ? `${ev.question}\n[📷 photo attached — not stored]` : ev.question) } }).catch(() => {});
           }
         }
         if (ev.type === "emergency") { emergency = emergency || ev.text; emergencyByLang[ev.lang] = ev.text; }
@@ -129,18 +134,22 @@ export async function POST(req: NextRequest) {
         if (ev.type === "done") { text = ev.text; texts = ev.texts; tookMs = ev.tookMs; }
         send(ev);
       }
-      const m = meta as { lang?: string; triage?: unknown; sources?: unknown; plan?: unknown; specialists?: unknown } | null;
+      const m = meta as { lang?: string; triage?: { level?: string }; sources?: unknown; plan?: unknown; specialists?: unknown } | null;
       // Everything the chat history needs to redraw this answer as it was shown (the planner's plan is left out).
       const shown: Record<string, unknown> | null = meta ? { ...(meta as Record<string, unknown>) } : null;
       if (shown) { delete shown.plan; delete shown.type; }
+      const level = m?.triage?.level === "emergency" || m?.triage?.level === "urgent" ? m.triage.level : "none";
       await prisma.message.create({
         data: {
-          conversationId: convId, role: "assistant", content: [emergency, text].filter(Boolean).join("\n\n") || "(no answer)",
-          lang: m?.lang, triage: JSON.stringify(m?.triage ?? null), sources: JSON.stringify({ sources: m?.sources, specialists: m?.specialists }), plan: JSON.stringify(m?.plan ?? null),
-          texts: texts && Object.keys(texts).length > 1 ? JSON.stringify(texts) : null,
-          view: JSON.stringify({ texts: texts ?? (m?.lang ? { [m.lang]: text } : {}), emergency: emergencyByLang, meta: shown, tookMs, failedLangs }),
+          // sealed; only `level` stays plain, for the registry page's counts
+          conversationId: convId, role: "assistant", level,
+          content: seal(chatKey, [emergency, text].filter(Boolean).join("\n\n") || "(no answer)"),
+          lang: m?.lang, triage: seal(chatKey, JSON.stringify(m?.triage ?? null)),
+          sources: seal(chatKey, JSON.stringify({ sources: m?.sources, specialists: m?.specialists })), plan: seal(chatKey, JSON.stringify(m?.plan ?? null)),
+          texts: texts && Object.keys(texts).length > 1 ? seal(chatKey, JSON.stringify(texts)) : null,
+          view: seal(chatKey, JSON.stringify({ texts: texts ?? (m?.lang ? { [m.lang]: text } : {}), emergency: emergencyByLang, meta: shown, tookMs, failedLangs })),
         },
-      }).catch((e) => console.error("save msg", e));
+      }).catch((e) => console.error("save msg:", (e as Error).name)); // the name only: never chat text in the logs
       if (!gone) { try { controller.close(); } catch { /* the parent already left */ } }
     },
   });

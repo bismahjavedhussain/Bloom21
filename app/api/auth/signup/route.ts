@@ -10,6 +10,7 @@ import { checkCollabCode, MONTHLY_FEE_PKR, parsePaymentChoice, paymentConfig } f
 import { clientIp, limited, record } from "@/lib/ratelimit";
 import { cleanEmail, logEvent, sendVerifyEmail } from "@/lib/recovery";
 import { partnerOfCode } from "@/lib/partners";
+import { openChatKey } from "@/lib/chatlock";
 
 export const runtime = "nodejs";
 
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
   // Link any registry entries where this phone is the guardian.
   await prisma.guardian.updateMany({ where: { phone, userId: null }, data: { userId: user.id } });
   await logEvent(user.id, "signed_up");
-  await createSession(user.id);
+  await createSession(user.id, await openChatKey(user, newPin)); // a new chat key, locked with the new PIN (lib/chatkey.ts)
   // The link to confirm the email. A failure here doesn't undo the account: the family can add it again in Settings.
   const emailSent = email ? await sendVerifyEmail(user, email, req).catch(() => false) : false;
   return NextResponse.json({ ok: true, role: user.role, plan: user.plan, next: free ? "/sage" : "/membership", ...(email ? { emailSent } : {}) });

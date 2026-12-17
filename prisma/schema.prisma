@@ -30,6 +30,10 @@ model User {
   // forgotten PIN; it is saved only after the person opens the link sent to it (not unique: a family may share one).
   email           String?
   emailVerifiedAt DateTime?
+  // The family's chat key (lib/chatkey.ts, 2026-12-16): Sage chats are sealed with a random key that is stored only
+  // locked with the PIN (staff: the staff password). Nobody can open the chats from the database.
+  chatSalt        String?
+  chatKey         String?
   pinChangedAt    DateTime? // the last time the PIN was set (sign-up, change, or reset)
   lastSignInAt    DateTime?
   // Sign-in PIN (lib/pin.ts): while sign-in codes are shown on screen, this is what protects a family's account.
@@ -161,6 +165,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   expiresAt DateTime
+  chatKey   String? // the chat key, locked with a key that only this phone's cookie holds (lib/chatkey.ts)
 }
 
 model Child {
@@ -249,7 +254,10 @@ model Message {
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   role           String // user | assistant
+  // content, triage, sources, plan, texts and view are sealed with the family's chat key ("enc1:…", lib/chatkey.ts);
+  // the shared demo accounts' chats stay plain. `level` is the only plain part: counts for the registry page.
   content        String
+  level          String? // emergency | urgent | none (answers only)
   lang           String?
   triage         String? // JSON
   sources        String? // JSON

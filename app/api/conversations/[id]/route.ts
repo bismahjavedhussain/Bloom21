@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSessionUser } from "@/lib/auth";
+import { getChatKey, getSessionUser } from "@/lib/auth";
 import { getConversation } from "@/lib/conversations";
 
 export const runtime = "nodejs";
@@ -12,7 +12,7 @@ const fail = (code: string, error: string, status: number) => NextResponse.json(
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
   if (!user) return fail("signin", "Please sign in", 401);
-  const c = await getConversation(user.id, (await params).id);
+  const c = await getConversation(user.id, (await params).id, await getChatKey());
   if (!c) return fail("not_found", "Not found", 404);
   return NextResponse.json({ conversation: c }, { headers: { "Cache-Control": "private, no-store" } });
 }

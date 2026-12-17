@@ -51,6 +51,7 @@ export function ResetPinTool() {
         <div className="rounded-2xl bg-grouped p-3 text-subhead" data-testid="reset-tool-found">
           <p className="font-bold" dir="auto">{found.name}</p>
           {found.hasEmail && <p className="mt-1 text-footnote text-ink-2"><T s={A.hasEmail} /></p>}
+          <div className="mt-1 text-footnote text-ink-2" data-testid="reset-tool-chats-note"><T s={A.adminResetClearsChats} variant="block" /></div>
           <Button className="mt-3" onClick={() => void call("make")} disabled={busy} data-testid="reset-tool-make" icon={<KeyRound size={16} aria-hidden="true" />}>
             <T s={A.makeCode} />
           </Button>

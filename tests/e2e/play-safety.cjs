@@ -202,7 +202,10 @@ const api = (page, path, init) => page.evaluate(async (p, i) => {
     await prisma.block.deleteMany({ where: { blockerId: fatima.id, blockedId: ayesha.id } });
     await prisma.answerReport.deleteMany({ where: { createdAt: { gte: started }, OR: [{ note: { contains: MARK } }, { answer: { contains: MARK } }, { question: { contains: MARK } }] } });
     await prisma.post.deleteMany({ where: { content: { contains: MARK } } });
-    await prisma.user.deleteMany({ where: { phone: NEW_PHONE } }); // the new member (sessions cascade)
+    // the new member: its chats first (they're sealed, so the MARK search below can't find them), then the account
+    const member = await prisma.user.findUnique({ where: { phone: NEW_PHONE }, select: { id: true } });
+    if (member) await prisma.conversation.deleteMany({ where: { userId: member.id } });
+    await prisma.user.deleteMany({ where: { phone: NEW_PHONE } }); // sessions cascade
     const convs = await prisma.message.findMany({ where: { content: { contains: MARK } }, select: { conversationId: true } });
     await prisma.conversation.deleteMany({ where: { id: { in: [...new Set(convs.map((c) => c.conversationId))] } } });
     await prisma.$disconnect();
