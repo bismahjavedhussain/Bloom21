@@ -7,6 +7,7 @@ import { getLangs } from "@/lib/i18n/server";
 import { appointmentsFor } from "@/lib/appointments";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ApptReminder } from "@/components/doctors/ApptReminder";
+import { installCardDue } from "@/lib/install-card";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function SagePage({ searchParams }: { searchParams: Promise
       <PageHeader title={S.common.tabSage} showTitle={false} />
       <div className="px-4">
         <ApptReminder appointments={appts} langs={langs} />
-        <SageChat childOptions={options} initialQuestion={q?.slice(0, 500) || null} panelInitiallyOpen={panelOpen} />
+        <SageChat childOptions={options} initialQuestion={q?.slice(0, 500) || null} panelInitiallyOpen={panelOpen} installDue={installCardDue(user)} />
       </div>
     </div>
   );

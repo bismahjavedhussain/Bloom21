@@ -98,7 +98,7 @@ export default async function Settings() {
         )}
 
         {/* Shows itself only when the app isn't installed yet (and the phone can install it) */}
-        <InstallApp variant="inline" />
+        <InstallApp variant="inline" installed={!!user.installedAt} />
 
         {/* The developer page /voice-check (Urdu speech test) is no longer listed here: still reachable by its address. */}
         <List header={<T s={ST.about} />} icon={<Info size={18} />} hue="amber">

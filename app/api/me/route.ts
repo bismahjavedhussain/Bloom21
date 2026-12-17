@@ -9,14 +9,18 @@ export const runtime = "nodejs";
 const RELATIONSHIPS = ["mother", "father", "grandparent", "other", "health_worker"];
 
 /**
- * PATCH {name?, city?, relationship?, childSex?, childBorn?}: the signed-in user's own profile. Roles can't be changed
- * here. childSex/childBorn are the community tag (lib/community-tag.ts): "male" | "female", and "YYYY-MM".
+ * PATCH {name?, city?, relationship?, childSex?, childBorn?, install?}: the signed-in user's own profile. Roles can't be
+ * changed here. childSex/childBorn are the community tag (lib/community-tag.ts): "male" | "female", and "YYYY-MM".
+ * install: "dismissed" (the ✕ on the add-to-home-screen card) or "installed" (opened from the home screen, or the
+ * browser reported an install; kept from the first time): lib/install-card.ts decides when the card shows.
  */
 export async function PATCH(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ code: "signed_out", error: "Please sign in" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
-  const data: { name?: string; city?: string | null; relationship?: string | null; childSex?: string | null; childBorn?: string | null } = {};
+  const data: { name?: string; city?: string | null; relationship?: string | null; childSex?: string | null; childBorn?: string | null; installedAt?: Date; installDismissedAt?: Date } = {};
+  if (body.install === "dismissed") data.installDismissedAt = new Date();
+  if (body.install === "installed" && !user.installedAt) data.installedAt = new Date();
   if (body.childSex !== undefined) data.childSex = body.childSex === "male" || body.childSex === "female" ? body.childSex : null;
   if (body.childBorn !== undefined) {
     const born = parseBornMonth(body.childBorn);

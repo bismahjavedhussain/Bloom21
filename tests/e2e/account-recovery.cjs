@@ -313,7 +313,26 @@ async function anon(browser) { const u = await userPage(browser, null); await go
 
     // ---------- 14. The email asked at sign-up, with the PIN ----------
     const S = await userPage(browser, null, { width: 390, height: 844 }); pages.push(S.page);
+    // As an iPhone (owner, 2026-12-18): the city list never opened there, and the add-to-home-screen card was missing.
+    await S.page.setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1");
     await go(S.page, "/join");
+    await S.page.evaluate(() => localStorage.setItem("b21_install_dismissed", String(Date.now()))); // "Not now" earlier on this phone
+    const cityOptions = () => S.page.$$eval(`${tid("join-city-list")} [role=option]`, (o) => o.map((x) => x.querySelector("span")?.textContent?.trim())).catch(() => []);
+    const pickCity = async (name) => { const names = await cityOptions(); const el = (await S.page.$$(`${tid("join-city-list")} [role=option]`))[names.indexOf(name)]; if (el) await el.click(); };
+    await S.page.click(tid("join-city"));
+    const cityList9 = await visible(S.page, "join-city-list", 5000);
+    const allCities9 = (await cityOptions()).length;
+    await S.page.type(tid("join-city"), "lah");
+    const lah9 = await cityOptions();
+    await pickCity("Lahore");
+    const picked9 = await S.page.$eval(tid("join-city"), (e) => e.value);
+    await S.page.$eval(tid("join-city"), (e) => { e.focus(); e.select(); });
+    await S.page.type(tid("join-city"), "کراچ");
+    const urdu9 = await cityOptions();
+    await pickCity("Karachi");
+    const picked9b = await S.page.$eval(tid("join-city"), (e) => e.value);
+    r.check("On an iPhone, the city list opens when the field is tapped", cityList9 && allCities9 > 20, `${allCities9} cities`);
+    r.check("…typing narrows it (lah → Lahore; Urdu کراچ → Karachi) and a tap fills the field", lah9.includes("Lahore") && picked9 === "Lahore" && urdu9.includes("Karachi") && picked9b === "Karachi", `${JSON.stringify(lah9)} ${picked9} / ${JSON.stringify(urdu9)} ${picked9b}`);
     await typeIn(S.page, "join-name", "Signup Email Parent");
     await typeIn(S.page, "join-phone", SIGNUP_PHONE);
     await click(S.page, "join-child-female");
@@ -339,6 +358,24 @@ async function anon(browser) { const u = await userPage(browser, null); await go
     await click(S.page, "pay-submit");
     await S.page.waitForFunction(() => location.pathname === "/sage", { polling: 300, timeout: 30000 }).catch(() => {});
     r.check("The account is made and the family lands in Sage", new URL(S.page.url()).pathname === "/sage");
+    const card9 = await S.page.waitForSelector('[data-testid="install-app"][data-kind="ios-safari"]', { timeout: 15000 }).then(() => true).catch(() => false);
+    r.check("…and, a new account, sees how to add Bloom 21 to the home screen (whatever was dismissed on this phone before)", card9);
+    // The card's schedule is per account (lib/install-card.ts; owner, 2026-12-18): its ✕ is saved, it's back 2 days
+    // later during the first two weeks, and never once the app is installed.
+    const u9id = (await prisma.user.findUnique({ where: { phone: SIGNUP_PHONE }, select: { id: true } }))?.id;
+    if (card9) await click(S.page, "install-later");
+    await sleep(800);
+    const dis9 = await prisma.user.findUnique({ where: { id: u9id }, select: { installDismissedAt: true } });
+    await go(S.page, "/sage");
+    const hidden9 = !(await S.page.$(tid("install-app")));
+    await prisma.user.update({ where: { id: u9id }, data: { installDismissedAt: new Date(Date.now() - 2.2 * 86400000) } });
+    await go(S.page, "/sage");
+    const back9 = await visible(S.page, "install-app", 10000);
+    const told9 = await api(S.page, "/api/me", { method: "PATCH", body: JSON.stringify({ install: "installed" }) });
+    await go(S.page, "/sage");
+    const inst9 = await prisma.user.findUnique({ where: { id: u9id }, select: { installedAt: true } });
+    r.check("Its ✕ is saved to the account: hidden after a reload, and back 2 days later (first two weeks)", !!dis9?.installDismissedAt && hidden9 && back9, `saved ${!!dis9?.installDismissedAt}, hidden ${hidden9}, back ${back9}`);
+    r.check("Once the account reports the app installed, the card never shows again", told9.status === 200 && !!inst9?.installedAt && !(await S.page.$(tid("install-app"))));
     const m9 = await waitSignupMail(before9);
     r.check("A link to confirm the email goes out at once", !!m9 && /verify-email\?token=/.test(m9.text));
     const u9 = await prisma.user.findUnique({ where: { phone: SIGNUP_PHONE } });

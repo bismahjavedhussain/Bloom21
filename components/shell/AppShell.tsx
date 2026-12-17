@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { fmt, fmtDate } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import { useLangs } from "@/components/i18n/LangProvider";
 import { ShellContext, type ShellUser } from "./ShellContext";
 import { TabBar } from "./TabBar";
 import { SageHelper } from "@/components/sage/SageHelper";
+import { isStandalone, reportInstalled } from "@/components/InstallApp";
 
 /** Which section a path belongs to: picks the soft glow at the top of the frame. */
 function moodOf(path: string): string {
@@ -58,6 +59,15 @@ export function OuterLeaves() {
 export function AppShell({ user, children }: { user: ShellUser | null; children: ReactNode }) {
   const staff = !!user && user.role !== "parent";
   const path = usePathname();
+  // Installed (run from the home screen, or the browser just installed it): the add-to-home-screen card never shows
+  // again for this account (lib/install-card.ts).
+  const signedIn = !!user;
+  useEffect(() => {
+    if (!signedIn) return;
+    if (isStandalone()) reportInstalled();
+    window.addEventListener("appinstalled", reportInstalled);
+    return () => window.removeEventListener("appinstalled", reportInstalled);
+  }, [signedIn]);
   return (
     <ShellContext.Provider value={user}>
       <OuterLeaves />
