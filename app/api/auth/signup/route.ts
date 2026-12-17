@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
   if (relationship !== "health_worker" && (!childSex || !childBorn)) return fail("child_info", "Please choose your child's sex and birth month.", 400);
   const newPin = String(body.newPin ?? "").trim();
   if (!PIN_RE.test(newPin)) return fail("bad_pin", "Use 4 to 6 digits.", 400);
-  // The recovery email, asked with the PIN (optional): checked here, saved once the family opens the link we send.
+  // The recovery email, asked with the PIN (optional): checked here, saved once the family confirms the link we send.
   const emailRaw = String(body.email ?? "").trim();
   const email = emailRaw ? cleanEmail(emailRaw) : null;
   if (emailRaw && !email) return fail("bad_email", "Please write a valid email address, or leave it empty.", 400);

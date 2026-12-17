@@ -40,12 +40,13 @@ const validPhone = (p: string) => /^03\d{9}$/.test(p.replace(/[^\d+]/g, "").repl
  *   New here: 1. details → 2. create a PIN, and an email for a forgotten PIN (optional; asked when the server can send
  *   email) → 3. payment (2000 PKR a month, card or bank transfer) or a collaboration code for free access
  *   (lib/membership.ts) → /api/auth/signup. With a code the family lands in Sage; with a payment they land on
- *   /membership until the team confirms it. The email is saved once the family opens the link sent to it.
+ *   /membership until the team confirms it. The email is saved once the family confirms the link sent to it
+ *   (/verify-email). startWith "back" (/join?have=1) opens on "I have an account".
  */
-export function JoinForm({ next, cities, payment, emailOn = false }: { next: string | null; cities: string[]; payment: PaymentConfig; emailOn?: boolean }) {
+export function JoinForm({ next, cities, payment, emailOn = false, startWith = "new" }: { next: string | null; cities: string[]; payment: PaymentConfig; emailOn?: boolean; startWith?: "new" | "back" }) {
   const tx = useTx();
   const langs = useLangs();
-  const [mode, setMode] = useState<"new" | "back">("new");
+  const [mode, setMode] = useState<"new" | "back">(startWith);
   const [step, setStep] = useState<"details" | "pin" | "payment">("details");
   const [staff, setStaff] = useState(false); // signing in with the staff password instead of a PIN
   const [name, setName] = useState("");

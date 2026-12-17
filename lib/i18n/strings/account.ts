@@ -82,6 +82,13 @@ export const account = {
   pinSaved: { en: "Your new PIN is saved. You're signed in.", roman: "Aap ka naya PIN mehfooz ho gaya. Aap sign in hain.", ur: "آپ کا نیا پن محفوظ ہو گیا۔ آپ سائن اِن ہیں۔" },
 
   // ---------- /verify-email ----------
+  verifyAskTitle: { en: "Confirm your email", roman: "Apni email ki tasdeeq karein", ur: "اپنی ای میل کی تصدیق کریں" },
+  verifyAskBody: {
+    en: "Tap the button below to confirm {email}. If you ever forget your PIN, we'll send a link there to set a new one.",
+    roman: "{email} ki tasdeeq ke liye neeche wala button dabayein. Agar aap kabhi PIN bhool jayein to hum naya PIN banane ka link wahan bhejenge.",
+    ur: "{email} کی تصدیق کے لیے نیچے والا بٹن دبائیں۔ اگر آپ کبھی پن بھول جائیں تو ہم نیا پن بنانے کا لنک وہاں بھیجیں گے۔",
+  },
+  verifyConfirm: { en: "Confirm email", roman: "Email ki tasdeeq karein", ur: "ای میل کی تصدیق کریں" },
   verifyOkTitle: { en: "Email confirmed", roman: "Email ki tasdeeq ho gayi", ur: "ای میل کی تصدیق ہو گئی" },
   verifyOkBody: {
     en: "If you ever forget your PIN, we'll send a link to {email} to set a new one.",
