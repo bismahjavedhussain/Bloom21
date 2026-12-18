@@ -80,9 +80,14 @@ export type PaymentConfig = {
   feePkr: number;
   card: { url: string } | null;
   bank: { name: string; title: string; iban: string } | null;
+  /** The pilot's public free code (pilotCode), or null: no pilot note. */
+  pilotCode: string | null;
 };
 
-/** What the payment screen may offer, from the server's settings. Collaboration codes are never sent to the browser. */
+/**
+ * What the payment screen may offer, from the server's settings. Collaboration codes are never sent to the browser,
+ * except the one pilot code the owner chose to show (pilotCode).
+ */
 export function paymentConfig(): PaymentConfig {
   const url = (process.env.CARD_PAYMENT_URL || "").trim();
   const iban = (process.env.BANK_IBAN || "").trim();
@@ -91,7 +96,18 @@ export function paymentConfig(): PaymentConfig {
     feePkr: MONTHLY_FEE_PKR,
     card: /^https:\/\/\S+$/.test(url) ? { url } : null,
     bank: iban && title ? { name: (process.env.BANK_NAME || "").trim(), title, iban } : null,
+    pilotCode: pilotCode(),
   };
+}
+
+/**
+ * The pilot (owner, 2026-12-18): free with one public code, payment only after the pilot. PILOT_CODE is that code;
+ * the payment screen shows it ("Free during the pilot: use code …") only while it is also an accepted collaboration
+ * code (COLLAB_CODES), so it never offers a code that fails. Unset = no pilot note. Remove it when payments start.
+ */
+export function pilotCode(): string | null {
+  const c = (process.env.PILOT_CODE || "").trim();
+  return c && collabCodes().includes(c) ? c : null;
 }
 
 export const methodOpen = (c: PaymentConfig, m: unknown): m is PayMethod => (m === "card" && !!c.card) || (m === "bank" && !!c.bank);
