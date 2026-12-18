@@ -26,12 +26,13 @@ export const membership = {
     roman: "Muft access ke liye jo code aap ko diya gaya hai, woh likhein.",
     ur: "مفت رسائی کے لیے جو کوڈ آپ کو دیا گیا ہے، وہ لکھیں۔",
   },
-  // the pilot (PILOT_CODE, lib/membership.ts pilotCode): free with that code; payment only after the pilot
+  // the pilot (PILOT_NOTE, lib/membership.ts pilotNote): free with the code the family was given (never shown here);
+  // payment only after the pilot
   pilotTitle: { en: "Free during the pilot", roman: "Pilot ke dauran muft", ur: "آزمائشی دور میں مفت" },
   pilotBody: {
-    en: "Use code {code} below. Payment starts after the pilot, to keep Bloom 21 running as more families join.",
-    roman: "Neeche code {code} istemal karein. Adaigi pilot ke baad shuru hogi, taake zyada khandanon ke shamil hone par bhi Bloom 21 chalta rahe.",
-    ur: "نیچے کوڈ {code} استعمال کریں۔ ادائیگی آزمائشی دور کے بعد شروع ہوگی، تاکہ زیادہ خاندانوں کے شامل ہونے پر بھی بلوم 21 چلتا رہے۔",
+    en: "Enter your code below for free access. Payment starts after the pilot, to keep Bloom 21 running as more families join.",
+    roman: "Muft istemal ke liye neeche apna code likhein. Adaigi pilot ke baad shuru hogi, taake zyada khandanon ke shamil hone par bhi Bloom 21 chalta rahe.",
+    ur: "مفت استعمال کے لیے نیچے اپنا کوڈ لکھیں۔ ادائیگی آزمائشی دور کے بعد شروع ہوگی، تاکہ زیادہ خاندانوں کے شامل ہونے پر بھی بلوم 21 چلتا رہے۔",
   },
   errCodeEmpty: { en: "Enter the code.", roman: "Code likhein.", ur: "کوڈ لکھیں۔" },
   errCodeWrong: {

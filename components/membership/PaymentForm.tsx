@@ -22,8 +22,8 @@ function Soon({ s }: { s: Msg }) {
 }
 
 /**
- * The payment step (lib/membership.ts): the monthly fee; during the pilot, "Free during the pilot: use code …"
- * (PILOT_CODE); "Do you have a collaboration code for free access?" (ticked,
+ * The payment step (lib/membership.ts): the monthly fee; during the pilot, "Free during the pilot: enter your code
+ * below" (PILOT_NOTE; never the code itself); "Do you have a collaboration code for free access?" (ticked,
  * only the code is asked and payment is skipped); otherwise card (the partner's own page, then the receipt number)
  * or bank transfer (the account details, then the transaction ID). A method the server hasn't set up says "opens soon".
  * `mode`: "join" (sign-up: the button creates the account) or "pay" (/membership: renew, or pay for the first month).
@@ -71,10 +71,10 @@ export function PaymentForm({ config, busy, errors, onSubmit, mode }: {
         <p className="mt-1 text-footnote text-ink-2"><T s={M.feeHint} variant="stack" /></p>
       </div>
 
-      {config.pilotCode && (
+      {config.pilot && (
         <div className="rounded-2xl bg-sky-tint p-3" data-testid="pay-pilot">
           <p className="flex items-center gap-2 text-subhead font-extrabold"><Gift size={18} aria-hidden="true" className="shrink-0" /><T s={M.pilotTitle} /></p>
-          <p className="mt-1 text-subhead"><T s={fmt(M.pilotBody, { code: config.pilotCode })} variant="stack" /></p>
+          <p className="mt-1 text-subhead"><T s={M.pilotBody} variant="stack" /></p>
         </div>
       )}
 
