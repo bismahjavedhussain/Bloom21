@@ -42,10 +42,10 @@ services:
       # Collaboration codes for free access, comma-separated; unset or empty = 7671, "none" = no codes.
       - key: COLLAB_CODES
         sync: false
-      # The pilot: the payment screen says "Free during the pilot: use code …" with this code (it must also be in
-      # COLLAB_CODES, e.g. 7171). Set it in Render → Environment; remove it when payments start.
-      - key: PILOT_CODE
-        sync: false
+      # The pilot: the payment screen says "Free during the pilot: enter your code below" (the code itself is never
+      # shown: families get it from the owner). Remove this (or set "false") when payments start.
+      - key: PILOT_NOTE
+        value: "true"
       # Demo accounts, fake children and staged posts: "1" for a demo; "0" for the real app (then only hospitals and
       # community groups are created). Set in Render → Environment ("0"); a Blueprint sync never changes it.
       - key: SEED_DEMO

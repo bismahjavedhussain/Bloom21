@@ -4,7 +4,7 @@
  */
 import {
   MONTHLY_FEE_PKR, GRACE_DAYS, accessEnds, addMonths, checkCollabCode, cleanReference, collabCodes, hasAccess,
-  membershipState, nextPaidUntil, parsePaymentChoice, paymentConfig, pilotCode, renewalDue, type PaymentConfig,
+  membershipState, nextPaidUntil, parsePaymentChoice, paymentConfig, pilotNote, renewalDue, type PaymentConfig,
 } from "../lib/membership";
 import { clear } from "../lib/ratelimit";
 
@@ -64,8 +64,8 @@ check("Too short, empty or junk is refused", [cleanReference("12"), cleanReferen
 check("Very long is refused (over 60)", cleanReference("A".repeat(61)) === null && cleanReference("A".repeat(60)) !== null);
 
 // --- the payment choice
-const both: PaymentConfig = { feePkr: 2000, card: { url: "https://pay.example/x" }, bank: { name: "B", title: "Bloom 21", iban: "PK00TEST" }, pilotCode: null };
-const none: PaymentConfig = { feePkr: 2000, card: null, bank: null, pilotCode: null };
+const both: PaymentConfig = { feePkr: 2000, card: { url: "https://pay.example/x" }, bank: { name: "B", title: "Bloom 21", iban: "PK00TEST" }, pilot: false };
+const none: PaymentConfig = { feePkr: 2000, card: null, bank: null, pilot: false };
 check("A collaboration code wins over a payment", JSON.stringify(parsePaymentChoice({ collabCode: " 7671 ", method: "bank", reference: "TX1234" }, both)) === JSON.stringify({ kind: "collab", code: "7671" }));
 check("Bank transfer with a reference", JSON.stringify(parsePaymentChoice({ method: "bank", reference: "TX1234" }, both)) === JSON.stringify({ kind: "pay", method: "bank", reference: "TX1234" }));
 check("No method chosen → payment_required", JSON.stringify(parsePaymentChoice({}, both)) === JSON.stringify({ error: "payment_required" }));
@@ -74,8 +74,8 @@ check("A bad reference → bad_reference", JSON.stringify(parsePaymentChoice({ m
 
 // --- payment settings from the environment
 const env = { ...process.env };
-delete process.env.CARD_PAYMENT_URL; delete process.env.BANK_IBAN; delete process.env.BANK_ACCOUNT_TITLE; delete process.env.BANK_NAME; delete process.env.PILOT_CODE;
-check("Nothing set: neither method is offered, no pilot note", JSON.stringify(paymentConfig()) === JSON.stringify({ feePkr: 2000, card: null, bank: null, pilotCode: null }));
+delete process.env.CARD_PAYMENT_URL; delete process.env.BANK_IBAN; delete process.env.BANK_ACCOUNT_TITLE; delete process.env.BANK_NAME; delete process.env.PILOT_NOTE;
+check("Nothing set: neither method is offered, no pilot note", JSON.stringify(paymentConfig()) === JSON.stringify({ feePkr: 2000, card: null, bank: null, pilot: false }));
 process.env.CARD_PAYMENT_URL = "http://not-https.example"; check("A card link that isn't https is ignored", paymentConfig().card === null);
 process.env.CARD_PAYMENT_URL = "https://pay.example/bloom21"; check("An https card link is offered", paymentConfig().card?.url === "https://pay.example/bloom21");
 process.env.BANK_IBAN = "PK36SCBL0000001123456702"; check("An IBAN without an account title isn't enough", paymentConfig().bank === null);
@@ -86,13 +86,14 @@ delete process.env.COLLAB_CODES; check("Default collaboration code: 7671 (user, 
 process.env.COLLAB_CODES = "7671, 1234"; check("COLLAB_CODES can list several", JSON.stringify(collabCodes()) === '["7671","1234"]');
 process.env.COLLAB_CODES = ""; check("COLLAB_CODES set but empty (Render can do that) still means 7671", JSON.stringify(collabCodes()) === '["7671"]');
 process.env.COLLAB_CODES = "none"; check("COLLAB_CODES=none turns codes off", collabCodes().length === 0 && checkCollabCode("7671", "t-off") === "wrong");
-// --- the pilot code (PILOT_CODE): the payment screen shows it only while it is an accepted code
-process.env.COLLAB_CODES = "7171"; process.env.PILOT_CODE = "7171";
-check("PILOT_CODE that is an accepted code: the payment screen shows it", paymentConfig().pilotCode === "7171");
-process.env.PILOT_CODE = " 7171 "; check("…spaces around it don't matter", pilotCode() === "7171");
-process.env.PILOT_CODE = "9999"; check("A PILOT_CODE that isn't accepted shows no pilot note (never offer a code that fails)", pilotCode() === null);
-process.env.PILOT_CODE = "7171"; process.env.COLLAB_CODES = "none"; check("Codes off (COLLAB_CODES=none): no pilot note", pilotCode() === null);
-delete process.env.PILOT_CODE; process.env.COLLAB_CODES = "7171"; check("PILOT_CODE unset: no pilot note", pilotCode() === null);
+// --- the pilot note (PILOT_NOTE): "Free during the pilot: enter your code below", never the code itself
+process.env.COLLAB_CODES = "7171"; process.env.PILOT_NOTE = "true";
+check("PILOT_NOTE=true: the payment screen says it's free during the pilot", paymentConfig().pilot === true);
+check("…and the payment screen never gets the code", !JSON.stringify(paymentConfig()).includes("7171"));
+process.env.PILOT_NOTE = " TRUE "; check("…case and spaces don't matter", pilotNote() === true);
+process.env.PILOT_NOTE = "false"; check("PILOT_NOTE=false: no pilot note", pilotNote() === false);
+process.env.PILOT_NOTE = "true"; process.env.COLLAB_CODES = "none"; check("Codes off (COLLAB_CODES=none): no pilot note (no code would work)", pilotNote() === false);
+delete process.env.PILOT_NOTE; process.env.COLLAB_CODES = "7171"; check("PILOT_NOTE unset: no pilot note", pilotNote() === false);
 
 delete process.env.COLLAB_CODES; process.env.SHOW_DEV_OTP = "false";
 clear("collab:all");
