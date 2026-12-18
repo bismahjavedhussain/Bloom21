@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Check, Copy, CreditCard, ExternalLink, Landmark } from "lucide-react";
+import { Check, Copy, CreditCard, ExternalLink, Gift, Landmark } from "lucide-react";
 import { fmt, type Msg } from "@/lib/i18n";
 import type { PaymentConfig } from "@/lib/membership";
 import { S } from "@/lib/i18n/strings";
@@ -22,7 +22,8 @@ function Soon({ s }: { s: Msg }) {
 }
 
 /**
- * The payment step (lib/membership.ts): the monthly fee; "Do you have a collaboration code for free access?" (ticked,
+ * The payment step (lib/membership.ts): the monthly fee; during the pilot, "Free during the pilot: use code …"
+ * (PILOT_CODE); "Do you have a collaboration code for free access?" (ticked,
  * only the code is asked and payment is skipped); otherwise card (the partner's own page, then the receipt number)
  * or bank transfer (the account details, then the transaction ID). A method the server hasn't set up says "opens soon".
  * `mode`: "join" (sign-up: the button creates the account) or "pay" (/membership: renew, or pay for the first month).
@@ -69,6 +70,13 @@ export function PaymentForm({ config, busy, errors, onSubmit, mode }: {
         <div className="mt-0.5 text-title-2 font-extrabold" data-testid="pay-fee"><T s={fmt(M.fee, { amount })} /></div>
         <p className="mt-1 text-footnote text-ink-2"><T s={M.feeHint} variant="stack" /></p>
       </div>
+
+      {config.pilotCode && (
+        <div className="rounded-2xl bg-sky-tint p-3" data-testid="pay-pilot">
+          <p className="flex items-center gap-2 text-subhead font-extrabold"><Gift size={18} aria-hidden="true" className="shrink-0" /><T s={M.pilotTitle} /></p>
+          <p className="mt-1 text-subhead"><T s={fmt(M.pilotBody, { code: config.pilotCode })} variant="stack" /></p>
+        </div>
+      )}
 
       <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-surface p-3 shadow-[var(--shadow-card)]">
         <input type="checkbox" checked={hasCode} onChange={(e) => { setHasCode(e.target.checked); setLocal({}); }}

@@ -28,6 +28,9 @@ const stateOf = (page) => page.$eval(tid("membership-page"), (e) => e.dataset.st
 const DAY = 86400000;
 const envFile = (() => { try { return fs.readFileSync(path.join(__dirname, "..", "..", ".env"), "utf8"); } catch { return ""; } })();
 const envVal = (k) => process.env[k] || (envFile.match(new RegExp(`^${k}=(.*)$`, "m")) || [])[1]?.trim() || "";
+// The pilot note (PILOT_CODE) shows only while that code is also accepted (COLLAB_CODES; unset = 7671).
+const PILOT = envVal("PILOT_CODE");
+const PILOT_SHOWN = !!PILOT && (envVal("COLLAB_CODES") || "7671").split(",").map((s) => s.trim()).includes(PILOT);
 const api = (page, url, body, method = "POST") => page.evaluate(async (u, b, m) => {
   const res = await fetch(u, { method: m, headers: { "Content-Type": "application/json" }, body: b ? JSON.stringify(b) : undefined });
   return { status: res.status, ...(await res.json().catch(() => ({}))) };
@@ -60,6 +63,9 @@ async function poll(fn, ms = 15000) { const end = Date.now() + ms; let v; while 
     await page.type(tid("join-pin2"), TEST_PIN);
     await click(page, "join-pin-submit");
     await page.waitForSelector(tid("join-payment-step"), { timeout: 20000 });
+    const pilotText = await page.$eval(tid("pay-pilot"), (e) => e.innerText).catch(() => "");
+    r.check(PILOT_SHOWN ? `During the pilot the payment step says it's free with code ${PILOT}` : "No pilot code set: no pilot note on the payment step",
+      PILOT_SHOWN ? /Free during the pilot/.test(pilotText) && pilotText.includes(PILOT) && /after the pilot/.test(pilotText) : !pilotText, pilotText.replace(/\s+/g, " "));
     await click(page, "pay-bank");
     const iban = await page.$eval(tid("pay-iban"), (e) => e.innerText).catch(() => "");
     const bankText = await page.$eval(tid("pay-bank-details"), (e) => e.innerText).catch(() => "");
@@ -170,6 +176,7 @@ async function poll(fn, ms = 15000) { const end = Date.now() + ms; let v; while 
     await page.goto(`${BASE}/sage`, { waitUntil: "networkidle2" });
     r.check("A week after the end: Sage sends the family to /membership", pathOf(page) === "/membership", pathOf(page));
     r.check("…'Your membership has ended … Nothing has been deleted'", (await stateOf(page)) === "expired" && /Nothing has been deleted/.test(await page.$eval(tid("membership-status"), (e) => e.innerText)));
+    r.check(PILOT_SHOWN ? "…and /membership's payment form has the pilot note too" : "…and /membership has no pilot note", PILOT_SHOWN === !!(await page.$(tid("pay-pilot"))));
     await settle();
     await click(page, "pay-card");
     await page.type(tid("pay-reference"), "RCPT-E2E-1");
