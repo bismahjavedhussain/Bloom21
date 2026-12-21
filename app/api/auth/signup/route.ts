@@ -14,14 +14,19 @@ import { openChatKey } from "@/lib/chatlock";
 
 export const runtime = "nodejs";
 
-const RELATIONSHIPS = ["mother", "father", "grandparent", "other", "health_worker"];
+const RELATIONSHIPS = ["mother", "father", "grandparent", "other"];
 const fail = (code: string, error: string, status: number) => NextResponse.json({ code, error }, { status });
 const TAKEN = () => fail("phone_taken", "This number already has a Bloom 21 account. Sign in instead.", 409);
+const NOT_WORKER = () => fail("not_health_worker", "This number isn't registered as a Bloom 21 health worker.", 403);
 
 /**
  * Creating an account (/join → New here): details, then a PIN, then payment (lib/membership.ts).
- *   POST {step:"check", phone}  → {ok} or phone_taken, after the details screen, so nobody fills in a payment for a
- *                                 number that can't be used.
+ *   POST {step:"check", phone, relationship}  → {ok}, phone_taken, or not_health_worker, after the details screen, so
+ *                                 nobody fills in a payment for a number that can't be used.
+ * Health workers never sign up here (owner, 2026-12-21): their accounts come only from the server's staff lists
+ * (lib/staff.ts makes each listed number's account at start-up), so a listed number is already taken (they sign in with
+ * the staff password) and choosing "Health worker" for any other number is refused (not_health_worker); the form then
+ * offers a family account. Checked after phone_taken, so the answer never tells a staff number from a family's.
  *   POST {phone, name, relationship, city?, childSex?, childBorn?, langs?, newPin, email?, collabCode}  → a free account
  *        (plan "collab") with a correct collaboration code, signed in → {ok, next:"/sage"}. A partner's code also links
  *        the family to that partner (lib/partners.ts). With an email, a link to confirm it is sent ({emailSent}).
@@ -41,6 +46,7 @@ export async function POST(req: NextRequest) {
   if (limited(`signup:${ip}`, perVisitor, 15 * 60000)) return fail("too_many", "Too many tries. Please wait 15 minutes.", 429);
   record(`signup:${ip}`);
   if (await prisma.user.findUnique({ where: { phone }, select: { id: true } })) return TAKEN();
+  if (body.relationship === "health_worker") return NOT_WORKER();
   if (body.step === "check") return NextResponse.json({ ok: true });
 
   const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -49,10 +55,10 @@ export async function POST(req: NextRequest) {
   const cityRaw = String(body.city || "").trim().slice(0, 60);
   const city = cityRaw ? cityInfo(cityRaw)?.name ?? cityRaw : null;
   const langs = parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : body.langs);
-  // The child's sex and birth month: the family's community tag (lib/community-tag.ts). Not asked of health workers.
+  // The child's sex and birth month: the family's community tag (lib/community-tag.ts).
   const childSex = body.childSex === "male" || body.childSex === "female" ? body.childSex : null;
   const childBorn = parseBornMonth(body.childBorn);
-  if (relationship !== "health_worker" && (!childSex || !childBorn)) return fail("child_info", "Please choose your child's sex and birth month.", 400);
+  if (!childSex || !childBorn) return fail("child_info", "Please choose your child's sex and birth month.", 400);
   const newPin = String(body.newPin ?? "").trim();
   if (!PIN_RE.test(newPin)) return fail("bad_pin", "Use 4 to 6 digits.", 400);
   // The recovery email, asked with the PIN (optional): checked here, saved once the family confirms the link we send.
@@ -80,8 +86,7 @@ export async function POST(req: NextRequest) {
     user = await prisma.user.create({
       data: {
         phone, name, relationship, city, language: langs ? langs.join(",") : "ur", pinHash: hashPin(newPin),
-        pinChangedAt: new Date(), lastSignInAt: new Date(),
-        ...(relationship === "health_worker" ? {} : { childSex, childBorn }),
+        pinChangedAt: new Date(), lastSignInAt: new Date(), childSex, childBorn,
         plan: free ? "collab" : "paid", partner,
         ...(choice.kind === "pay" ? { payments: { create: { method: choice.method, reference: choice.reference, amountPkr: MONTHLY_FEE_PKR } } } : {}),
       },

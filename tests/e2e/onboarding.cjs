@@ -15,6 +15,7 @@ const { BASE, DEMO, TEST_PIN, COLLAB_CODE, staffPassword, launchBrowser, userPag
 const prisma = new PrismaClient();
 const r = reporter("Onboarding & sign-in");
 const NEW_PHONE = "03215550202";
+const HW_TRY = "03215550303"; // tries to sign up as a health worker; must never get an account
 const NAME = "E2E Onboard Mother";
 const tid = (id) => `[data-testid='${id}']`;
 const click = async (page, id) => (await page.waitForSelector(tid(id), { timeout: 20000 })).evaluate((b) => b.click());
@@ -199,6 +200,9 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await click(w.page, "join-submit");
     r.check("The right PIN then signs in", await waitPath(w.page, /^\/sage$/));
     r.check("…and the earlier wrong try is forgiven", (await prisma.user.findUnique({ where: { phone: NEW_PHONE } }))?.pinFails === 0);
+    const selfHw = await w.page.evaluate(async () => (await fetch("/api/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ relationship: "health_worker" }) })).status);
+    const relNow = (await prisma.user.findUnique({ where: { phone: NEW_PHONE } }))?.relationship;
+    r.check("A family can't make itself a 'health worker' from its profile either", relNow !== "health_worker", `${selfHw} → ${relNow}`);
 
     // invalid number
     const n = await userPage(others.browser, null);
@@ -221,6 +225,47 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     await click(n.page, "join-consent");
     await click(n.page, "join-submit");
     r.check("Signing up with a number that has an account says so, before any PIN or payment", await n.page.waitForFunction(() => /already has a Bloom 21 account/.test(document.body.innerText), { polling: 300, timeout: 10000 }).then(() => true).catch(() => false) && !(await n.page.$(tid("join-pin-step"))));
+
+    // "Health worker" with a number the team hasn't added (owner, 2026-12-21): refused, and a family account offered
+    await n.page.goto(`${BASE}/join`, { waitUntil: "networkidle2" });
+    await settle();
+    await n.page.type(tid("join-name"), "E2E Not A Worker");
+    await n.page.type(tid("join-phone"), HW_TRY);
+    await click(n.page, "join-rel-health_worker");
+    const noteShown = await n.page.evaluate(() => /Added by the Bloom 21 team\? Sign in under/.test(document.body.innerText));
+    await click(n.page, "join-consent");
+    await click(n.page, "join-submit");
+    const card = await n.page.waitForSelector(tid("join-not-worker"), { timeout: 10000 }).then(() => true).catch(() => false);
+    const cardText = card ? await n.page.$eval(tid("join-not-worker"), (e) => e.innerText) : "";
+    r.check("'Health worker' with a number the team hasn't added is refused at step 1, in a short card", card && /isn't registered as a Bloom 21 health worker/.test(cardText) && /Would you like to create a family account\?/.test(cardText) && !(await n.page.$(tid("join-pin-step"))), cardText.replace(/\s+/g, " "));
+    r.check("…the note under the choice tells added health workers to sign in instead", noteShown);
+    r.check("…and no account is made", !(await prisma.user.findUnique({ where: { phone: HW_TRY } })));
+    await click(n.page, "join-family-account");
+    await n.page.waitForSelector(tid("join-details"), { timeout: 10000 });
+    await sleep(300);
+    const back = await n.page.evaluate(() => ({
+      chosen: document.querySelectorAll("[data-testid^='join-rel-'][aria-checked='true']").length,
+      name: document.querySelector("[data-testid='join-name']")?.value, phone: document.querySelector("[data-testid='join-phone']")?.value,
+      child: !!document.querySelector("[data-testid='join-child-female']"), focused: document.activeElement?.dataset?.testid,
+    }));
+    r.check("'Create a family account' brings back step 1 as a family: name and number kept, no relationship chosen, the child's questions shown", back.chosen === 0 && back.name === "E2E Not A Worker" && back.phone === HW_TRY && back.child, JSON.stringify(back));
+    r.check("…with the relationship choice focused", back.focused === "join-rel", back.focused);
+    await click(n.page, "join-child-female");
+    await n.page.select(tid("join-child-month"), "05");
+    await n.page.select(tid("join-child-year"), "2025");
+    await click(n.page, "join-submit");
+    r.check("Going on without choosing a relationship asks for one", await n.page.waitForFunction(() => /Choose your relationship to the child/.test(document.body.innerText), { polling: 300, timeout: 8000 }).then(() => true).catch(() => false) && !(await n.page.$(tid("join-pin-step"))));
+    await click(n.page, "join-rel-mother");
+    await click(n.page, "join-submit");
+    r.check("As a mother, the same number goes on to step 2 (create a PIN)", !!(await n.page.waitForSelector(tid("join-pin-step"), { timeout: 10000 }).catch(() => null)));
+    const signupApi = (body) => n.page.evaluate(async (b) => {
+      const res = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+      return { status: res.status, ...(await res.json()) };
+    }, body);
+    const full = await signupApi({ phone: HW_TRY, name: "E2E Not A Worker", relationship: "health_worker", newPin: TEST_PIN, collabCode: COLLAB_CODE });
+    r.check("The server refuses a whole 'health worker' sign-up too, even with a collaboration code (403), and makes no account", full.status === 403 && full.code === "not_health_worker" && !(await prisma.user.findUnique({ where: { phone: HW_TRY } })), JSON.stringify(full));
+    const listed = await signupApi({ step: "check", phone: DEMO.healthWorker, relationship: "health_worker" });
+    r.check("A health worker the team added just hears the number has an account (sign in), like any taken number", listed.status === 409 && listed.code === "phone_taken", JSON.stringify(listed));
 
     // a health worker gives the staff password, then lands on the registry
     const hw = await userPage(others.browser, null);
@@ -250,7 +295,7 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     for (const b of [b1, b2, others]) if (b) await b.close();
     setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* ignore */ } }, 2500);
     for (const x of restore) await prisma.user.update({ where: { id: x.id }, data: { language: x.language } }).catch(() => {});
-    const gone = await prisma.user.deleteMany({ where: { phone: NEW_PHONE } }); // sessions go with it
+    const gone = await prisma.user.deleteMany({ where: { phone: { in: [NEW_PHONE, HW_TRY] } } }); // sessions go with it
     console.log(`(cleaned up ${gone.count} test account; restored ${restore.length} demo users' languages)`);
     await prisma.$disconnect();
     r.done();

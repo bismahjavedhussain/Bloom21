@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, Globe, Siren } from "lucide-react";
+import { ChevronLeft, Globe, Siren, UserX } from "lucide-react";
 import { fmt, type Msg } from "@/lib/i18n";
 import type { PaymentConfig } from "@/lib/membership";
 import { S } from "@/lib/i18n/strings";
@@ -29,7 +29,7 @@ const RELS: { value: string; label: Msg }[] = [
 ];
 const API_ERRORS: Record<string, Msg> = {
   bad_phone: O.errPhone, too_many: O.errTooMany, staff_not_set_up: O.errStaffNotSetUp, bad_pin: O.errPinFormat,
-  child_info: O.errChildBorn, bad_name: O.errName, phone_taken: O.errPhoneTaken, wrong_login: O.errWrongLogin,
+  child_info: O.errChildBorn, bad_name: O.errName, phone_taken: O.errPhoneTaken, wrong_login: O.errWrongLogin, not_health_worker: O.notWorker,
   bad_collab: M.errCodeWrong, bad_reference: M.errReference, method_unavailable: M.errUnavailable, payment_required: M.errUnavailable,
 };
 /** An error from the server, with its numbers filled in (minutes locked). */
@@ -47,6 +47,9 @@ const validPhone = (p: string) => /^03\d{9}$/.test(p.replace(/[^\d+]/g, "").repl
  *   (lib/membership.ts) → /api/auth/signup. With a code the family lands in Sage; with a payment they land on
  *   /membership until the team confirms it. The email is saved once the family confirms the link sent to it
  *   (/verify-email). startWith "back" (/join?have=1) opens on "I have an account".
+ *   Health workers never sign up (owner, 2026-12-21): the team adds their numbers (lib/staff.ts) and they sign in with
+ *   the staff password. Choosing "Health worker" here with any other number gets not_health_worker at step 1: a short
+ *   card says so and offers "Create a family account", which brings back step 1 with no relationship chosen.
  * "Read the privacy policy" opens it in a sheet on this page (owner, 2026-12-18: on an iPhone the link's new tab came
  * back as a fresh sign-up page, and everything typed seemed lost).
  */
@@ -72,12 +75,31 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
   const [errs, setErrs] = useState<Record<string, Msg | null>>({});
   const [formErr, setFormErr] = useState<Msg | null>(null);
   const [busy, setBusy] = useState(false);
+  // "Health worker" chosen for a number the team hasn't added: the card instead of the form, then the family form
+  const [notWorker, setNotWorker] = useState(false);
+  const [focusRel, setFocusRel] = useState(false);
   const pinRef = useRef<HTMLInputElement>(null);
+  const relRef = useRef<HTMLDivElement>(null);
+  const familyRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (step === "pin") pinRef.current?.focus();
     if (step !== "details") window.scrollTo({ top: 0 });
   }, [step]);
+  useEffect(() => {
+    if (notWorker) { window.scrollTo({ top: 0 }); familyRef.current?.focus(); }
+  }, [notWorker]);
+  useEffect(() => {
+    if (!focusRel || !relRef.current) return;
+    relRef.current.scrollIntoView({ block: "center" });
+    relRef.current.focus({ preventScroll: true });
+    setFocusRel(false);
+  }, [focusRel]);
+
+  /** From the "not a registered health worker" card back to step 1, as a family: the relationship is chosen again. */
+  function toFamily() {
+    setNotWorker(false); setRel(""); setErrs({}); setFormErr(null); setFocusRel(true);
+  }
 
   const post = async (url: string, body: Record<string, unknown>) => {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -91,6 +113,7 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
     const e: Record<string, Msg | null> = {
       phone: validPhone(phone) ? null : O.errPhone,
       name: isNew && !name.trim() ? O.errName : null,
+      rel: isNew && !rel ? O.errRel : null,
       childSex: isNew && asksChild && !childSex ? O.errChildSex : null,
       childBorn: isNew && asksChild && !parseBornMonth(childBorn) ? O.errChildBorn : null,
       consent: isNew && !consent ? O.errConsent : null,
@@ -123,8 +146,13 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
     if (!checkDetails()) return;
     setBusy(true); setFormErr(null);
     try {
-      const { ok, j } = await post("/api/auth/signup", { step: "check", phone });
-      if (!ok) { if (j.code === "phone_taken" || j.code === "bad_phone") setErrs({ phone: apiError(j) }); else setFormErr(apiError(j)); return; }
+      const { ok, j } = await post("/api/auth/signup", { step: "check", phone, relationship: rel });
+      if (!ok) {
+        if (j.code === "not_health_worker") setNotWorker(true);
+        else if (j.code === "phone_taken" || j.code === "bad_phone") setErrs({ phone: apiError(j) });
+        else setFormErr(apiError(j));
+        return;
+      }
       setPin(""); setPin2(""); setErrs({}); setStep("pin");
     } catch { setFormErr(S.common.serverDown); } finally { setBusy(false); }
   }
@@ -148,7 +176,8 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
       });
       if (!ok) {
         // send the family back to the step the problem is on
-        if (["phone_taken", "bad_phone", "bad_name", "child_info"].includes(j.code)) {
+        if (j.code === "not_health_worker") { setStep("details"); setNotWorker(true); }
+        else if (["phone_taken", "bad_phone", "bad_name", "child_info"].includes(j.code)) {
           setStep("details");
           setErrs({ [j.code === "bad_name" ? "name" : j.code === "child_info" ? "childBorn" : "phone"]: apiError(j) });
         } else if (j.code === "bad_pin") { setStep("pin"); setErrs({ pin: O.errPinFormat }); }
@@ -180,7 +209,16 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
         {isNew && <p className="mt-2 text-footnote font-semibold text-ink-2" data-testid="join-step"><T s={fmt(O.stepOf, { n: stepN })} /></p>}
       </div>
 
-      {step === "details" ? (
+      {step === "details" && isNew && notWorker ? (
+        <div className="mt-6 space-y-4" data-testid="join-not-worker">
+          <div role="alert" className="rounded-2xl bg-surface p-5 text-center shadow-[var(--shadow-card)]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sky-tint" aria-hidden="true"><UserX size={24} /></span>
+            <p className="mt-3 text-headline font-bold"><T s={O.notWorker} variant="stack" /></p>
+            <p className="mt-1 text-subhead text-ink-2"><T s={O.notWorkerAsk} variant="stack" /></p>
+          </div>
+          <Button ref={familyRef} type="button" size="lg" full onClick={toFamily} data-testid="join-family-account"><T s={O.familyAccount} /></Button>
+        </div>
+      ) : step === "details" ? (
         <form onSubmit={isNew ? toPin : signIn} className="mt-6 space-y-4" noValidate data-testid="join-details">
           <Segmented label={tx(isNew ? O.joinTitleNew : O.joinTitleBack)} value={mode} onChange={(v) => { setMode(v); setErrs({}); setFormErr(null); setPin(""); }}
             options={[{ value: "new", label: <T s={O.newAccount} />, testId: "mode-new" }, { value: "back", label: <T s={O.haveAccount} />, testId: "mode-back" }]} />
@@ -192,10 +230,11 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
             value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="0300 1234567" dir="ltr" data-testid="join-phone" />
           {isNew ? (
             <>
-              <Field label={<T s={O.relationship} />}>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tx(O.relationship)}>
+              <Field label={<T s={O.relationship} />} error={errs.rel && <T s={errs.rel} />}>
+                <div ref={relRef} tabIndex={-1} className="flex flex-wrap gap-2 rounded-xl outline-offset-4" role="radiogroup" aria-label={tx(O.relationship)} data-testid="join-rel">
                   {RELS.map((r) => (
-                    <button key={r.value} type="button" role="radio" aria-checked={rel === r.value} onClick={() => setRel(r.value)}
+                    <button key={r.value} type="button" role="radio" aria-checked={rel === r.value} onClick={() => { setRel(r.value); setErrs((e) => ({ ...e, rel: null })); }}
+                      data-testid={`join-rel-${r.value}`}
                       className={cx("press min-h-11 rounded-full px-4 font-medium", rel === r.value ? "chip-on" : "bg-grouped text-ink")}>
                       <T s={r.label} />
                     </button>

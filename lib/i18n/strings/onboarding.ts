@@ -33,11 +33,16 @@ export const onboarding = {
   relGrandparent: { en: "Grandparent", roman: "Dada / Nana", ur: "دادا / نانا" },
   relOther: { en: "Other family", roman: "Khandan ka koi aur", ur: "خاندان کا کوئی اور" },
   relWorker: { en: "Health worker", roman: "Health worker", ur: "ہیلتھ ورکر" },
+  // Health workers never sign up: the team adds their numbers (lib/staff.ts), then they sign in with the staff password
   workerNote: {
-    en: "Health workers: registry access is set up by your programme team after you join.",
-    roman: "Health workers: registry ki ijazat aap ki programme team join karne ke baad degi.",
-    ur: "ہیلتھ ورکرز: رجسٹری کی اجازت آپ کی پروگرام ٹیم شمولیت کے بعد دے گی۔",
+    en: "Added by the Bloom 21 team? Sign in under “I have an account” with your staff password.",
+    roman: "Bloom 21 team ne aap ka number shamil kiya hai? “Mera account hai” mein staff password se sign in karein.",
+    ur: "کیا بلوم 21 ٹیم نے آپ کا نمبر شامل کیا ہے؟ ”میرا اکاؤنٹ ہے“ میں اسٹاف پاس ورڈ سے سائن اِن کریں۔",
   },
+  notWorker: { en: "This number isn't registered as a Bloom 21 health worker.", roman: "Yeh number Bloom 21 mein health worker ke taur par register nahi hai.", ur: "یہ نمبر بلوم 21 میں ہیلتھ ورکر کے طور پر رجسٹر نہیں ہے۔" },
+  notWorkerAsk: { en: "Would you like to create a family account?", roman: "Kya aap khandani account banana chahenge?", ur: "کیا آپ خاندانی اکاؤنٹ بنانا چاہیں گے؟" },
+  familyAccount: { en: "Create a family account", roman: "Khandani account banayein", ur: "خاندانی اکاؤنٹ بنائیں" },
+  errRel: { en: "Choose your relationship to the child.", roman: "Bachay se apna rishta chunein.", ur: "بچے سے اپنا رشتہ چنیں۔" },
   city: { en: "City or town", roman: "Shehar", ur: "شہر" },
   cityHint: { en: "Helps Bloom 21 suggest the nearest hospitals.", roman: "Is se Bloom 21 qareebi hospital bata sakega.", ur: "اس سے بلوم 21 قریبی ہسپتال بتا سکے گا۔" },
   consent: {

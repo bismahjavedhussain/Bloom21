@@ -6,7 +6,8 @@ import { cityInfo } from "@/lib/geo";
 import { parseBornMonth } from "@/lib/community-tag";
 
 export const runtime = "nodejs";
-const RELATIONSHIPS = ["mother", "father", "grandparent", "other", "health_worker"];
+// No "health_worker": that comes only with a staff account (lib/staff.ts), never from a family's own profile.
+const RELATIONSHIPS = ["mother", "father", "grandparent", "other"];
 
 /**
  * PATCH {name?, city?, relationship?, childSex?, childBorn?, install?}: the signed-in user's own profile. Roles can't be
