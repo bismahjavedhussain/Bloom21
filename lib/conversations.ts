@@ -21,7 +21,7 @@ export interface HistoryUser { id: string; role: "user"; text: string; photo: bo
 export interface HistorySage {
   id: string; role: "assistant"; createdAt: string;
   texts: Partial<Record<Lang, string>>; emergency: Partial<Record<Lang, string>>;
-  meta: Record<string, unknown> | null; tookMs?: number; failedLangs: Lang[]; question?: string;
+  meta: Record<string, unknown> | null; tookMs?: number; cited?: number[]; failedLangs: Lang[]; question?: string;
 }
 export type HistoryMsg = HistoryUser | HistorySage;
 
@@ -68,9 +68,9 @@ export async function listConversations(userId: string, key: Key, take = 100): P
 export function toHistorySage(stored: Message, question: string | undefined, key: Key): HistorySage {
   const open = (s: string | null) => unseal(key, s);
   const m = { ...stored, content: open(stored.content) ?? "", view: open(stored.view), triage: open(stored.triage), sources: open(stored.sources), texts: open(stored.texts) };
-  const view = parse<{ texts?: Partial<Record<Lang, string>>; emergency?: Partial<Record<Lang, string>>; meta?: Record<string, unknown>; tookMs?: number; failedLangs?: Lang[] }>(m.view);
+  const view = parse<{ texts?: Partial<Record<Lang, string>>; emergency?: Partial<Record<Lang, string>>; meta?: Record<string, unknown>; tookMs?: number; cited?: number[]; failedLangs?: Lang[] }>(m.view);
   if (view) {
-    return { id: m.id, role: "assistant", createdAt: m.createdAt.toISOString(), question, texts: view.texts ?? {}, emergency: view.emergency ?? {}, meta: view.meta ?? null, tookMs: view.tookMs, failedLangs: view.failedLangs ?? [] };
+    return { id: m.id, role: "assistant", createdAt: m.createdAt.toISOString(), question, texts: view.texts ?? {}, emergency: view.emergency ?? {}, meta: view.meta ?? null, tookMs: view.tookMs, cited: view.cited, failedLangs: view.failedLangs ?? [] };
   }
   // Saved before the history existed: rebuild from the old columns.
   const lang: Lang = isLang(m.lang) ? m.lang : "en";

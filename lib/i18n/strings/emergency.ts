@@ -24,6 +24,10 @@ export const emergency = {
   signBleed: { en: "Has unusual bruises or bleeding, or looks very pale", roman: "Bila wajah neelay nishan ya khoon aaye, ya rang bohat zard ho", ur: "بلاوجہ نیلے نشان یا خون آئے، یا رنگ بہت زرد ہو" },
   signNeck: { en: "Has neck pain with new weakness or trouble walking", roman: "Gardan mein dard ho aur achanak kamzori ya chalne mein mushkil", ur: "گردن میں درد ہو اور اچانک کمزوری یا چلنے میں مشکل" },
   signChoke: { en: "Is choking, or something is stuck in the throat", roman: "Gala phans jaye ya gale mein kuch atak jaye", ur: "گلا پھنس جائے یا گلے میں کچھ اٹک جائے" },
+  signSwallowed: { en: "Has swallowed a battery, a magnet, a coin, a chemical or too much medicine", roman: "Bachay ne battery, magnet, sikka, koi chemical ya zyada dawai nigal li ho", ur: "بچے نے بیٹری، مقناطیس، سکہ، کوئی کیمیکل یا زیادہ دوا نگل لی ہو" },
+  signHead: { en: "Has hit their head and vomits, is very sleepy or confused, or was knocked out", roman: "Sar par chot lagi ho aur ulti kare, bohat ghunoodgi mein ho, uljha hua lage ya behosh hua ho", ur: "سر پر چوٹ لگی ہو اور الٹی کرے، بہت غنودگی میں ہو، الجھا ہوا لگے یا بے ہوش ہوا ہو" },
+  signBurn: { en: "Has a large or deep burn, or a burn on the face or from a chemical or electricity", roman: "Bara ya gehra jal gaya ho, chehra jal gaya ho, ya chemical ya bijli se jala ho", ur: "بڑا یا گہرا جل گیا ہو، چہرہ جل گیا ہو، یا کیمیکل یا بجلی سے جلا ہو" },
+  signWater: { en: "Was under water or got an electric shock, even if they seem well again", roman: "Paani mein dooba ho ya bijli ka jhatka laga ho, chahe ab theek lag raha ho", ur: "پانی میں ڈوبا ہو یا بجلی کا جھٹکا لگا ہو، چاہے اب ٹھیک لگ رہا ہو" },
   tellDoctor: {
     en: "At the hospital, say your child has Down syndrome, and bring any heart scan (echo) reports.",
     roman: "Hospital mein batayein ke bachay ko Down syndrome hai, aur dil ke scan (Echo) ki report saath le jayein.",

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, CircleAlert, Droplet, HeartPulse, Moon, PersonStanding, Phone, Siren, Stethoscope, Sun, Thermometer, Wind, Zap, type LucideIcon } from "lucide-react";
+import { BatteryWarning, Brain, ChevronRight, CircleAlert, Droplet, Flame, HeartPulse, Moon, PersonStanding, Phone, Siren, Stethoscope, Sun, Thermometer, Waves, Wind, Zap, type LucideIcon } from "lucide-react";
 import { sessionUserIfReachable } from "@/lib/auth";
 import { S } from "@/lib/i18n/strings";
 import type { Msg } from "@/lib/i18n";
@@ -13,6 +13,7 @@ const E = S.emergency;
 const SIGNS: [LucideIcon, Msg][] = [
   [Wind, E.signBlue], [HeartPulse, E.signFeed], [CircleAlert, E.signGut], [Thermometer, E.signFever], [Zap, E.signFits],
   [Moon, E.signWake], [Sun, E.signYellow], [Droplet, E.signBleed], [PersonStanding, E.signNeck], [CircleAlert, E.signChoke],
+  [BatteryWarning, E.signSwallowed], [Brain, E.signHead], [Flame, E.signBurn], [Waves, E.signWater],
 ];
 
 /**

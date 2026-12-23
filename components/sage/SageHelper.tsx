@@ -20,6 +20,7 @@ import { isNetworkError, isOffline, newId } from "@/components/outbox";
 import { KEYS } from "@/components/storage";
 import { AnswerCard } from "./AnswerCard";
 import { MicButton, MicStatus } from "./MicControls";
+import { useQuestionsLeft } from "./QuestionsLeft";
 import { streamAnswer } from "./stream";
 import type { ChatMsg, SageMsg } from "./types";
 
@@ -131,6 +132,7 @@ function MiniChat({ page, childId, onClose }: { page: AppPage; childId: string |
   const [busy, setBusy] = useState(false);
   const [convId, setConvId] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState<string | null>(null);
+  const { note: leftNote, setLeft } = useQuestionsLeft();
   const [micLang, setMicLang] = useState<"ur" | "en">(primary === "en" ? "en" : "ur");
   const endRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -159,7 +161,7 @@ function MiniChat({ page, childId, onClose }: { page: AppPage; childId: string |
       return;
     }
     if (tri.level === "emergency") {
-      update(aid, (m) => ({ ...m, pending: false, emergency: fromEntries(langs, (l) => emergencyMessage(tri, l)), texts: fromEntries(langs, (l) => doctorBriefing(tri, l, null)) }));
+      update(aid, (m) => ({ ...m, pending: false, emergency: fromEntries(langs, (l) => emergencyMessage(tri, l)), texts: fromEntries(langs, (l) => doctorBriefing(tri, l, { said: q })) }));
       return;
     }
     update(aid, (m) => ({ ...m, pending: false, texts: fromEntries(langs, (l) => H.offline[l]) }));
@@ -177,18 +179,23 @@ function MiniChat({ page, childId, onClose }: { page: AppPage; childId: string |
     const say = viaVoice && speakBack();
     setBusy(true);
     let primaryText = "";
+    let main: Lang = primary, hear: Lang = speakLang; // the answer's language and the one read aloud (as in SageChat)
     try {
       await streamAnswer({ message: q, conversationId: convId, childId, voice: viaVoice, langs, page }, {
-        onConversation: setConvId,
-        onMeta: (meta) => update(aid, (m) => ({ ...m, meta, pendingLangs: meta.langs.slice(1) })),
-        onEmergency: (l, t) => { update(aid, (m) => ({ ...m, emergency: { ...m.emergency, [l]: t } })); if (say && l === speakLang) enqueueSpeech(t, speakLang); },
-        onToken: (t) => { primaryText += t; update(aid, (m) => ({ ...m, texts: { ...m.texts, [primary]: (m.texts[primary] || "") + t } })); },
+        onConversation: (id, left) => { setConvId(id); setLeft(left ?? null); },
+        onMeta: (meta) => {
+          main = meta.langs[0] ?? primary;
+          hear = meta.langs.includes(speakLang) ? speakLang : main;
+          update(aid, (m) => ({ ...m, meta, pendingLangs: meta.langs.slice(1) }));
+        },
+        onEmergency: (l, t) => { update(aid, (m) => ({ ...m, emergency: { ...m.emergency, [l]: t } })); if (say && l === hear) enqueueSpeech(t, hear); },
+        onToken: (t) => { primaryText += t; update(aid, (m) => ({ ...m, texts: { ...m.texts, [main]: (m.texts[main] || "") + t } })); },
         onLangDone: (l, ok, t) => update(aid, (m) => ({ ...m, pendingLangs: m.pendingLangs.filter((x) => x !== l), failedLangs: ok ? m.failedLangs : [...m.failedLangs, l], texts: ok && t ? { ...m.texts, [l]: t } : m.texts })),
-        onDone: (ev) => update(aid, (m) => ({ ...m, pending: false, pendingLangs: [], tookMs: ev.tookMs, texts: { ...m.texts, ...(ev.texts || {}) } })),
+        onDone: (ev) => update(aid, (m) => ({ ...m, pending: false, pendingLangs: [], tookMs: ev.tookMs, cited: ev.cited, texts: { ...m.texts, ...(ev.texts || {}) } })),
         onError: () => update(aid, (m) => ({ ...m, pending: false, pendingLangs: [], error: true })),
       });
       update(aid, (m) => ({ ...m, pending: false, pendingLangs: [] }));
-      if (say && primaryText && speakLang === primary) { setSpeaking(`${aid}:${primary}`); enqueueSpeech(primaryText, primary, () => setSpeaking(null)); }
+      if (say && primaryText && hear === main) { setSpeaking(`${aid}:${main}`); enqueueSpeech(primaryText, main, () => setSpeaking(null)); }
     } catch (e) {
       if (isNetworkError(e)) answerOffline(q, aid);
       else update(aid, (m) => ({ ...m, pending: false, pendingLangs: [], error: true }));
@@ -267,6 +274,7 @@ function MiniChat({ page, childId, onClose }: { page: AppPage; childId: string |
             <Mic size={12} aria-hidden="true" /><span lang="en">English</span>
           </button>
           <span className="ms-auto text-ink-2"><T s={H.emergencyLine} /></span>
+          {leftNote && <span className="w-full px-1 text-ink-2">{leftNote}</span>}
           <MicStatus v={voice} micLang={micLang} idPrefix="helper-" />
         </div>
       </div>

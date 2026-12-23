@@ -145,15 +145,34 @@ export async function search(queries: string[], k = 6): Promise<Hit[]> {
   for (const l of lists) for (const [id, v] of l.scores) fused.set(id, (fused.get(id) || 0) + l.w * v);
 
   const byId = new Map(index.chunks.map((c) => [c.id, c]));
+  const hit = (c: Indexed, score: number): Hit => ({ id: c.id, docId: c.docId, title: c.title, titleUr: c.titleUr, category: c.category, urgency: c.urgency, section: c.section, text: c.text, sources: c.sources, score });
+  // The home-care guides (knowledge/en/home-*.md: what to do at home until a specialist can be reached) are what a
+  // parent can act on, so they get a small head start over background articles on the same subject.
+  for (const [id, v] of fused) if (isGuide(byId.get(id)!.docId)) fused.set(id, v * GUIDE_BOOST);
   const perDoc = new Map<string, number>();
+  let faqs = 0;
   const out: Hit[] = [];
   for (const [id, score] of [...fused.entries()].sort((a, b) => b[1] - a[1])) {
     const c = byId.get(id)!;
     const n = perDoc.get(c.docId) || 0;
     if (n >= 2) continue; // diversity: at most 2 chunks per article
+    // FAQ answers are short summaries that match a question's words almost exactly: more than 2 crowd out the articles.
+    if (c.category === "faq" && ++faqs > 2) continue;
     perDoc.set(c.docId, n + 1);
-    out.push({ id: c.id, docId: c.docId, title: c.title, titleUr: c.titleUr, category: c.category, urgency: c.urgency, section: c.section, text: c.text, sources: c.sources, score });
+    out.push(hit(c, score));
     if (out.length >= k) break;
+  }
+  // The best guide always comes with its "What to do at home today" part, whichever part matched: without it the answer
+  // has the topic but not the steps.
+  const guide = out.slice(0, 4).find((h) => isGuide(h.docId));
+  const steps = guide && index.chunks.find((c) => c.docId === guide.docId && c.section.includes(HOME_STEPS));
+  if (guide && steps && !out.some((h) => h.id === steps.id)) {
+    if (out.length >= k) out.pop();
+    out.splice(out.indexOf(guide), 0, hit(steps, guide.score));
   }
   return out;
 }
+
+const GUIDE_BOOST = 1.15;
+const HOME_STEPS = "What to do at home today"; // the heading every guide has (scripts/test-followup.ts)
+const isGuide = (docId: string) => docId.startsWith("home-");

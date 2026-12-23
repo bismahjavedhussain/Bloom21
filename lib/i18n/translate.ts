@@ -130,7 +130,7 @@ Output ONLY the translation, with no notes.`;
         { role: "user", content: example[from] },
         { role: "assistant", content: example[to] },
         { role: "user", content: text },
-      ], { maxTokens: 900, temperature: attempt === 0 ? 0.2 : 0, light: true, ...(attempt === 2 ? { model: backup } : {}) })).trim();
+      ], { maxTokens: 1600, temperature: attempt === 0 ? 0.2 : 0, light: true, ...(attempt === 2 ? { model: backup } : {}) })).trim();
       // The same script guard as Sage's answers (stray accents or Urdu letters in Roman Urdu, and so on).
       if (process.env.SCRIPT_GUARD !== "off") out = fixScript(out, to);
     } catch (e) {

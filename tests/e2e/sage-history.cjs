@@ -31,6 +31,16 @@ async function goTab(page, id, path) {
   await page.waitForFunction((p) => location.pathname === p, { polling: 200, timeout: 60000 }, path);
   await sleep(800);
 }
+/** Slow internet for the saved chats: each request for one waits `ms`. Returns a function that ends it. */
+async function slowChats(page, ms) {
+  const onRequest = (q) => {
+    const go = () => q.continue().catch(() => {});
+    if (q.method() === "GET" && /\/api\/conversations\/[^/]+$/.test(q.url())) setTimeout(go, ms); else go();
+  };
+  await page.setRequestInterception(true);
+  page.on("request", onRequest);
+  return async () => { await sleep(ms + 500); page.off("request", onRequest); await page.setRequestInterception(false); };
+}
 const texts = (page, id) => page.$$eval(tid(id), (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim()));
 
 (async () => {
@@ -62,6 +72,7 @@ const texts = (page, id) => page.$$eval(tid(id), (els) => els.map((e) => e.inner
     await sleep(1500); // the question is on its way; Sage has not finished
     await goTab(P.page, "child", "/child");
     await sleep(2000);
+    const endSlow = await slowChats(P.page, 3000);
     await goTab(P.page, "sage", "/sage");
     const waitingOrDone = await P.page.waitForFunction(() => document.querySelectorAll('[data-testid="user-msg"]').length >= 2, { polling: 300, timeout: 20000 }).then(() => true).catch(() => false);
     const a2 = await answered(P.page, 2);
@@ -73,6 +84,8 @@ const texts = (page, id) => page.$$eval(tid(id), (els) => els.map((e) => e.inner
     // 3. An emergency in a new chat comes back too (fixed text, coral card)
     await domClick(P.page, tid("sage-new"));
     await P.page.waitForSelector(tid("sage-welcome"), { timeout: 10000 });
+    await endSlow();
+    r.check("New chat stays a new chat, though a late reply about the old one arrives (slow internet)", !!(await P.page.$(tid("sage-welcome"))), (await texts(P.page, "user-msg")).join(" | ").slice(0, 80));
     await ask(P.page, `${MARK} my baby's lips are blue and he is breathing very fast`);
     await P.page.waitForSelector(tid("sage-emergency"), { timeout: 30000 });
     await answered(P.page, 1, 60000);
@@ -101,6 +114,15 @@ const texts = (page, id) => page.$$eval(tid(id), (els) => els.map((e) => e.inner
     const left = await P.page.$$eval(tid("chat-item"), (els) => els.map((e) => e.dataset.conversationId));
     r.check("A chat can be deleted (gone from the list and from the database)", !left.includes(mine[0]?.id) && !(await prisma.conversation.findUnique({ where: { id: mine[0]?.id || "x" } })));
     await P.page.keyboard.press("Escape");
+
+    // 5b. Slow internet: she comes back and asks before the old chat has loaded. Her question must stay on screen.
+    const endSlow2 = await slowChats(P.page, 3000);
+    await goTab(P.page, "doctors", "/doctors");
+    await goTab(P.page, "sage", "/sage");
+    await ask(P.page, `${MARK} he is having a fit right now`);
+    await endSlow2();
+    const onScreen = await texts(P.page, "user-msg");
+    r.check("A question asked before the old chat has loaded isn't replaced by it", onScreen.length === 1 && /fit right now/.test(onScreen[0]) && !!(await P.page.$(tid("sage-emergency"))), onScreen.join(" | ").slice(0, 120));
 
     // 6. Privacy: only the parent can see her chats
     const status = (page, url, method = "GET") => page.evaluate(async (u, m) => (await fetch(u, { method: m })).status, url, method);

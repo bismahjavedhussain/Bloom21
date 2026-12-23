@@ -5,7 +5,7 @@ import { fmt, LANG_META, same, type Lang, type Msg } from "@/lib/i18n";
 import type { HistoryMsg } from "@/lib/conversations";
 import { S } from "@/lib/i18n/strings";
 // The danger-sign rules are plain code with no AI, so they also run on the phone when there is no internet.
-import { triageRules, emergencyMessage, doctorBriefing, ifNowMessage } from "@/lib/agent/triage";
+import { triageRules, emergencyMessage, doctorBriefing, feverLine, ifNowMessage } from "@/lib/agent/triage";
 import { T, useTx } from "@/components/i18n/T";
 import { useLangs } from "@/components/i18n/LangProvider";
 import { SageSprout } from "@/components/ui/Brand";
@@ -26,6 +26,7 @@ import { Switch } from "@/components/ui/Switch";
 import { AnswerCard } from "./AnswerCard";
 import { ChatHistory, ChatHistoryPanel } from "./ChatHistory";
 import { MicButton, MicStatus } from "./MicControls";
+import { useQuestionsLeft } from "./QuestionsLeft";
 import { streamAnswer } from "./stream";
 import type { ChatMsg, Meta, SageMsg } from "./types";
 
@@ -54,7 +55,7 @@ const SUGGEST: Record<MomentId | "none", Suggest[]> = {
 function fromHistory(list: HistoryMsg[]): ChatMsg[] {
   return list.map((m): ChatMsg => m.role === "user"
     ? { id: m.id, role: "user", text: m.text, photoNote: m.photo }
-    : { id: m.id, role: "assistant", texts: m.texts, emergency: m.emergency, pendingLangs: [], failedLangs: m.failedLangs, meta: (m.meta as Meta | null) ?? undefined, tookMs: m.tookMs, question: m.question });
+    : { id: m.id, role: "assistant", texts: m.texts, emergency: m.emergency, pendingLangs: [], failedLangs: m.failedLangs, meta: (m.meta as Meta | null) ?? undefined, tookMs: m.tookMs, cited: m.cited, question: m.question });
 }
 
 const G = S.sage;
@@ -150,6 +151,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [imageErr, setImageErr] = useState(false);
+  const { note: leftNote, setLeft } = useQuestionsLeft();
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
@@ -212,19 +214,26 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
     setAnswering(c.answering && last?.role === "user");
     remember(c.id);
   }, [langs, childOptions]);
+  // Goes up with every new chat, opened chat and question. On a slow connection, a late reply about the chat before
+  // must not come back over what the parent did since (tests/e2e/sage-history.cjs).
+  const turn = useRef(0);
   const openConversation = useCallback(async (id: string, quiet = false) => {
+    const mine = ++turn.current;
     setOpenErr(null);
     const r = await fetch(`/api/conversations/${id}`).catch(() => null);
+    if (mine !== turn.current) return false;
     if (!r || !r.ok) {
       if (r?.status === 404) forget(); // deleted, or not this person's
       if (!quiet) setOpenErr(G.chatOpenFailed);
       return false;
     }
+    const c = (await r.json()).conversation;
+    if (mine !== turn.current) return false;
     stopSpeaking(); setSpeaking(null);
-    show((await r.json()).conversation);
+    show(c);
     return true;
   }, [show]);
-  function newChat() { stopSpeaking(); setSpeaking(null); forget(); setMsgs([]); setConvId(null); setAnswering(false); setOpenErr(null); }
+  function newChat() { turn.current++; stopSpeaking(); setSpeaking(null); forget(); setMsgs([]); setConvId(null); setAnswering(false); setOpenErr(null); }
   // Coming back to the Sage tab: reopen the conversation that was on screen (unless a new question came with the link,
   // or questions asked offline are waiting to be sent).
   useEffect(() => {
@@ -237,11 +246,12 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
   // The parent left while Sage was answering: the server finished it anyway; look for the saved answer.
   useEffect(() => {
     if (!answering || !convId) return;
-    const t0 = Date.now();
+    const t0 = Date.now(), mine = turn.current;
     const iv = setInterval(async () => {
       const r = await fetch(`/api/conversations/${convId}`).catch(() => null);
       if (!r?.ok) return;
       const c = (await r.json()).conversation;
+      if (mine !== turn.current) return;
       const done = c.messages[c.messages.length - 1]?.role === "assistant";
       if (done || !c.answering || Date.now() - t0 > 5 * 60_000) show({ ...c, answering: false });
     }, 2500);
@@ -302,14 +312,18 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
     const crisis = !!q && isParentCrisis(q);
     if (tri?.level === "emergency" || crisis) {
       const emergency = fromEntries(langs, (l) => [tri?.level === "emergency" ? emergencyMessage(tri, l) : "", crisis ? parentSupportMessage(l, false) : ""].filter(Boolean).join("\n\n"));
-      const texts = tri?.level === "emergency" ? fromEntries(langs, (l) => doctorBriefing(tri, l, null)) : {};
+      const texts = tri?.level === "emergency" ? fromEntries(langs, (l) => doctorBriefing(tri, l, { said: q, ageMonths: childOptions.find((c) => c.id === cid)?.ageMonths })) : {};
       update(aid, (m) => ({ ...m, pending: false, queued: false, emergency, texts, pendingLangs: [], failedLangs: [] }));
       if (say) enqueueSpeech(emergency[speakLang] || emergency[primary]!, speakLang);
       return; // fully answered on the phone: nothing to send later
     }
     const warn = q && !crisis ? warningSigns(q).signs[0] : undefined;
-    // A question about danger signs (triage.ts tier 3): the fixed "if this is happening right now" line, even offline.
-    const note = (l: Lang) => (warn ? WARNING_TEXT[warn][l] + "\n\n" : tri?.asked?.length ? ifNowMessage(tri.asked, l) + "\n\n" : "");
+    // A question about danger signs (triage.ts tier 3): the fixed "if this is happening right now" line, even offline. A
+    // fever with no age known: the fixed line about babies under 3 months.
+    const note = (l: Lang) => {
+      const line = warn ? WARNING_TEXT[warn][l] : tri?.asked?.length ? ifNowMessage(tri.asked, l) : crisis ? "" : feverLine(q, childOptions.find((c) => c.id === cid)?.ageMonths, l);
+      return line ? line + "\n\n" : "";
+    };
     update(aid, (m) => ({ ...m, pending: false, queued: true, texts: fromEntries(langs, (l) => note(l) + offlineNote(l, tri?.level === "urgent" || !!warn, hadPhoto)), pendingLangs: [], failedLangs: [] }));
     if (say && warn) enqueueSpeech(WARNING_TEXT[warn][speakLang], speakLang);
     if (q) setQueue((xs) => [...xs, { q, aid, at: Date.now(), childId: cid }]);
@@ -319,6 +333,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
     const q = text.trim();
     const photo = image;
     if ((!q && !photo) || busy || answering) return;
+    turn.current++;
     stopSpeaking(); setSpeaking(null);
     setInput(""); setImage(null);
     const uid = newId(), aid = newId();
@@ -334,11 +349,17 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
     setBusy(true);
     update(aid, (m) => ({ ...m, pending: true, queued: false, texts: {}, emergency: {}, pendingLangs: [], failedLangs: [], error: false }));
     let primaryText = "";
+    // The answer's language: the one the parent wrote in, which can differ from the screen's (lib/agent/lang.ts answerLang).
+    let main: Lang = primary;
+    let hear: Lang = speakLang; // the one read aloud
     const voice = say; // below: whether Sage speaks this answer
+    const mine = turn.current;
     try {
       await streamAnswer({ message: q, image: photo, conversationId: convId, childId: cid || null, voice: viaVoice, langs, moment, translateEn: showTranslate && translateEn }, {
-        onConversation: (id) => { setConvId(id); remember(id); },
+        onConversation: (id, left) => { setLeft(left ?? null); if (mine === turn.current) { setConvId(id); remember(id); } },
         onMeta: (meta) => {
+          main = meta.langs[0] ?? primary;
+          hear = meta.langs.includes(speakLang) ? speakLang : main;
           update(aid, (m) => ({ ...m, meta, pendingLangs: meta.langs.slice(1) }));
           // Roman Urdu typed by an Urdu family came back in Urdu script: the parent's own bubble shows that version.
           if (meta.question) {
@@ -351,11 +372,11 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
         },
         onEmergency: (l, text) => {
           update(aid, (m) => ({ ...m, emergency: { ...m.emergency, [l]: text } }));
-          if (voice && l === speakLang) enqueueSpeech(text, speakLang); // the emergency instruction first, at once
+          if (voice && l === hear) enqueueSpeech(text, hear); // the emergency instruction first, at once
         },
         onToken: (text) => {
           primaryText += text;
-          update(aid, (m) => ({ ...m, texts: { ...m.texts, [primary]: (m.texts[primary] || "") + text } }));
+          update(aid, (m) => ({ ...m, texts: { ...m.texts, [main]: (m.texts[main] || "") + text } }));
         },
         onLangDone: (l, ok, text) => {
           update(aid, (m) => ({
@@ -363,14 +384,14 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
             failedLangs: ok ? m.failedLangs : [...m.failedLangs, l],
             texts: ok && text ? { ...m.texts, [l]: text } : m.texts,
           }));
-          if (voice && ok && text && l === speakLang && speakLang !== primary) { setSpeaking(`${aid}:${l}`); enqueueSpeech(text, speakLang, () => setSpeaking(null)); }
+          if (voice && ok && text && l === hear && hear !== main) { setSpeaking(`${aid}:${l}`); enqueueSpeech(text, hear, () => setSpeaking(null)); }
         },
-        onDone: (ev) => update(aid, (m) => ({ ...m, pending: false, pendingLangs: [], tookMs: ev.tookMs, texts: { ...m.texts, ...(ev.texts || {}) } })),
+        onDone: (ev) => update(aid, (m) => ({ ...m, pending: false, pendingLangs: [], tookMs: ev.tookMs, cited: ev.cited, texts: { ...m.texts, ...(ev.texts || {}) } })),
         onError: () => update(aid, (m) => ({ ...m, pending: false, pendingLangs: [], error: true })),
       });
       setHistoryVersion((n) => n + 1); // the chat list shows this conversation (new, or newest)
       update(aid, (m) => ({ ...m, pending: false, pendingLangs: [] }));
-      if (voice && primaryText && speakLang === primary) { setSpeaking(`${aid}:${primary}`); enqueueSpeech(primaryText, primary, () => setSpeaking(null)); }
+      if (voice && primaryText && hear === main) { setSpeaking(`${aid}:${main}`); enqueueSpeech(primaryText, main, () => setSpeaking(null)); }
     } catch (e) {
       if (isNetworkError(e)) {
         if (!isOffline()) setServerDown(true);
@@ -568,6 +589,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-footnote empty:hidden [&:not(:empty)]:mt-1.5">
           {!aloud && <span className="inline-flex items-center gap-1 text-ink-2" data-testid="aloud-off"><VolumeX size={13} aria-hidden="true" /><T s={S.common.readAloudOff} /></span>}
           <MicStatus v={voice} micLang={micLang} />
+          {leftNote}
         </div>
         <p className="mt-1 px-2 text-center text-caption text-ink-2 text-balance" data-testid="sage-disclaimer"><T s={G.sageDisclaimer} /></p>
       </div>

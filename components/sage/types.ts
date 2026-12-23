@@ -23,6 +23,8 @@ export interface Meta {
   reports?: { count: number; childId: string; childName: string | null } | null;
   /** Answered from the app guide (a "how do I use this screen" question asked of the Sage helper). */
   appHelp?: boolean;
+  /** The parent asked where to go: the Doctors tab is offered, also when the directory has no match. */
+  asksWhere?: boolean;
   /** A parent in crisis: the fixed support reply (lib/agent/parentSupport.ts). */
   parentSupport?: boolean;
 }
@@ -42,6 +44,8 @@ export interface SageMsg {
   pending?: boolean;
   error?: boolean;
   tookMs?: number;
+  /** The source numbers the answer used (a spoken answer has none in its text). */
+  cited?: number[];
   queued?: boolean;
   question?: string;
 }

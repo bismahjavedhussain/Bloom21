@@ -1,5 +1,6 @@
 import type { Lang } from "./lang";
-import { BELLY_SWOLLEN, BREATH_FAST, FEED_CHOKE, FEED_RE, FEED_SWEAT, FEED_TIRED } from "./signs";
+import { BELLY_SWOLLEN, BREATH_FAST, FEED_CHOKE, FEED_RE, FEED_SWEAT, FEED_TIRED, forRules } from "./signs";
+import { asksToPrevent, injuriesIn, type MinorInjury } from "./injuries";
 
 /**
  * Signs that are not an emergency on their own but need a check now and a doctor the same day. Rules and fixed text
@@ -9,6 +10,8 @@ import { BELLY_SWOLLEN, BREATH_FAST, FEED_CHOKE, FEED_RE, FEED_SWEAT, FEED_TIRED
  * 2026-12-13 (owner: "Is my baby breathing too fast?" got the emergency reply): breathing, feeding effort, tummy and
  * choking on feeds moved here from the emergency rules, each with what the parent can check and do at home now, and
  * the exact signs that mean go now (triage.ts header: the three tiers).
+ *
+ * 2026-12-23 (QA report): a small burn and a bump on the head, with first aid (sources: injuries.ts header).
  *
  * Sources for the breathing, feeding, tummy and choking texts:
  * - WHO IMCI: count breaths for one full minute; fast breathing is 60+ under 2 months, 50+ at 2-12 months, 40+ at
@@ -27,7 +30,9 @@ import { BELLY_SWOLLEN, BREATH_FAST, FEED_CHOKE, FEED_RE, FEED_SWEAT, FEED_TIRED
  *   eyes rolling or the child not responding.
  * Never says "normal" or "don't worry". To be reviewed by a pediatrician with the other fixed medical text.
  */
-export type WarningSign = "shivering" | "breathing" | "feeding_effort" | "feeding_choking" | "tummy";
+export type WarningSign = "shivering" | "breathing" | "feeding_effort" | "feeding_choking" | "tummy" | MinorInjury;
+/** Accidents: Sage answers with the fixed first aid itself, at once (assistant.ts), not after the AI has thought. */
+export const isAccident = (s: WarningSign | null): s is MinorInjury => s === "head_bump" || s === "small_burn";
 
 export const WARNING_TEXT: Record<WarningSign, Record<Lang, string>> = {
   shivering: {
@@ -130,55 +135,139 @@ export const WARNING_TEXT: Record<WarningSign, Record<Lang, string>> = {
       + "• پاخانے میں خون ہے، یا نومولود نے پیدائش سے اب تک پاخانہ نہیں کیا\n"
       + "ورنہ آج ہی ڈاکٹر کو دکھائیں اگر پیٹ پھولا یا سخت رہتا ہے، یا بچے نے معمول سے زیادہ دیر تک پاخانہ نہیں کیا۔ تب تک دودھ کے دوران اور بعد میں ڈکار دلوائیں، ٹانگوں کو سائیکل چلانے کی طرح نرمی سے ہلائیں، اور پیٹ پر آہستہ آہستہ گول گول (گھڑی کی سوئیوں کی سمت) مالش کریں۔",
   },
+  head_bump: {
+    en: "After a bump on the head or a fall, stay with your child for the next 24 hours and watch them closely.\n"
+      + "Go to the hospital now or call 1122 if:\n"
+      + "• your child vomits, is very sleepy or hard to wake, seems confused, or has a fit\n"
+      + "• your child was knocked out, even for a moment\n"
+      + "• the fall was from more than 1 metre, or more than 5 stairs\n"
+      + "• blood or clear fluid comes from the ear or nose, or part of the body is weak\n"
+      + "• your child has neck pain, holds the head to one side, or walks or uses the hands differently: keep the neck still (the neck bones can be less steady in Down syndrome)\n"
+      + "Otherwise have a doctor see your child today. Until then let your child rest, and hold something cold, wrapped in a cloth, on the bump for a few minutes. A tired child may sleep: you don't have to keep them awake.",
+    roman: "Sar par chot ya girne ke baad agle 24 ghante bachay ke saath rahein aur us par nazar rakhein.\n"
+      + "Abhi hospital jayein ya 1122 par call karein agar:\n"
+      + "• bacha ulti kare, bohat ghunoodgi mein ho ya mushkil se jaagay, uljha hua lage, ya daura paray\n"
+      + "• bacha thori der ke liye bhi behosh hua ho\n"
+      + "• 1 meter ya 5 seerhiyon se zyada oonchai se gira ho\n"
+      + "• kaan ya naak se khoon ya saaf paani aaye, ya jism ka koi hissa kamzor ho\n"
+      + "• gardan mein dard ho, bacha sar ek taraf rakhe, ya chalne ya haath istemal karne mein farq ho: gardan ko hilne na dein (Down syndrome mein gardan ki haddiyan kam mazboot ho sakti hain)\n"
+      + "Warna aaj hi doctor ko dikhayein. Tab tak bachay ko aaram karne dein, aur koi thandi cheez kapray mein lapet kar chot par kuch minute rakhein. Bacha thaka ho to so sakta hai: use jagaye rakhna zaroori nahi.",
+    ur: "سر پر چوٹ یا گرنے کے بعد اگلے 24 گھنٹے بچے کے ساتھ رہیں اور اس پر نظر رکھیں۔\n"
+      + "ابھی ہسپتال جائیں یا 1122 پر کال کریں اگر:\n"
+      + "• بچہ الٹی کرے، بہت غنودگی میں ہو یا مشکل سے جاگے، الجھا ہوا لگے، یا دورہ پڑے\n"
+      + "• بچہ تھوڑی دیر کے لیے بھی بے ہوش ہوا ہو\n"
+      + "• 1 میٹر یا 5 سیڑھیوں سے زیادہ اونچائی سے گرا ہو\n"
+      + "• کان یا ناک سے خون یا صاف پانی آئے، یا جسم کا کوئی حصہ کمزور ہو\n"
+      + "• گردن میں درد ہو، بچہ سر ایک طرف رکھے، یا چلنے یا ہاتھ استعمال کرنے میں فرق ہو: گردن کو ہلنے نہ دیں (ڈاؤن سنڈروم میں گردن کی ہڈیاں کم مضبوط ہو سکتی ہیں)\n"
+      + "ورنہ آج ہی ڈاکٹر کو دکھائیں۔ تب تک بچے کو آرام کرنے دیں، اور کوئی ٹھنڈی چیز کپڑے میں لپیٹ کر چوٹ پر کچھ منٹ رکھیں۔ بچہ تھکا ہو تو سو سکتا ہے: اسے جگائے رکھنا ضروری نہیں۔",
+  },
+  small_burn: {
+    en: "Cool the burn first: hold it under cool running water for 20 minutes, as soon as you can. Put nothing on it: no ice, toothpaste, oil, butter or cream.\n"
+      + "Go to the hospital now or call 1122 if:\n"
+      + "• the burn is bigger than your child's hand, or looks deep, white or charred\n"
+      + "• it is on the face, neck, genitals or bottom, or has large blisters\n"
+      + "• it came from fire, a chemical or electricity\n"
+      + "Otherwise have a doctor see the burn today. Until then take off clothing or jewellery near it (nothing that is stuck to the skin), lay clean cling film loosely over it, and don't burst blisters.",
+    roman: "Pehle jali hui jagah ko thanda karein: jitni jaldi ho sake use 20 minute thanday behte paani ke neeche rakhein. Us par kuch na lagayein: baraf, toothpaste, tel, makhan ya cream nahi.\n"
+      + "Abhi hospital jayein ya 1122 par call karein agar:\n"
+      + "• jali hui jagah bachay ke haath (ungliyon samet) se bari ho, ya gehri, safed ya kaali lage\n"
+      + "• chehre, gardan, sharmgah ya kulhon par ho, ya baray chhalay hon\n"
+      + "• aag, chemical ya bijli se jala ho\n"
+      + "Warna aaj hi doctor ko dikhayein. Tab tak us ke aas paas se kapray ya zewar utaar dein (jo jild se chipka ho use nahi), us par saaf plastic wrap halka sa rakhein, aur chhalay na phorein.",
+    ur: "پہلے جلی ہوئی جگہ کو ٹھنڈا کریں: جتنی جلدی ہو سکے اسے 20 منٹ ٹھنڈے بہتے پانی کے نیچے رکھیں۔ اس پر کچھ نہ لگائیں: برف، ٹوتھ پیسٹ، تیل، مکھن یا کریم نہیں۔\n"
+      + "ابھی ہسپتال جائیں یا 1122 پر کال کریں اگر:\n"
+      + "• جلی ہوئی جگہ بچے کے ہاتھ (انگلیوں سمیت) سے بڑی ہو، یا گہری، سفید یا کالی لگے\n"
+      + "• چہرے، گردن، شرمگاہ یا کولہوں پر ہو، یا بڑے چھالے ہوں\n"
+      + "• آگ، کیمیکل یا بجلی سے جلا ہو\n"
+      + "ورنہ آج ہی ڈاکٹر کو دکھائیں۔ تب تک اس کے آس پاس سے کپڑے یا زیور اتار دیں (جو جلد سے چپکا ہو اسے نہیں)، اس پر صاف پلاسٹک ریپ ہلکا سا رکھیں، اور چھالے نہ پھوڑیں۔",
+  },
 };
 
 /**
- * For Sage's model: what the fixed note already says, so its own words neither repeat nor contradict it (the local
- * model answered "keep warm" and "if it's just mild, watch closely" under the shivering note, 2026-12-11).
+ * How Sage uses these signs when the AI is available (owner, 2026-12-23: replies must fit the parent's own question,
+ * with at most ONE doctor line, at the end, and only for a genuine concern). The model writes the help, using the full
+ * note above (WARNING_TEXT, English) as checked guidance; then one fixed closing line (warningLine) gives the exact
+ * signs and numbers. Those numbers never come from the model: the local 4B model changed them ("50+ breaths: go to
+ * hospital now", 2026-12-13). Without the AI (offline, daily limit, an error, the emergency page) the full note is shown.
  */
-// The local 4B model repeated the note's list and changed its numbers ("50+ breaths: go to hospital now", 2026-12-13)
-// when only told not to: so it gets a plain brief of what to write, and what never to write.
-const NOTE_RULES = "For this answer, the usual format (home steps, warning signs, a next step) does NOT apply: the note above your words already gives the steps and the warning signs. Your words must add to the note, not repeat it. Never write a list or bullet points, never give any number of breaths or temperatures, never tell the parent when to go to hospital or call 1122 (the note already does, and a second version confuses), never guess whether this baby's breathing or sign is too much (you cannot see the baby), never mention the danger signs (blue or grey colour, the chest or ribs pulling in, grunting, pauses, not feeding, very sleepy: the note covers them), never call the sign normal, mild or nothing to worry about, and never say only to wait and watch. Do not write a 'Next step' line: a fixed one is added after your words.";
+const LINE_RULES = "Your words come first; then the app itself adds one fixed line with the exact signs and numbers that mean the hospital now or a doctor today. So never give a number of breaths or a temperature as a cut-off, never say when to go to a doctor or hospital, never guess whether this child's sign is too much (you cannot see the child), never call it normal, mild or nothing to worry about, and never say only to wait and watch.";
 export const WARNING_PROMPT: Record<WarningSign, string> = {
-  shivering: "Your words are shown right after a fixed note that already says: check the child's temperature; go to the hospital now or call 1122 if the baby is under 3 months with a fever or stays cold after warming, if the shaking looks like a fit (jerky, does not stop when the arm or leg is held, eyes rolling, not responding), or if the child is very sleepy, floppy, not feeding, breathing fast or has a rash that does not fade; otherwise see a doctor today; until then light clothes (do not bundle up) and keep offering feeds. Do not repeat any of this and do not contradict it: never advise wrapping up or warming a shivering child, never call the shivering mild, and never say to wait and watch. Do not write a 'Next step' line: a fixed one is added after your words. In 3-5 short sentences, say what usually causes it (often a fever starting with an infection) and what to tell the doctor: when it started, the temperature, how feeding is going, and that the child has Down syndrome.",
-  breathing: `Your words are shown right after a fixed note that already says: count the breaths for one full minute while the baby is calm or asleep (Bloom 21's Breathing check times it); go to the hospital now or call 1122 if a baby under 2 months has 60 or more, the chest or ribs pull in, there is grunting or a noise with each breath, the lips are blue or grey, the breathing pauses, or the baby is not feeding or very sleepy; see a doctor today at 50 or more (2-12 months) or 40 or more (1-5 years), and the heart doctor if the baby has a heart condition; otherwise count again later; saline drops help a blocked nose. ${NOTE_RULES} Write 3-4 short, warm sentences of plain text, in this order: 1) all babies breathe much faster than adults, and a newborn's breathing is often uneven, speeding up and slowing down with short pauses, which is why counting for a full minute matters; 2) what commonly makes a baby breathe faster for a while: crying, feeding, a warm room or too many clothes, a fever, or a cold and blocked nose; 3) in Down syndrome the nose and airways are smaller, so colds and noisy breathing are common, and a heart condition can make breathing faster, so a change is worth telling the doctor about; 4) write down the count and the time, so the doctor can compare.`,
-  feeding_effort: `Your words are shown right after a fixed note that already says: sweating or tiring during feeds can mean the heart is working hard, which matters in Down syndrome; go to the hospital now or call 1122 if the lips are blue or grey, the chest pulls in, a baby under 2 months breathes 60 or more a minute, or the baby is too tired to feed or very sleepy; otherwise see a doctor today (the heart doctor if there is a heart condition) and ask for a heart scan (echo) if there hasn't been one; meanwhile smaller, more frequent feeds, fairly upright, with rests, and note feed times and wet nappies. ${NOTE_RULES} Write 3-4 short, warm sentences of plain text, in this order: 1) about half of babies with Down syndrome are born with a heart condition (such as a hole in the heart, AVSD), which can make feeding hard work; 2) feeding help: a softer or special teat, and expressed breast milk in a bottle if sucking at the breast tires the baby; 3) ask the doctor whether higher-calorie feeds would help, and have the baby weighed regularly; 4) bring any heart scan (echo) report to the doctor.`,
-  feeding_choking: `Your words are shown right after a fixed note that already says: coughing or choking on feeds is common in Down syndrome (low muscle tone); call 1122 if the baby can't breathe, cry or cough, turns blue or grey, or goes floppy; see a doctor today for fast or noisy breathing after feeds, a fever or a lasting cough, and ask for a feeding and swallowing check; meanwhile head higher than the tummy, slow-flow teat, pauses every few sucks, burp often, upright 20-30 minutes after feeds. ${NOTE_RULES} Write 3-4 short, warm sentences of plain text, in this order: 1) signs that milk may be going the wrong way: coughing, watery eyes or a wet, gurgly sound during feeds; 2) reflux (milk coming back up) is also common in Down syndrome and can cause coughing; 3) a speech and language therapist or feeding specialist can watch a feed and suggest positions or thicker feeds, and feeds should never be thickened without their advice; 4) many babies feed more easily as their muscles get stronger.`,
-  tummy: `Your words are shown right after a fixed note that already says: a tight or swollen tummy often comes from wind or constipation; go to the hospital now or call 1122 for green or repeated vomiting, a swollen hard tummy with crying in pain, not feeding or very sleepy, blood in the poo, or a newborn with no poo since birth; otherwise see a doctor today if the tummy stays swollen or hard or there has been no poo for longer than usual; meanwhile burping, cycling the legs and clockwise tummy rubs. ${NOTE_RULES} Write 3-4 short, warm sentences of plain text, in this order: 1) how often babies poo varies a lot, and breastfed babies may go several days without one after the first weeks; 2) constipation is common in Down syndrome because of low muscle tone, and sometimes a slow thyroid, so the thyroid test on the checkup plan matters; 3) for a baby on solid food, water, fruit and vegetables help; 4) ask the doctor before giving any medicine or home remedy for the tummy.`,
+  shivering: `${LINE_RULES} Using the CHECKED GUIDANCE: say what usually causes shivering in a child, how to check it now (temperature; gently holding the shaking arm or leg to see whether it stops), what to do until a doctor has seen the child (light clothes, keep offering feeds or drinks; never wrap up or warm a shivering child), and what to note for the doctor (when it started, the temperature, how feeding is going, that the child has Down syndrome).`,
+  breathing: `${LINE_RULES} Using the CHECKED GUIDANCE: explain exactly how to count the breaths for one full minute (calm or asleep, clothes lifted, one rise of the tummy = one breath; Bloom 21's Breathing check on the Emergency page times it), what can make a child breathe faster for a while (crying, feeding, too many clothes, a fever, a cold), what is different in Down syndrome (smaller airways; a heart condition can make breathing faster), how to make breathing easier now (a blocked nose: saline drops before feeds; held upright), and to write down the count and the time.`,
+  feeding_effort: `${LINE_RULES} Using the CHECKED GUIDANCE: explain why sweating, tiring or stopping during feeds matters in a baby with Down syndrome (about half are born with a heart condition, and feeding is hard work for the heart), then how to feed until a doctor has seen the baby: smaller feeds more often, held fairly upright, pauses to rest, a softer or slow-flow teat or expressed milk if sucking tires the baby; and what to write down (how long a feed takes, how much, wet nappies, when the sweating starts), plus any heart scan (echo) report to take along.`,
+  feeding_choking: `${LINE_RULES} Using the CHECKED GUIDANCE: explain why milk goes the wrong way more easily with low muscle tone, how to feed more safely from the next feed on (head higher than the tummy, slow-flow teat, a pause every few sucks, burping, upright for 20 to 30 minutes afterwards), what shows it is going the wrong way (coughing, watery eyes, a wet gurgly sound), and what to write down or film for a feeding and swallowing check. Never thicken feeds without a specialist's advice.`,
+  tummy: `${LINE_RULES} Using the CHECKED GUIDANCE: explain what often makes a baby's tummy tight (wind, constipation, which is common with low muscle tone), what to do now (burping during and after feeds, moving the legs like cycling, slow clockwise tummy circles), and what to note (last poo and what it looked like, vomiting and its colour, feeds, whether the tummy is soft between crying). No medicine or home remedy for the tummy.`,
+  head_bump: `${LINE_RULES} Using the CHECKED GUIDANCE: answer the parent's own question about the fall or bump, say what to watch over the next day and how to keep the child comfortable. Never guess whether the injury is serious.`,
+  small_burn: `${LINE_RULES} Using the CHECKED GUIDANCE: answer the parent's own question about the burn, and say how to look after it. Never suggest a cream, an ointment or a home remedy.`,
 };
 
-/**
- * The answer's highlighted "Next step" line for each sign: fixed, because the model's own one under the shivering note
- * said "keep the baby warm and watch closely" (local model, 2026-12-11). Sage drops the model's line from the stream.
- */
-const NEXT_TODAY = {
-  en: "Next step: see a doctor today, and go to the hospital now if any sign in the list above appears.",
-  roman: "Agla qadam: aaj hi doctor ko dikhayein, aur upar di gayi koi bhi alamat ho to abhi hospital jayein.",
-  ur: "«اگلا قدم:» آج ہی ڈاکٹر کو دکھائیں، اور اوپر دی گئی کوئی بھی علامت ہو تو ابھی ہسپتال جائیں۔",
-};
-export const WARNING_NEXT: Record<WarningSign, Record<Lang, string>> = {
-  shivering: NEXT_TODAY,
-  breathing: {
-    en: "Next step: count your baby's breaths for one full minute now, then follow the numbers above; go to the hospital now if any sign in the list appears.",
-    roman: "Agla qadam: abhi bachay ki saansein poore ek minute tak ginein, phir upar diye gaye number dekhein; list mein se koi alamat ho to abhi hospital jayein.",
-    ur: "«اگلا قدم:» ابھی بچے کی سانسیں پورے ایک منٹ تک گنیں، پھر اوپر دیے گئے نمبر دیکھیں؛ فہرست میں سے کوئی علامت ہو تو ابھی ہسپتال جائیں۔",
-  },
-  feeding_effort: NEXT_TODAY,
-  feeding_choking: {
-    en: "Next step: ask your baby's doctor for a feeding and swallowing check, and call 1122 at once if your baby can't breathe or turns blue.",
-    roman: "Agla qadam: bachay ke doctor se doodh pilane aur nigalne ki jaanch ka kahein, aur agar bacha saans na le sake ya neela ho jaye to foran 1122 par call karein.",
-    ur: "«اگلا قدم:» بچے کے ڈاکٹر سے دودھ پلانے اور نگلنے کی جانچ کا کہیں، اور اگر بچہ سانس نہ لے سکے یا نیلا ہو جائے تو فوراً 1122 پر کال کریں۔",
-  },
-  tummy: {
-    en: "Next step: see a doctor today if the tummy stays swollen or hard, and go to the hospital now if any sign in the list above appears.",
-    roman: "Agla qadam: agar pet phoola ya sakht rahe to aaj hi doctor ko dikhayein, aur upar di gayi koi bhi alamat ho to abhi hospital jayein.",
-    ur: "«اگلا قدم:» اگر پیٹ پھولا یا سخت رہے تو آج ہی ڈاکٹر کو دکھائیں، اور اوپر دی گئی کوئی بھی علامت ہو تو ابھی ہسپتال جائیں۔",
-  },
-};
+/** The one closing line, fixed text in three languages. ageMonths (the child's profile) picks the numbers that apply. */
+export function warningLine(sign: WarningSign, lang: Lang, ageMonths: number | null = null): string {
+  const young = ageMonths == null ? null : ageMonths < 3;
+  const under2 = ageMonths == null ? null : ageMonths < 2;
+  const L = (en: string, roman: string, ur: string) => ({ en, roman, ur })[lang];
+  switch (sign) {
+    case "shivering":
+      return young === false
+        ? L("Go to the hospital now (1122) if the shaking is jerky and doesn't stop when you gently hold the arm or leg, or if your child doesn't respond, is very sleepy or floppy, or won't drink; otherwise have a doctor see your child today.",
+          "Abhi hospital jayein (1122) agar kaanpna jhatkon jaisa ho aur baazu ya taang narmi se pakarne par bhi na rukay, ya bacha jawab na de, bohat sust ya dheela ho, ya kuch na piye; warna aaj hi doctor ko dikhayein.",
+          "ابھی ہسپتال جائیں (1122) اگر کانپنا جھٹکوں جیسا ہو اور بازو یا ٹانگ نرمی سے پکڑنے پر بھی نہ رکے، یا بچہ جواب نہ دے، بہت سست یا ڈھیلا ہو، یا کچھ نہ پیے؛ ورنہ آج ہی ڈاکٹر کو دکھائیں۔")
+        : L("Go to the hospital now (1122) if your baby is under 3 months and has a fever or stays cold after warming, if the shaking doesn't stop when you gently hold the arm or leg, or if your child doesn't respond, is very sleepy or floppy, or won't feed; otherwise have a doctor see your child today.",
+          "Abhi hospital jayein (1122) agar bacha 3 mahine se chhota ho aur use bukhar ho ya garam karne ke baad bhi thanda rahe, ya kaanpna baazu ya taang narmi se pakarne par bhi na rukay, ya bacha jawab na de, bohat sust ya dheela ho, ya doodh na piye; warna aaj hi doctor ko dikhayein.",
+          "ابھی ہسپتال جائیں (1122) اگر بچہ 3 مہینے سے چھوٹا ہو اور اسے بخار ہو یا گرم کرنے کے بعد بھی ٹھنڈا رہے، یا کانپنا بازو یا ٹانگ نرمی سے پکڑنے پر بھی نہ رکے، یا بچہ جواب نہ دے، بہت سست یا ڈھیلا ہو، یا دودھ نہ پیے؛ ورنہ آج ہی ڈاکٹر کو دکھائیں۔");
+    case "breathing": {
+      if (under2 === null) return L(
+        "Go to the hospital now (1122) if the chest pulls in with each breath, the lips look blue or grey, your child won't feed or is hard to wake, or a baby under 2 months takes 60 breaths or more in a minute; see a doctor today at 50 or more (2 to 12 months) or 40 or more (1 to 5 years).",
+        "Abhi hospital jayein (1122) agar har saans ke saath seena andar jaye, hont neelay ya surmai lagein, bacha doodh na piye ya mushkil se jaagay, ya 2 mahine se chhota bacha ek minute mein 60 ya zyada saansein le; aaj hi doctor ko dikhayein agar ginti 50 ya zyada (2 se 12 mahine) ya 40 ya zyada (1 se 5 saal) ho.",
+        "ابھی ہسپتال جائیں (1122) اگر ہر سانس کے ساتھ سینہ اندر جائے، ہونٹ نیلے یا سرمئی لگیں، بچہ دودھ نہ پیے یا مشکل سے جاگے، یا 2 مہینے سے چھوٹا بچہ ایک منٹ میں 60 یا زیادہ سانسیں لے؛ آج ہی ڈاکٹر کو دکھائیں اگر گنتی 50 یا زیادہ (2 سے 12 مہینے) یا 40 یا زیادہ (1 سے 5 سال) ہو۔");
+      if (under2) return L(
+        "Go to the hospital now (1122) if you count 60 breaths or more in a minute, the chest pulls in with each breath, the lips look blue or grey, or your baby won't feed or is hard to wake.",
+        "Abhi hospital jayein (1122) agar ek minute mein 60 ya zyada saansein hon, har saans ke saath seena andar jaye, hont neelay ya surmai lagein, ya bacha doodh na piye ya mushkil se jaagay.",
+        "ابھی ہسپتال جائیں (1122) اگر ایک منٹ میں 60 یا زیادہ سانسیں ہوں، ہر سانس کے ساتھ سینہ اندر جائے، ہونٹ نیلے یا سرمئی لگیں، یا بچہ دودھ نہ پیے یا مشکل سے جاگے۔");
+      const n = ageMonths! < 12 ? 50 : ageMonths! < 60 ? 40 : null; // WHO IMCI (lib/breathing.ts); no number over 5 years
+      return n
+        ? L(`Have a doctor see your child today if you count ${n} breaths or more in a minute; go to the hospital now (1122) if the chest pulls in with each breath, the lips look blue or grey, or your child won't feed or drink or is hard to wake.`,
+          `Aaj hi doctor ko dikhayein agar ek minute mein ${n} ya zyada saansein hon; abhi hospital jayein (1122) agar har saans ke saath seena andar jaye, hont neelay ya surmai lagein, ya bacha kuch na piye ya mushkil se jaagay.`,
+          `آج ہی ڈاکٹر کو دکھائیں اگر ایک منٹ میں ${n} یا زیادہ سانسیں ہوں؛ ابھی ہسپتال جائیں (1122) اگر ہر سانس کے ساتھ سینہ اندر جائے، ہونٹ نیلے یا سرمئی لگیں، یا بچہ کچھ نہ پیے یا مشکل سے جاگے۔`)
+        : L("Have a doctor see your child today if the breathing stays faster than usual while resting; go to the hospital now (1122) if the chest pulls in with each breath, the lips look blue or grey, or your child is hard to wake.",
+          "Aaj hi doctor ko dikhayein agar aaram ke waqt bhi saans maamool se tez rahe; abhi hospital jayein (1122) agar har saans ke saath seena andar jaye, hont neelay ya surmai lagein, ya bacha mushkil se jaagay.",
+          "آج ہی ڈاکٹر کو دکھائیں اگر آرام کے وقت بھی سانس معمول سے تیز رہے؛ ابھی ہسپتال جائیں (1122) اگر ہر سانس کے ساتھ سینہ اندر جائے، ہونٹ نیلے یا سرمئی لگیں، یا بچہ مشکل سے جاگے۔");
+    }
+    case "feeding_effort": {
+      const count = under2 === false ? L("", "", "")
+        : under2 ? L("you count 60 breaths or more in a minute, ", "ek minute mein 60 ya zyada saansein hon, ", "ایک منٹ میں 60 یا زیادہ سانسیں ہوں، ")
+        : L("a baby under 2 months takes 60 breaths or more in a minute, ", "2 mahine se chhota bacha ek minute mein 60 ya zyada saansein le, ", "2 مہینے سے چھوٹا بچہ ایک منٹ میں 60 یا زیادہ سانسیں لے، ");
+      return L(
+        `Have a doctor check your baby's heart today, the heart doctor if you have one; go to the hospital now (1122) if the lips look blue or grey, the chest pulls in with each breath, ${count}or your baby is too tired to feed or hard to wake.`,
+        `Aaj hi doctor se bachay ka dil check karwayein, dil ka doctor ho to unhi se; abhi hospital jayein (1122) agar hont neelay ya surmai lagein, har saans ke saath seena andar jaye, ${count}ya bacha itna thak jaye ke doodh na piye, ya mushkil se jaagay.`,
+        `آج ہی ڈاکٹر سے بچے کا دل چیک کروائیں، دل کا ڈاکٹر ہو تو انہی سے؛ ابھی ہسپتال جائیں (1122) اگر ہونٹ نیلے یا سرمئی لگیں، ہر سانس کے ساتھ سینہ اندر جائے، ${count}یا بچہ اتنا تھک جائے کہ دودھ نہ پیے، یا مشکل سے جاگے۔`);
+    }
+    case "feeding_choking":
+      return L("Call 1122 at once if your baby can't breathe, cry or cough, turns blue or grey, or goes floppy; have a doctor see your baby today if the breathing is fast or noisy after feeds, or a fever or a cough that doesn't go away starts.",
+        "Foran 1122 par call karein agar bacha saans na le sake, ro ya khans na sake, neela ya surmai ho jaye, ya dheela par jaye; aaj hi doctor ko dikhayein agar doodh ke baad saans tez ya awaaz wali ho, ya bukhar ya na jaane wali khansi shuru ho.",
+        "فوراً 1122 پر کال کریں اگر بچہ سانس نہ لے سکے، رو یا کھانس نہ سکے، نیلا یا سرمئی ہو جائے، یا ڈھیلا پڑ جائے؛ آج ہی ڈاکٹر کو دکھائیں اگر دودھ کے بعد سانس تیز یا آواز والی ہو، یا بخار یا نہ جانے والی کھانسی شروع ہو۔");
+    case "head_bump":
+      return L("Go to the hospital now (1122) if your child vomits, is very sleepy or hard to wake, has a fit, was knocked out even for a moment, fell from more than 1 metre or 5 stairs, or has neck pain, weakness, or blood or clear fluid from the ear or nose; otherwise have a doctor see your child today.",
+        "Abhi hospital jayein (1122) agar bacha ulti kare, bohat ghunoodgi mein ho ya mushkil se jaagay, daura paray, thori der ke liye bhi behosh hua ho, 1 meter ya 5 seerhiyon se zyada oonchai se gira ho, ya gardan mein dard, kamzori, ya kaan ya naak se khoon ya paani ho; warna aaj hi doctor ko dikhayein.",
+        "ابھی ہسپتال جائیں (1122) اگر بچہ الٹی کرے، بہت غنودگی میں ہو یا مشکل سے جاگے، دورہ پڑے، تھوڑی دیر کے لیے بھی بے ہوش ہوا ہو، 1 میٹر یا 5 سیڑھیوں سے زیادہ اونچائی سے گرا ہو، یا گردن میں درد، کمزوری، یا کان یا ناک سے خون یا پانی ہو؛ ورنہ آج ہی ڈاکٹر کو دکھائیں۔");
+    case "small_burn":
+      return L("Go to the hospital now (1122) if the burn is bigger than your child's hand, looks deep, white or charred, has large blisters, is on the face, neck, genitals or bottom, or came from fire, a chemical or electricity; otherwise have a doctor see it today.",
+        "Abhi hospital jayein (1122) agar jali hui jagah bachay ke haath se bari ho, gehri, safed ya kaali lage, baray chhalay hon, chehre, gardan, sharmgah ya kulhon par ho, ya aag, chemical ya bijli se jala ho; warna aaj hi doctor ko dikhayein.",
+        "ابھی ہسپتال جائیں (1122) اگر جلی ہوئی جگہ بچے کے ہاتھ سے بڑی ہو، گہری، سفید یا کالی لگے، بڑے چھالے ہوں، چہرے، گردن، شرمگاہ یا کولہوں پر ہو، یا آگ، کیمیکل یا بجلی سے جلا ہو؛ ورنہ آج ہی ڈاکٹر کو دکھائیں۔");
+    case "tummy":
+      return ageMonths != null && ageMonths >= 1
+        ? L("Go to the hospital now (1122) for green vomit or vomiting again and again, a hard swollen tummy with crying in pain, blood in the poo, or a child who won't feed or is very sleepy; have a doctor look today if the tummy stays swollen or hard.",
+          "Abhi hospital jayein (1122) agar hari ulti ho ya baar baar ulti ho, pet sakht aur phoola ho aur bacha dard se roye, pakhane mein khoon ho, ya bacha doodh na piye ya bohat sust ho; pet phoola ya sakht rahe to aaj hi doctor ko dikhayein.",
+          "ابھی ہسپتال جائیں (1122) اگر ہری الٹی ہو یا بار بار الٹی ہو، پیٹ سخت اور پھولا ہو اور بچہ درد سے روئے، پاخانے میں خون ہو، یا بچہ دودھ نہ پیے یا بہت سست ہو؛ پیٹ پھولا یا سخت رہے تو آج ہی ڈاکٹر کو دکھائیں۔")
+        : L("Go to the hospital now (1122) for green vomit or vomiting again and again, a hard swollen tummy with crying in pain, blood in the poo, a baby who won't feed or is very sleepy, or a newborn who hasn't passed any poo since birth; have a doctor look today if the tummy stays swollen or hard.",
+          "Abhi hospital jayein (1122) agar hari ulti ho ya baar baar ulti ho, pet sakht aur phoola ho aur bacha dard se roye, pakhane mein khoon ho, bacha doodh na piye ya bohat sust ho, ya naye paida hue bachay ne paidaish se ab tak pakhana na kiya ho; pet phoola ya sakht rahe to aaj hi doctor ko dikhayein.",
+          "ابھی ہسپتال جائیں (1122) اگر ہری الٹی ہو یا بار بار الٹی ہو، پیٹ سخت اور پھولا ہو اور بچہ درد سے روئے، پاخانے میں خون ہو، بچہ دودھ نہ پیے یا بہت سست ہو، یا نومولود نے پیدائش سے اب تک پاخانہ نہ کیا ہو؛ پیٹ پھولا یا سخت رہے تو آج ہی ڈاکٹر کو دکھائیں۔");
+  }
+}
 
 /**
- * Drops the model's own "Next step" line from Sage's answer stream (a warning sign's next step is WARNING_NEXT). The
- * start of each line is held back only while it could still become that line.
+ * Drops the model's own "Next step" line from Sage's answer stream (a warning sign's ending is warningLine). The start
+ * of each line is held back only while it could still become that line.
  */
 const NEXT_MARKERS = ["next step", "agla qadam", "اگلا قدم"];
 export class DropNextStep {
@@ -217,13 +306,14 @@ export class DropNextStep {
  */
 const REASSURE = [/\bnormal\b/i, /\b(nothing|no need) to worry\b/i, /\bdon'?t worry\b/i, /\bharmless\b/i, /\bnothing serious\b/i, /\b(theek|thik|teek) hai\b/i, /\bfikar (na|mat)\b/i, /\bpareshan (na|mat|hone ki)\b/i, /(نارمل|ٹھیک ہے|فکر نہ|فکر مت|پریشان نہ|پریشان مت)/];
 const NOT_NORMAL = /\b(not|isn'?t|aren'?t|never|no longer)\s+(\w+\s+)?normal\b|نارمل نہیں|normal nahi/i;
+const SENTENCE_END = /[.!?۔](?=\s)|\n/;
 export class DropReassurance {
   private buf = "";
   push(s: string): string {
     this.buf += s;
     let out = "";
     for (;;) {
-      const m = /[.!?۔](?=\s)|\n/.exec(this.buf);
+      const m = SENTENCE_END.exec(this.buf);
       if (!m) break;
       const end = m.index + m[0].length;
       const sentence = this.buf.slice(0, end);
@@ -242,15 +332,54 @@ export class DropReassurance {
   }
 }
 
+/**
+ * "If his lips turn blue, have him examined the same day": a danger sign never waits a day (Sage's closing line about a
+ * blocked nose, 2026-12-23). In a sentence that names one, the waiting words become "at once", unless it already sends the
+ * child at once for it ("…the same day if he drinks less, and to hospital at once for hard breathing"). Each sentence is
+ * held until it ends, like above.
+ */
+const AT_ONCE = /\b(?:at once|immediately|right away|straight ?away|right now|foran|fauran|abhi)\b|فوراً|فورا|فوری|ابھی/i;
+const DANGER_NAMED = /\b(?:blue|bluish|gr[ea]y (?:lips|face|skin)|(?:ribs?|chest|skin)\b[^.!?\n]{0,25}\b(?:pull|suck|sink|cav)\w*|(?:pull|suck|sink)(?:s|ing|ed)? in|gasp\w*|grunt\w*|struggl\w* to breathe|stops? breathing|(?:trouble|difficulty|problems?) (?:in |with )?breath\w*|(?:very )?(?:fast|hard|heavy) breathing|breath\w*\b[^.!?\n]{0,15}\b(?:very fast|too fast|hard)|seizures?|has a fit|have a fit|fits|convuls\w*|(?:hard|difficult|impossible) to wake|(?:can't|cannot|won't) (?:be )?w[ao]ke\w*|unconscious|limp|green vomit|vomits? green|neel[aiey]\w*|pasliy\w*|jhatk\w*|daur[aey]\w*|behosh\w*|saans\b[^.!?\n]{0,25}\b(?:mushkil|bohat tez|ruk))\b|نیل[اےی]|پسلی|جھٹک|دورہ|دورے|بے ہوش|بیہوش|مشکل سے جاگ|سانس[^۔!؟\n]{0,25}(?:مشکل|بہت تیز|رک)/i;
+const WAITING: [RegExp, string][] = [
+  [/\b(?:on |within |by )?(?:the |that )(?:very )?same day\b|\bwithin (?:a|one|24|twenty-four) (?:day|hours)\b|\b(?:today or tomorrow|by tomorrow)(?: at the latest)?\b/gi, "at once"],
+  [/\b(?:usi|isi) (?:din|roz)\b|\baaj ya kal\b|\b(?:ek din|24 ghant\w*) ke andar\b/gi, "foran"],
+  [/(?:اسی|اُسی) (?:دن|روز)|آج یا کل|(?:ایک دن|24 گھنٹ[ےوں]+) کے اندر/g, "فوراً"],
+];
+export class DangerNeverWaits {
+  private buf = "";
+  push(s: string): string {
+    this.buf += s;
+    let out = "";
+    for (let m = SENTENCE_END.exec(this.buf); m; m = SENTENCE_END.exec(this.buf)) {
+      const end = m.index + m[0].length;
+      out += this.fix(this.buf.slice(0, end));
+      this.buf = this.buf.slice(end);
+    }
+    return out;
+  }
+  flush(): string {
+    const s = this.buf;
+    this.buf = "";
+    return this.fix(s);
+  }
+  private fix(s: string): string {
+    return DANGER_NAMED.test(s) && !AT_ONCE.test(s) ? WAITING.reduce((x, [re, now]) => x.replace(re, now), s) : s;
+  }
+}
+
 /** The doctors to show for each sign (hospital cards): a general children's doctor, not the planner's guess. */
 export const WARNING_SPECIALTY: Record<WarningSign, string> = {
   shivering: "pediatrics", breathing: "pediatrics", feeding_effort: "pediatric_cardiology", feeding_choking: "pediatrics", tummy: "pediatrics",
+  head_bump: "pediatrics", small_burn: "pediatrics",
 };
 
-/** `any`: one pattern is enough; `all`: one pattern from every group. */
-type Rule = { id: WarningSign; label: string; any?: RegExp[]; all?: RegExp[][] };
+/** `any`: one pattern is enough; `all`: one pattern from every group; `when`: a reading of the whole message. */
+type Rule = { id: WarningSign; label: string; any?: RegExp[]; all?: RegExp[][]; when?: (t: string) => boolean };
 
 const RULES: Rule[] = [
+  // Accidents first: what to do in the next minutes comes before anything else ("how do I prevent burns?" is not one).
+  { id: "small_burn", label: "a burn", when: (t) => injuriesIn(t).minor.includes("small_burn") && !asksToPrevent(t) },
+  { id: "head_bump", label: "a bump on the head or a fall", when: (t) => injuriesIn(t).minor.includes("head_bump") && !asksToPrevent(t) },
   { id: "shivering", label: "shivering / shaking", any: [
     /\b(shiver\w*|rigou?rs?|chills|trembl\w*|tremors?|jitter\w*|quiver\w*)\b/i,
     // "he keeps shaking", "shaking all over", "his body shook" — but not shaking something: his head, hands, it, the
@@ -279,12 +408,12 @@ const FIRST_PERSON = [
 
 /** The warning signs in a message (none when nothing matches). Emergencies are triage.ts's: check that first. */
 export function warningSigns(text: string): { signs: WarningSign[]; matched: string[] } {
-  // Phone keyboards insert curly apostrophes ("doesn’t"): normalised as in triage.ts.
-  const t = FIRST_PERSON.reduce((s, re) => s.replace(re, " "), text.normalize("NFC").replace(/[‘’ʼ`]/g, "'"));
+  // Read as in triage.ts: apostrophes evened out, doubts and denials ("he doesn't sweat") taken out.
+  const t = FIRST_PERSON.reduce((s, re) => s.replace(re, " "), forRules(text));
   const signs: WarningSign[] = [];
   const matched: string[] = [];
   for (const r of RULES) {
-    const hit = (r.any?.some((re) => re.test(t)) ?? false) || (r.all?.every((group) => group.some((re) => re.test(t))) ?? false);
+    const hit = (r.any?.some((re) => re.test(t)) ?? false) || (r.all?.every((group) => group.some((re) => re.test(t))) ?? false) || (r.when?.(t) ?? false);
     if (hit) { signs.push(r.id); matched.push(r.label); }
   }
   return { signs, matched };

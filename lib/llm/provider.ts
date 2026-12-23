@@ -100,6 +100,7 @@ export function failureKind(e: unknown): "thinking" | "daily" | "unavailable" | 
   if (err.status === 429 && /per ?day|PerDay/i.test(msg)) return "daily";
   if (err.status === 404) return "unavailable";
   if (err.status === 503 || err.status === 429) return "busy";
+  if (err.status === undefined && /timed? ?out/i.test(msg)) return "busy"; // no reply within its limit (LIMITS below)
   return "other";
 }
 
@@ -152,13 +153,13 @@ export function chatModel(light = false): string {
  * a 300-token planner budget can come back empty. GEMINI_REASONING_EFFORT (e.g. "none", "minimal", "low"; which
  * values a model accepts varies, `npm run gemini:check` finds one) turns it down. Without it we leave room instead.
  */
-function providerExtras(maxTokens: number, withEffort = true, model = ""): { max_tokens: number; reasoning_effort?: string } {
+function providerExtras(maxTokens: number, withEffort = true, model = "", asked?: string): { max_tokens: number; reasoning_effort?: string } {
   if (getProvider() !== "gemini") return { max_tokens: maxTokens };
   // Gemma 4 writes its reasoning into the answer (<thought>…) unless asked for minimal thinking, and is 2–3× slower
   // with it (tested 2026-12-11): always "minimal" for Gemma, whatever GEMINI_REASONING_EFFORT says.
   if (withEffort && /^gemma/i.test(model)) return { max_tokens: maxTokens + 1024, reasoning_effort: "minimal" };
-  const effort = withEffort ? process.env.GEMINI_REASONING_EFFORT?.trim() : undefined;
-  if (effort) return { max_tokens: effort === "none" ? maxTokens : maxTokens + 1024, reasoning_effort: effort };
+  const effort = withEffort ? asked || process.env.GEMINI_REASONING_EFFORT?.trim() : undefined;
+  if (effort) return { max_tokens: effort === "none" ? maxTokens : maxTokens + (asked ? 2048 : 1024), reasoning_effort: effort };
   return { max_tokens: maxTokens + 2048 };
 }
 
@@ -265,7 +266,15 @@ function prepareMessages(messages: Msg[], model: string): Msg[] {
 
 
 /** model: try this model first (still with the backups after it), e.g. a translation's last try on another model. */
-type ChatOpts = { temperature?: number; maxTokens?: number; light?: boolean; model?: string };
+/** effort: Gemini's thinking level for this call instead of GEMINI_REASONING_EFFORT (Sage's answer: assistant.ts). */
+/** timeoutMs: how long to wait for a reply before trying the next model. */
+type ChatOpts = { temperature?: number; maxTokens?: number; light?: boolean; model?: string; effort?: string; timeoutMs?: number };
+
+// A hosted model that never replies left the parent waiting 5 minutes (Node's own limit; 2026-12-23, twice in 24
+// questions). For a stream this is the wait for its FIRST words, never a cut in a running answer. Ollama has no limit:
+// loading a local model can take a minute.
+const LIMITS = { json: 60000, text: 60000, stream: 30000, rest: 45000 };
+const within = (ms: number) => (getProvider() === "ollama" ? undefined : { timeout: ms });
 
 export async function chatJSON<T>(messages: Msg[], opts: ChatOpts = {}): Promise<T | null> {
   try {
@@ -275,7 +284,7 @@ export async function chatJSON<T>(messages: Msg[], opts: ChatOpts = {}): Promise
       temperature: opts.temperature ?? 0,
       ...providerExtras(opts.maxTokens ?? 400, effort, model),
       response_format: { type: "json_object" },
-    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
+    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming, within(opts.timeoutMs ?? LIMITS.json)));
     const raw = stripThink(res.choices[0]?.message?.content || "");
     return parseLooseJSON<T>(raw);
   } catch (e) {
@@ -290,7 +299,7 @@ export async function chatText(messages: Msg[], opts: ChatOpts = {}): Promise<st
     messages: prepareMessages(messages, model),
     temperature: opts.temperature ?? 0.3,
     ...providerExtras(opts.maxTokens ?? 700, effort, model),
-  } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming));
+  } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming, within(opts.timeoutMs ?? LIMITS.text)));
   return stripThink(res.choices[0]?.message?.content || "");
 }
 
@@ -310,9 +319,9 @@ export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGe
       model: m,
       messages: prepareMessages(messages, m),
       temperature: opts.temperature ?? 0.3,
-      ...providerExtras(opts.maxTokens ?? 800, effort, m),
+      ...providerExtras(opts.maxTokens ?? 800, effort, m, opts.effort),
       stream: true,
-    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming);
+    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming, within(opts.timeoutMs ?? LIMITS.stream));
   });
 
   let soFar = "", finish: string | null = null;
@@ -339,8 +348,8 @@ export async function* chatStream(messages: Msg[], opts: ChatOpts = {}): AsyncGe
           model,
           messages: prepareMessages([...messages, { role: "assistant", content: soFar }, { role: "user", content: CONTINUE }], model),
           temperature: opts.temperature ?? 0.3,
-          ...providerExtras(opts.maxTokens ?? 800, useEffort, model),
-        } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming), "rest");
+          ...providerExtras(opts.maxTokens ?? 800, useEffort, model, opts.effort),
+        } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming, within(LIMITS.rest)), "rest");
         let more = stripThink(res.choices[0]?.message?.content || "");
         if (more) {
           // The rest restarts at a word boundary without its space ("Aap" + "ko pareshan" -> "Aapko"): add it.

@@ -33,6 +33,37 @@ export function detectLang(text: string): Lang {
   return "en";
 }
 
+// Everyday English words. "Is", "to", "he" and "main" are Roman Urdu words too, so they decide only by outnumbering it.
+const ENGLISH_WORDS = new Set(
+  `the is are was were am my his her he she it this that these a an what how why when which where who can could should would does do did
+  for and with not no have has had i you your we our in on at of to from about if but or be been will there tell give help need want`.split(/\s+/)
+);
+const BOTH = new Set("me baby doctor hospital na he main ko aur to is in do her the are".split(" "));
+
+/** The language a parent wrote in. Stricter than detectLang about Roman Urdu: "tell me the main doctor" is English. */
+export function writtenLang(text: string): Lang {
+  const l = detectLang(text);
+  if (l !== "roman") return l;
+  const words = text.toLowerCase().match(/[a-z]+/g) || [];
+  const roman = words.filter((w) => (ROMAN_WORDS.has(w) || ROMAN_GREETINGS.has(w)) && !BOTH.has(w)).length;
+  return roman > words.filter((w) => ENGLISH_WORDS.has(w) && !ROMAN_WORDS.has(w)).length ? "roman" : "en";
+}
+
+/**
+ * The language Sage answers in (QA report, 2026-12-23): the one the parent writes in, with the app in English. With the app
+ * in Urdu it is always Urdu script, also for Roman Urdu (owner, 2026-12-11). A few words ("2 years", "yes") or a greeting
+ * don't change the language of the conversation.
+ */
+export function answerLang(screen: Lang, message: string, history?: { role: "user" | "assistant"; content: string }[], greeting = false): Lang {
+  if (screen !== "en") return screen;
+  const wrote = writtenLang(message);
+  if (wrote === "ur") return "ur";
+  const words = message.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+  if (!greeting && (wrote === "roman" || words > 3)) return wrote;
+  const before = (history ?? []).filter((h) => h.role === "user").slice(-1)[0]?.content;
+  return before ? writtenLang(before) : screen;
+}
+
 export function isRTL(lang: Lang) {
   return lang === "ur";
 }

@@ -210,7 +210,7 @@ let generation = 0; // bumps on stop; queued items from an older generation are 
 let queue: Promise<void> = Promise.resolve();
 
 function cleanForSpeech(text: string) {
-  return text.replace(/\[\d+\]/g, "").replace(/[*#_`>]/g, "").replace(/https?:\/\/\S+/g, "").replace(/⚠️/g, "").replace(/^\s*-\s+/gm, "").trim();
+  return text.replace(/\s?\[\d+(?:\s*[,،]\s*\d+)*\]/g, "").replace(/[*#_`>]/g, "").replace(/https?:\/\/\S+/g, "").replace(/⚠️/g, "").replace(/^\s*-\s+/gm, "").trim();
 }
 
 function pickVoice(lang: "ur" | "en"): SpeechSynthesisVoice | null {

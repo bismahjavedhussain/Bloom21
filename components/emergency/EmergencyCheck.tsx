@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUp, MessageSquareText, Phone, Search, Siren, TriangleAlert } from "lucide-react";
-import { triageRules, emergencyMessage } from "@/lib/agent/triage";
+import { triageRules, emergencyMessage, feverLine } from "@/lib/agent/triage";
 import { warningSigns, WARNING_TEXT, type WarningSign } from "@/lib/agent/warnings";
 import { Rich } from "@/components/sage/Rich";
 import { S } from "@/lib/i18n/strings";
@@ -31,9 +31,11 @@ export function EmergencyCheck({ signedIn }: { signedIn: boolean }) {
     e.preventDefault();
     if (!text.trim()) return;
     const r = triageRules(text);
-    const w = r.level === "emergency" ? null : warningSigns(text).signs[0] ?? null;
-    if (r.level === "emergency") {
-      setMessages(langs.map((l) => ({ lang: l, text: emergencyMessage(r, l).replace(/⚠️\s*/g, "") })));
+    // A question about a sign ("what if she swallows a battery?") alerts too: people on this page are in a hurry.
+    const urgent = r.level === "emergency" ? r : r.asked?.length ? { ...r, categories: r.asked } : null;
+    const w = urgent ? null : warningSigns(text).signs[0] ?? null;
+    if (urgent) {
+      setMessages(langs.map((l) => ({ lang: l, text: emergencyMessage(urgent, l).replace(/⚠️\s*/g, "") })));
       setResult("emergency");
     } else if (w) {
       setWarning(w);
@@ -85,6 +87,10 @@ export function EmergencyCheck({ signedIn }: { signedIn: boolean }) {
       )}
       {result === "none" && (
         <div role="status" className="mt-4 rounded-2xl bg-grouped p-4" data-testid="describe-nomatch">
+          {/* A fever: no age is known on this page, so the line about babies under 3 months comes first */}
+          {feverLine(text, null, langs[0]) && (
+            <LangColumns tags={false} items={langs.map((l) => ({ lang: l, node: <p className="mb-2 font-semibold" data-testid="describe-fever">{feverLine(text, null, l)}</p> }))} />
+          )}
           <T s={E.noMatch} variant="block" />
           <div className="mt-1 flex flex-wrap gap-x-5">
             <a href="#signs-title" className="press inline-flex min-h-11 items-center gap-1.5 font-semibold text-tint" data-testid="describe-see-signs">

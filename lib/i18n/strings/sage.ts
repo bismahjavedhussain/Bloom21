@@ -111,11 +111,6 @@ export const sage = {
   sources: { en: "Sources", roman: "Zaraye", ur: "ذرائع" },
   findDoctor: { en: "Find this doctor near you", roman: "Apne qareeb yeh doctor dhoondein", ur: "اپنے قریب یہ ڈاکٹر ڈھونڈیں" },
   callbackSent: { en: "A health worker has been asked to call you back.", roman: "Health worker ko aap ko call karne ka keh diya gaya hai.", ur: "ہیلتھ ورکر کو آپ کو کال کرنے کا کہہ دیا گیا ہے۔" },
-  urgent: {
-    en: "See a doctor soon. Trouble breathing, blue lips, fits or very hard to wake: go to emergency now (1122).",
-    roman: "Jald doctor ko dikhayein. Saans mein mushkil, neelay hont, jhatke ya mushkil se jaagna: abhi emergency jayein (1122).",
-    ur: "جلد ڈاکٹر کو دکھائیں۔ سانس میں مشکل، نیلے ہونٹ، جھٹکے یا مشکل سے جاگنا: ابھی ایمرجنسی جائیں (1122)۔",
-  },
   errorAnswer: { en: "Sorry, Sage had a problem answering. If this is urgent, call 1122.", roman: "Maazrat, Sage ko jawab dene mein masla hua. Agar fori baat hai to 1122 par call karein.", ur: "معذرت، سیج کو جواب دینے میں مسئلہ ہوا۔ اگر فوری بات ہے تو 1122 پر کال کریں۔" },
   waiting: { en: "Waiting for internet", roman: "Internet ka intezar", ur: "انٹرنیٹ کا انتظار" },
   photoTitle: { en: "What the AI noticed in the photo (it can be wrong)", roman: "AI ne tasveer mein kya dekha (ghalat bhi ho sakta hai)", ur: "اے آئی نے تصویر میں کیا دیکھا (غلط بھی ہو سکتا ہے)" },
@@ -185,7 +180,40 @@ export const sage = {
     roman: "Sage aam rehnumai deti hai, tashkhees nahin. Emergency mein 1122 par call karein.",
     ur: "سیج عام رہنمائی دیتی ہے، تشخیص نہیں۔ ایمرجنسی میں 1122 پر کال کریں۔",
   },
-  fromLibrary: { en: "From Bloom 21’s library", roman: "Bloom 21 ki library se", ur: "بلوم 21 کی لائبریری سے" },
+  // A greeting, thanks or "ok" and nothing else: answered at once with one of these, no AI (lib/agent/followup.ts smallTalk).
+  helloBack: {
+    en: "Hello! I'm Sage. Tell me what's on your mind: feeding, sleep, a cough, a test, or just a hard day.",
+    roman: "Assalam o alaikum! Main Sage hoon. Jo bhi dil mein hai batayein: doodh pilana, neend, khansi, koi test, ya bas ek mushkil din.",
+    ur: "السلام علیکم! میں سیج ہوں۔ جو بھی دل میں ہے بتائیں: دودھ پلانا، نیند، کھانسی، کوئی ٹیسٹ، یا بس ایک مشکل دن۔",
+  },
+  salamBack: {
+    en: "Wa alaikum assalam! I'm Sage. Tell me what's on your mind: feeding, sleep, a cough, a test, or just a hard day.",
+    roman: "Walaikum assalam! Main Sage hoon. Jo bhi dil mein hai batayein: doodh pilana, neend, khansi, koi test, ya bas ek mushkil din.",
+    ur: "وعلیکم السلام! میں سیج ہوں۔ جو بھی دل میں ہے بتائیں: دودھ پلانا، نیند، کھانسی، کوئی ٹیسٹ، یا بس ایک مشکل دن۔",
+  },
+  thanksBack: {
+    en: "You're very welcome. I'm here whenever you need me, day or night.",
+    roman: "Mujhe khushi hui. Jab bhi zaroorat ho, din ho ya raat, main yahin hoon.",
+    ur: "مجھے خوشی ہوئی۔ جب بھی ضرورت ہو، دن ہو یا رات، میں یہیں ہوں۔",
+  },
+  okBack: {
+    en: "Alright. If something changes or a new question comes up, just write to me.",
+    roman: "Theek hai. Kuch badle ya koi naya sawal ho to bas mujhe likh dein.",
+    ur: "ٹھیک ہے۔ کچھ بدلے یا کوئی نیا سوال ہو تو بس مجھے لکھ دیں۔",
+  },
+  byeBack: {
+    en: "Take care of yourself too. Write to me any time.",
+    roman: "Allah hafiz. Apna bhi khayal rakhein, aur jab chahein mujhe likhein.",
+    ur: "اللہ حافظ۔ اپنا بھی خیال رکھیں، اور جب چاہیں مجھے لکھیں۔",
+  },
+  /** While she reads: the organisations behind the guides that were found. */
+  reading: { en: "Reading {names}…", roman: "{names} parh rahi hai…", ur: "{names} پڑھ رہی ہے…" },
+  nearHospitals: { en: "Nearby hospitals", roman: "Qareebi hospital", ur: "قریبی ہسپتال" },
+  /** The family's city isn't known: the cards are examples. */
+  cityHospitals: { en: "Hospitals in big cities", roman: "Baray shehron ke hospital", ur: "بڑے شہروں کے ہسپتال" },
+  questionsLeft: { en: "{n} questions left today", roman: "Aaj ke {n} sawal baqi hain", ur: "آج کے {n} سوال باقی ہیں" },
+  oneLeft: { en: "1 question left today", roman: "Aaj ka 1 sawal baqi hai", ur: "آج کا 1 سوال باقی ہے" },
+  noneLeft: { en: "That was today's last question. Sage answers again tomorrow; danger signs always get help.", roman: "Yeh aaj ka aakhri sawal tha. Sage kal phir jawab degi; khatre ki alamat par madad hamesha milti hai.", ur: "یہ آج کا آخری سوال تھا۔ سیج کل پھر جواب دے گی؛ خطرے کی علامت پر مدد ہمیشہ ملتی ہے۔" },
   share: { en: "Share", roman: "Share karein", ur: "شیئر کریں" },
   // Reporting an answer (Google Play's AI content policy): the sheet in components/sage/ReportAnswer.tsx
   reportAnswer: { en: "Report", roman: "Shikayat", ur: "شکایت" },
@@ -207,7 +235,6 @@ export const sage = {
   reportFailed: { en: "Could not send. Please check your internet and try again.", roman: "Bhej nahi saka. Internet check kar ke dobara koshish karein.", ur: "نہیں بھیجا جا سکا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔" },
   reportTooMany: { en: "Too many reports for now. Please try again later.", roman: "Abhi bohat shikayatein ho gayin. Baad mein koshish karein.", ur: "ابھی بہت شکایتیں ہو گئیں۔ بعد میں کوشش کریں۔" },
   supportTitle: { en: "You're not alone", roman: "Aap akele nahi hain", ur: "آپ اکیلے نہیں ہیں" },
-  nSources: { en: "{n} sources", roman: "{n} hawale", ur: "{n} حوالے" },
   // Free plan (fair use): a family's daily Sage questions, and every free AI model busy for the day. Fixed text, no AI.
   dailyLimit: {
     en: "You've used today's {n} questions. Sage can answer again tomorrow. For an emergency, tap SOS or call 1122.",

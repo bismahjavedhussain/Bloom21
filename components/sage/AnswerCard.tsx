@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { BellRing, BookOpen, Camera, ChevronRight, Clock, FileText, HeartHandshake, Phone, Share2, Siren, Square, Stethoscope, TriangleAlert, Volume2, Wind } from "lucide-react";
+import { BellRing, BookOpen, Camera, ChevronRight, Clock, FileText, HeartHandshake, Phone, Share2, Siren, Square, Stethoscope, Volume2, Wind } from "lucide-react";
 import { LANG_META, fmt, same, type Lang } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { VISION_SIGNS, type VisionSign } from "@/lib/agent/vision-signs";
@@ -10,7 +10,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { SageMark } from "@/components/ui/Brand";
 import { HueChip } from "@/components/ui/Card";
 import { cx } from "@/components/ui/cx";
-import { Rich } from "./Rich";
+import { citedSources, Rich, type Source } from "./Rich";
 import { FacilityCard } from "@/components/doctors/FacilityCard";
 import { ReportAnswer } from "./ReportAnswer";
 import type { SageMsg } from "./types";
@@ -18,13 +18,19 @@ import type { SageMsg } from "./types";
 const G = S.sage;
 const BREATH = /(breath|breathing|saans|sans|سانس)/i;
 
-function Thinking({ writing }: { writing: boolean }) {
+/** Who stands behind these articles, by name and once each: "AAP", "NHS", "Mayo Clinic". */
+const publishers = (sources: Source[]) => [...new Set(sources.flatMap((s) => (s.refs ?? []).map((r) => r.name)))];
+/** "AAP, NHS, Mayo Clinic +2": the first three, and how many more. */
+const nameList = (names: string[]) => names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "");
+
+/** While Sage works: first "checking", then whose guides she is reading (never an empty wait: QA report, 2026-12-23). */
+function Thinking({ writing, names }: { writing: boolean; names: string[] }) {
   return (
     <div className="flex items-center gap-2 text-ink-2" role="status">
       <span className="flex gap-1" aria-hidden="true">
         {[0, 0.2, 0.4].map((d) => <span key={d} className="dot h-2 w-2 rounded-full bg-sky" style={{ animationDelay: `${d}s` }} />)}
       </span>
-      <span className="text-subhead"><T s={writing ? G.writing : G.thinking} /></span>
+      <span className="text-subhead"><T s={!writing ? G.thinking : names.length ? fmt(G.reading, { names: `\u2066${nameList(names)}\u2069` }) : G.writing} /></span>
     </div>
   );
 }
@@ -49,6 +55,11 @@ export function AnswerCard({ m, speaking, onListen, onShare, conversationId }: {
   const hasEmergency = Object.keys(m.emergency).length > 0;
   const textLangs = langs.filter((l) => m.texts[l] || m.pendingLangs.includes(l) || m.failedLangs.includes(l));
   const showText = textLangs.length > 0 || m.pending || m.error || m.queued;
+  // Only the articles the answer cites are listed as its sources (Sage reads a few more than it uses): none under a
+  // greeting, a refusal or an emergency's fixed text.
+  const sources = m.pending ? [] : citedSources(meta?.sources ?? [], Object.values(m.texts), m.cited);
+  const names = publishers(sources);
+  const articles = [...new Set(sources.map((s) => s.docId))].map((id) => ({ ...sources.find((s) => s.docId === id)!, ns: sources.filter((s) => s.docId === id).map((s) => s.n) }));
   const signLabels = (meta?.photo?.signCodes || []).filter((c): c is VisionSign => c in VISION_SIGNS);
   // A parent in crisis (fixed support text, lib/agent/parentSupport.ts) rather than a danger sign in the child.
   const support = !!meta?.parentSupport && meta.triage.level !== "emergency";
@@ -85,13 +96,8 @@ export function AnswerCard({ m, speaking, onListen, onShare, conversationId }: {
           </div>
         </div>
       )}
-      {/* A warning sign's own fixed text already opens the answer (when to go now, a doctor today): no second banner */}
-      {meta?.triage.level === "urgent" && !hasEmergency && !meta.warning && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-warn/40 bg-warn-tint p-3 text-subhead">
-          <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
-          <div className="min-w-0 flex-1"><T s={G.urgent} variant="block" /></div>
-        </div>
-      )}
+      {/* No yellow "see a doctor soon" banner (owner, 2026-12-23): an answer that needs a doctor says so itself, in its
+          last line, for this child. A real emergency still gets the coral panel above. */}
 
       {showText && (
         <div className="card p-4" data-testid="sage-answer-text">
@@ -100,10 +106,9 @@ export function AnswerCard({ m, speaking, onListen, onShare, conversationId }: {
             <SageMark size={34} />
             <span className="min-w-0">
               <span className="block text-subhead font-extrabold leading-tight"><T s={S.common.tabSage} /></span>
-              {!!meta?.sources.length && !m.pending && <span className="block text-caption text-ink-2"><T s={G.fromLibrary} /> · <T s={fmt(G.nSources, { n: meta.sources.length })} /></span>}
             </span>
           </div>
-          {m.pending && !m.texts[langs[0]] && !hasEmergency && <Thinking writing={!!meta} />}
+          {m.pending && !m.texts[langs[0]] && !hasEmergency && <Thinking writing={!!meta} names={publishers(meta?.sources ?? [])} />}
           {textLangs.length > 0 && (
             <LangColumns tags={textLangs.length > 1} items={textLangs.map((l) => ({
               lang: l,
@@ -148,19 +153,27 @@ export function AnswerCard({ m, speaking, onListen, onShare, conversationId }: {
                   answer={langs.map((l) => [m.emergency[l], m.texts[l]].filter(Boolean).join("\n\n")).filter(Boolean).join("\n\n———\n\n")} />
               )}
               {meta?.callbackId && <span className="inline-flex items-center gap-1 rounded-lg bg-sun-tint px-2.5 py-1 text-footnote font-medium"><BellRing size={14} aria-hidden="true" /><T s={G.callbackSent} /></span>}
-              {m.tookMs != null && <span className="ms-auto text-caption text-ink-2" dir="ltr">{(m.tookMs / 1000).toFixed(1)}s</span>}
             </div>
           )}
           {meta?.appHelp && !m.pending && (
             <p className="mt-2 flex items-center gap-1.5 text-footnote text-ink-2" data-testid="from-guide"><BookOpen size={14} aria-hidden="true" /><T s={S.helper.fromGuide} /></p>
           )}
-          {!!meta?.sources.length && !m.pending && (
+          {!!sources.length && !m.pending && (
             <details className="mt-2 text-footnote text-ink-2" id="sources">
-              <summary className="cursor-pointer py-1 font-semibold"><T s={G.sources} /> ({meta.sources.length})</summary>
-              <ol className="mt-1 space-y-1">
-                {meta.sources.map((s) => (
-                  <li key={s.n}><span className="font-bold text-tint">[{s.n}]</span>{" "}
-                    {s.url ? <a href={s.url} target="_blank" rel="noreferrer" className="underline"><T s={{ en: s.title, roman: s.title, ur: s.titleUr || s.title }} /></a> : <T s={{ en: s.title, roman: s.title, ur: s.titleUr || s.title }} />}
+              {/* The publishers' names on the closed line, so a parent or a doctor can judge them at a glance */}
+              <summary className="cursor-pointer py-1" data-testid="source-line"><span className="font-semibold"><T s={G.sources} />:</span>{" "}
+                {names.length ? <bdi dir="ltr">{nameList(names)}</bdi> : <span dir="ltr">{articles.length}</span>}
+              </summary>
+              <ol className="mt-1 space-y-1.5" data-testid="source-list">
+                {articles.map((s) => (
+                  <li key={s.n}><span className="font-bold text-tint" dir="ltr">[{s.ns.join(", ")}]</span>{" "}
+                    {s.url && !s.refs?.length ? <a href={s.url} target="_blank" rel="noreferrer" className="underline"><T s={{ en: s.title, roman: s.title, ur: s.titleUr || s.title }} /></a> : <T s={{ en: s.title, roman: s.title, ur: s.titleUr || s.title }} />}
+                    {/* Where the article's facts come from: who, and the page's own title (each opens that page) */}
+                    {!!s.refs?.length && (
+                      <span className="mt-0.5 flex flex-col gap-y-1 text-start" dir="ltr">
+                        {s.refs.map((r) => <a key={r.url} href={r.url} target="_blank" rel="noreferrer" className="text-tint underline underline-offset-2"><b>{r.name}</b>{r.title ? `: ${r.title}` : ""}</a>)}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ol>
@@ -184,8 +197,11 @@ export function AnswerCard({ m, speaking, onListen, onShare, conversationId }: {
         </Link>
       )}
 
-      {!!meta?.specialists.length && (
+      {!!meta && (!!meta.specialists.length || meta.asksWhere) && (
         <div className="space-y-2">
+          {!!meta.specialists.length && (
+            <h3 className="px-1 text-subhead font-bold" data-testid="hospitals-title"><T s={meta.specialists.some((f) => f.sameCity || f.distanceKm != null) ? G.nearHospitals : G.cityHospitals} /></h3>
+          )}
           <div className="grid gap-2 sm:grid-cols-2">
             {meta.specialists.map((f) => <FacilityCard key={f.id} f={f} label={meta.specialtyLabel} />)}
           </div>

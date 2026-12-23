@@ -4,12 +4,13 @@ import type { Meta } from "./types";
 
 /** What one answer stream can say (the NDJSON events of /api/chat). */
 export interface StreamHandlers {
-  onConversation?: (id: string) => void;
+  /** left: how many of today's questions remain after this one (families, when there is a daily limit). */
+  onConversation?: (id: string, left?: number) => void;
   onMeta?: (meta: Meta) => void;
   onEmergency?: (lang: Lang, text: string) => void;
   onToken?: (text: string) => void;
   onLangDone?: (lang: Lang, ok: boolean, text?: string) => void;
-  onDone?: (ev: { tookMs?: number; texts?: Partial<Record<Lang, string>> }) => void;
+  onDone?: (ev: { tookMs?: number; texts?: Partial<Record<Lang, string>>; cited?: number[] }) => void;
   onError?: () => void;
 }
 
@@ -43,7 +44,7 @@ export async function streamAnswer(body: AskBody, h: StreamHandlers): Promise<vo
       buf = buf.slice(nl + 1);
       if (!line.trim()) continue;
       const ev = JSON.parse(line);
-      if (ev.type === "conversation") h.onConversation?.(ev.conversationId);
+      if (ev.type === "conversation") h.onConversation?.(ev.conversationId, typeof ev.left === "number" ? ev.left : undefined);
       else if (ev.type === "meta") h.onMeta?.(ev as Meta);
       else if (ev.type === "emergency") h.onEmergency?.(ev.lang, ev.text);
       else if (ev.type === "token") h.onToken?.(ev.text);

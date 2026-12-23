@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DropNextStep, warningSigns, WARNING_NEXT, WARNING_TEXT } from "../lib/agent/warnings";
+import { DangerNeverWaits, DropNextStep, warningLine, warningSigns, WARNING_TEXT } from "../lib/agent/warnings";
 import { triageRules } from "../lib/agent/triage";
 
 const SHIVERING: string[] = [
@@ -78,7 +78,13 @@ check(run(["**Next ", "step:** wait and see\nNo"]) === "No", "…in bold too, sp
 check(run(["Agla qadam: intezar karein\nDoctor ko batayein"]) === "Doctor ko batayein", "…in Roman Urdu");
 check(run(["«اگلا قدم:» انتظار کریں\nڈاکٹر کو بتائیں"]) === "ڈاکٹر کو بتائیں", "…in Urdu");
 check(run(["Next to the bed, keep a thermometer.\nNo fever? Still see a doctor."]) === "Next to the bed, keep a thermometer.\nNo fever? Still see a doctor.", "lines that only start like it are kept");
-for (const [l, t] of Object.entries(WARNING_NEXT.shivering)) check(/(Next step:|Agla qadam:|«اگلا قدم:»)/.test(t) && /(doctor today|aaj hi doctor|آج ہی ڈاکٹر)/.test(t), `${l}: the fixed next step says a doctor today`);
+for (const l of ["en", "roman", "ur"] as const) {
+  for (const age of [null, 1, 24]) {
+    const t = warningLine("shivering", l, age);
+    check(/(see your child today|aaj hi doctor|آج ہی ڈاکٹر)/.test(t) && t.includes("1122"), `${l}, age ${age ?? "unknown"}: the closing line says a doctor today, and when to go now`);
+    check(/(3 months|3 mahine|3 مہینے)/.test(t) === (age !== 24), `${l}, age ${age ?? "unknown"}: the under-3-months fever rule only when it can apply`);
+  }
+}
 
 // How often it fires on ordinary questions (the 124-question eval set): each one is listed, so it can be read.
 const evalFile = path.join(__dirname, "..", "eval", "questions.jsonl");
@@ -86,6 +92,17 @@ const questions = fs.readFileSync(evalFile, "utf8").split("\n").filter(Boolean).
 const fired = questions.filter((q) => triageRules(q.question, null).level !== "emergency" && warningSigns(q.question).signs.length);
 for (const q of fired) console.log(`    (eval ${q.id} gets the shivering note: "${q.question.slice(0, 80)}")`);
 check(fired.length === 0, `fires on ${fired.length} of ${questions.length} eval questions (none mention shivering)`);
+
+// A danger sign never waits a day (Sage wrote "if lips turn blue, have him examined the same day", 2026-12-23)
+const now = (t: string) => { const c = new DangerNeverWaits(); return t.split("").map((x) => c.push(x)).join("") + c.flush(); };
+for (const [t, want] of [
+  ["If ribs pull in, or lips turn blue, take your child to be examined the same day [2, 4].", "examined at once [2, 4]."],
+  ["If he has a fit, see a doctor within 24 hours.", "a doctor at once."],
+  ["Agar hont neelay hon to usi din doctor ko dikhayein.", "to foran doctor"],
+  ["اگر ہونٹ نیلے ہوں تو اسی دن ڈاکٹر کو دکھائیں۔", "تو فوراً ڈاکٹر"],
+] as const) check(now(t).includes(want), `"${t}" → at once (${now(t)})`);
+for (const t of ["See a doctor the same day if he drinks too little, and go to the hospital at once for hard breathing.", "See a children's doctor the same day if he drinks too little or has no wet nappy for 8 hours.", "Give it the same day. Blue is his favourite colour.", "اگر وہ کم پی رہا ہو تو اسی دن ڈاکٹر کو دکھائیں۔"])
+  check(now(t) === t, `"${t}" stays as it is (${now(t)})`);
 
 console.log(`\nSigns that need a doctor today: ${total - fails}/${total} checks passed`);
 if (fails) process.exitCode = 1;

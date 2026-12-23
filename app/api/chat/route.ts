@@ -8,20 +8,26 @@ import { isMoment } from "@/lib/agent/moments";
 import type { Lang } from "@/lib/agent/lang";
 import { LANG_COOKIE, fmt, parseLangs } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
-import { triageRules } from "@/lib/agent/triage";
-import { isParentCrisis } from "@/lib/agent/parentSupport";
-import { warningSigns, WARNING_TEXT, type WarningSign } from "@/lib/agent/warnings";
-import { dailyLimit, heldBack, questionsToday } from "@/lib/fairuse";
+import { answerLang } from "@/lib/agent/lang";
+import { isSmallTalk } from "@/lib/agent/followup";
+import { feverLine, ifNowMessage, triageRules } from "@/lib/agent/triage";
+import { warningSigns, WARNING_TEXT } from "@/lib/agent/warnings";
+import { ageInMonths } from "@/lib/care/schedule";
+import { FREE, dailyLimit, heldBack, needsHelpNow, questionsToday, usesQuestion } from "@/lib/fairuse";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
  * The fixed "Sage can answer again tomorrow" reply (fair use, lib/fairuse.ts): no AI, streamed like an answer. A sign
- * that needs a doctor today (lib/agent/warnings.ts, e.g. shivering) still gets its fixed text first.
+ * that needs a doctor today (lib/agent/warnings.ts: shivering, a small burn) still gets its fixed text first, and a
+ * question about a danger sign its fixed "if this is happening now" line (a fever: the line about babies under 3 months).
  */
-async function* limitReached(lang: Lang, n: number, warning: WarningSign | null) {
-  const text = (warning ? WARNING_TEXT[warning][lang] + "\n\n" : "") + fmt(S.sage.dailyLimit, { n })[lang];
+async function* limitReached(lang: Lang, n: number, message: string, ageMonths: number | null) {
+  const warning = warningSigns(message).signs[0] ?? null;
+  const asked = triageRules(message, ageMonths).asked;
+  const first = warning ? WARNING_TEXT[warning][lang] : asked?.length ? ifNowMessage(asked, lang) : feverLine(message, ageMonths, lang);
+  const text = (first ? first + "\n\n" : "") + fmt(S.sage.dailyLimit, { n })[lang];
   yield { type: "token" as const, text };
   yield { type: "done" as const, text, texts: { [lang]: text } as Partial<Record<Lang, string>>, tookMs: 0 };
 }
@@ -67,25 +73,36 @@ export async function POST(req: NextRequest) {
   }
   // Chats are sealed with the family's chat key, which only their signed-in phone brings (lib/chatkey.ts).
   const chatKey = await getChatKey();
-  const prior = await prisma.message.findMany({ where: { conversationId }, orderBy: { createdAt: "asc" }, take: 20 });
-  const history = prior.slice(-6)
+  // The newest messages (oldest first): in a long chat the first ones were read, so Sage forgot what was just said.
+  const prior = (await prisma.message.findMany({ where: { conversationId }, orderBy: { createdAt: "desc" }, take: 6 })).reverse();
+  const history = prior
     .map((m) => ({ role: m.role as "user" | "assistant", content: unseal(chatKey, m.content) ?? "" }))
     .filter((m) => m.content);
 
   // Fair use on the free plan (lib/fairuse.ts): a family over today's limit gets a fixed message instead of the AI.
-  // Danger signs and a parent in crisis always get their (fixed, AI-free) replies.
+  // Danger signs and a parent in crisis always get their (fixed, AI-free) replies: read here exactly as Sage reads them,
+  // with the child's age (any fever under 3 months) and with the question of hers that a "yes" answers.
   const limit = dailyLimit();
-  const urgent = triageRules(message).level === "emergency" || isParentCrisis(message);
-  const held = !!limit && heldBack({ limit, asked: await questionsToday(user.id), role: user.role, urgent });
+  const born = childId ? (await prisma.child.findUnique({ where: { id: childId }, select: { dateOfBirth: true } }))?.dateOfBirth : null;
+  const ageMonths = born ? ageInMonths(born) : null;
+  const urgent = needsHelpNow(message, history, ageMonths);
+  const counts = usesQuestion({ message, history, urgent, image: !!image }); // greetings and thanks are free
+  const asked = limit ? await questionsToday(user.id) : 0;
+  const held = counts && heldBack({ limit, asked, role: user.role, urgent });
+  // Shown near the end of the day's questions, so the limit is no surprise
+  const left = limit && user.role === "parent" ? Math.max(0, limit - asked - (counts ? 1 : 0)) : null;
 
-  const userMsg = await prisma.message.create({ data: { conversationId, role: "user", content: seal(chatKey, image ? `${message}\n[📷 photo attached — not stored]` : message) } });
+  const userMsg = await prisma.message.create({ data: { conversationId, role: "user", level: counts ? null : FREE, content: seal(chatKey, image ? `${message}\n[📷 photo attached — not stored]` : message) } });
 
   // The family's language (English or Urdu): sent by the app, else the language cookie, else the profile. With none
   // of these, null means "answer in the question's own language". An Urdu family can switch on "Translate to
   // English" in Sage: the answer is then written in Urdu with its English translation (user, 2026-12-11).
   const primary = (parseLangs(Array.isArray(body.langs) ? body.langs.join(".") : body.langs)
     ?? parseLangs(req.cookies.get(LANG_COOKIE)?.value) ?? parseLangs(user.language))?.[0];
-  const langs: Lang[] | null = primary ? (primary === "ur" && body.translateEn === true ? ["ur", "en"] : [primary]) : null;
+  // With the app in English, the answer comes in the language the parent wrote: Urdu script or Roman Urdu too (QA report,
+  // 2026-12-23). With the app in Urdu it is always Urdu script.
+  const answerIn = primary ? answerLang(primary, message, history, isSmallTalk(message, history)) : null;
+  const langs: Lang[] | null = answerIn ? (primary === "ur" && body.translateEn === true ? ["ur", "en"] : [answerIn]) : null;
 
   const encoder = new TextEncoder();
   const convId = conversationId;
@@ -99,7 +116,7 @@ export async function POST(req: NextRequest) {
         if (gone) return;
         try { controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n")); } catch { gone = true; }
       };
-      send({ type: "conversation", conversationId: convId });
+      send({ type: "conversation", conversationId: convId, ...(left != null ? { left } : {}) });
       let meta: unknown = null;
       let emergency = "";
       const emergencyByLang: Partial<Record<Lang, string>> = {};
@@ -107,12 +124,13 @@ export async function POST(req: NextRequest) {
       let tookMs: number | undefined;
       let text = "";
       let texts: Partial<Record<Lang, string>> | null = null;
+      let cited: number[] | undefined;
       const events = held
-        ? limitReached(langs?.[0] ?? (/[؀-ۿ]/.test(message) ? "ur" : "en"), limit!, warningSigns(message).signs[0] ?? null)
+        ? limitReached(primary ?? (/[؀-ۿ]/.test(message) ? "ur" : "en"), limit!, message, ageMonths)
         : runAssistant({
           message, history, childId, userId: user.id, userCity: user.city, voice: !!body.voice, image,
           lang: (["ur", "roman", "en"].includes(body.lang) ? body.lang : null) as Lang | null,
-          langs,
+          langs, screenLang: primary ?? null,
           // A child's reports are private to their parents: staff asking about a child never get them.
           withReports: user.role === "parent" && !!childId,
           // The screen the Sage helper was opened from (only a known screen name is accepted).
@@ -131,7 +149,7 @@ export async function POST(req: NextRequest) {
         }
         if (ev.type === "emergency") { emergency = emergency || ev.text; emergencyByLang[ev.lang] = ev.text; }
         if (ev.type === "lang_done" && !ev.ok) failedLangs.push(ev.lang);
-        if (ev.type === "done") { text = ev.text; texts = ev.texts; tookMs = ev.tookMs; }
+        if (ev.type === "done") { text = ev.text; texts = ev.texts; tookMs = ev.tookMs; cited = "cited" in ev ? ev.cited : undefined; }
         send(ev);
       }
       const m = meta as { lang?: string; triage?: { level?: string }; sources?: unknown; plan?: unknown; specialists?: unknown } | null;
@@ -147,7 +165,7 @@ export async function POST(req: NextRequest) {
           lang: m?.lang, triage: seal(chatKey, JSON.stringify(m?.triage ?? null)),
           sources: seal(chatKey, JSON.stringify({ sources: m?.sources, specialists: m?.specialists })), plan: seal(chatKey, JSON.stringify(m?.plan ?? null)),
           texts: texts && Object.keys(texts).length > 1 ? seal(chatKey, JSON.stringify(texts)) : null,
-          view: seal(chatKey, JSON.stringify({ texts: texts ?? (m?.lang ? { [m.lang]: text } : {}), emergency: emergencyByLang, meta: shown, tookMs, failedLangs })),
+          view: seal(chatKey, JSON.stringify({ texts: texts ?? (m?.lang ? { [m.lang]: text } : {}), emergency: emergencyByLang, meta: shown, tookMs, failedLangs, cited })),
         },
       }).catch((e) => console.error("save msg:", (e as Error).name)); // the name only: never chat text in the logs
       if (!gone) { try { controller.close(); } catch { /* the parent already left */ } }
