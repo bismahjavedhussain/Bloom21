@@ -1,154 +1,190 @@
-"""Train Umeed's breathing-rate model from the SAANS motion signals.
+"""Train the breathing-rate model from the videos, and measure it honestly.
 
-Usage (from the umeed folder):
-  python -I ml/train_rr.py "<...>/Project research/data/rr/motion_signals.npz" \
-                           "<...>/Video Dataset for Respiratory Rate Counting in Chi/Stata File/Data Respiratory Rate Counting from Video Recording.dta"
+Usage: python -I ml/train_rr.py "<...>/Video Dataset for Respiratory Rate Counting in Chi"
+       (the folder with "Video Files" and "Stata File"; the videos are only read)
 
-Data: "Video Dataset for Respiratory Rate Counting in Children" (Mendeley Data, doi:10.17632/72dd3rkttf.2,
-CC BY 4.0) — 332 one-minute chest videos of children 0–59 months from three facility tiers in Bangladesh,
-each labelled with a manually counted respiratory rate. Motion signals were extracted by the SAANS
-pipeline (central torso ROI, frame differencing, 8 Hz).
+Data: "Video Dataset for Respiratory Rate Counting in Children" (Mendeley Data, doi:10.17632/72dd3rkttf.2, CC BY 4.0):
+332 one-minute chest videos of children 0-59 months from three facility tiers in Bangladesh, one per child, each with
+the breaths counted by physicians.
 
-The app records two ~30 s clips, so each 60 s video is split into two halves (664 training clips).
-Cross-validation groups both halves of a video together (no leakage), and we report:
-  * per-clip MAE, and MAE of the two-clip average (what the app actually uses)
-  * an age-only baseline (the number to beat)
-  * WHO fast-breathing sensitivity / specificity, and the "close to the limit" rule
+What is learned is only WHICH COUNT TO TRUST (rr_core.py, step 5). Each video is used whole and as two halves (parents
+may stop recording after 30 s), fast breathers count double, and three models with different seeds are averaged.
+
+Measured twice (models/rr_model_card.json):
+  final test   100 children kept apart from the start (locked_test.json) and opened once, on 2026-12-24, after the design
+               was fixed; the model was trained on the other 232. For a NEW design they are no longer unseen.
+  cross-check  5-fold cross-validation by child over all 332, repeated 3 times: every answer comes from models that
+               never saw the child.
+The saved model is then trained on all 332. The first run takes about 25 minutes, 15 of them to read the videos; their
+motion is then kept in the temp folder, so later runs take about 7.
+Needs scikit-learn and pandas as well (on the PC only; the server needs numpy + PyAV).
 """
+import datetime as dt
+import glob
 import json
 import os
 import sys
-import datetime as dt
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
 
-import joblib
-import numpy as np
-import pandas as pd
-from sklearn.ensemble import GradientBoostingRegressor
-from sklearn.impute import SimpleImputer
-from sklearn.model_selection import GroupKFold
-from sklearn.pipeline import make_pipeline
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")           # before numpy: several processes run at once, one thread each
+import numpy as np  # noqa: E402
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rr_core import features, who_threshold  # noqa: E402
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import rr_core as rc  # noqa: E402
 
-signals_path, meta_path = sys.argv[1], sys.argv[2]
-out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
-os.makedirs(out_dir, exist_ok=True)
-
-Z = np.load(signals_path)
-meta = pd.read_stata(meta_path)
-meta["key"] = meta["filename"].astype(str)
-meta = meta.set_index("key")
-
-rows = []
-for name in sorted({k.split("|")[0] for k in Z.files}):
-    if name not in meta.index:
-        continue
-    r = meta.loc[name]
-    d = Z[name + "|diff"]
-    fs = float(Z[name + "|fs"][0])
-    if len(d) < 100:
-        continue
-    half = len(d) // 2
-    for part, seg in (("A", d[:half]), ("B", d[half:])):
-        f = features(seg, fs)
-        f.update(name=name, part=part, y=float(r["respiratory_rate"]), age=float(r["age"]),
-                 sex=1.0 if str(r["sex"]) == "Male" else 0.0)
-        rows.append(f)
-D = pd.DataFrame(rows)
-FEAT = [c for c in D.columns if c not in ("name", "part", "y", "age", "sex")] + ["age", "sex"]
-y, groups, ages = D["y"].values, D["name"].values, D["age"].values
-print(f"clips: {len(D)} from {D['name'].nunique()} videos | RR {y.min():.0f}-{y.max():.0f} | age 0-{ages.max():.0f} months")
+CACHE = os.path.join(tempfile.gettempdir(), "bloom21-rr-motion")
+SEEDS, REPEATS, FOLDS, SURE_FROM = (0, 1, 2), 3, 5, 0.25
+WORKERS = 4
 
 
-def make_model():
-    return make_pipeline(SimpleImputer(strategy="median"), GradientBoostingRegressor(random_state=0))
+def read(path):
+    """One video -> candidate counts for the whole recording and for each half."""
+    name = os.path.splitext(os.path.basename(path))[0]
+    saved = os.path.join(CACHE, name + ".npz")
+    if not os.path.exists(saved):
+        V, A, L = rc.read_motion(path)[0].result()
+        np.savez(saved + ".tmp.npz", V=V.astype(np.float32), A=A.astype(np.float32), L=L.astype(np.float32))
+        os.replace(saved + ".tmp.npz", saved)
+    with np.load(saved) as z:
+        V, A, L = (z[k].astype(float) for k in "VAL")
+    h, T = len(V) // 2, len(V)
+    return name, [rc.candidates(V[a:b], A, L[a:b + 1]) for a, b in ((0, T), (0, h), (h, T))]
 
 
-# ---- grouped cross-validation (both halves of a video stay in the same fold) ----
-pred = np.zeros(len(D))
-for tr, te in GroupKFold(n_splits=5).split(D, y, groups):
-    m = make_model().fit(D.iloc[tr][FEAT], y[tr])
-    pred[te] = m.predict(D.iloc[te][FEAT])
-pred = np.clip(pred, 10, 120)
-D["pred"] = pred
-
-# age-only baseline (no video): median label per age band, also cross-validated
-bands = pd.cut(D["age"], [-1, 1, 2, 3, 5, 11, 23, 59], labels=False).values
-base = np.zeros(len(D))
-for tr, te in GroupKFold(n_splits=5).split(D, y, groups):
-    med = pd.Series(y[tr]).groupby(bands[tr]).median()
-    base[te] = [med.get(b, np.median(y[tr])) for b in bands[te]]
-
-clip_mae = float(np.abs(pred - y).mean())
-base_mae = float(np.abs(base - y).mean())
-V = D.groupby("name").agg(y=("y", "first"), age=("age", "first"), pred=("pred", "mean"),
-                          a=("pred", "first"), b=("pred", "last")).reset_index()
-avg_mae = float(np.abs(V["pred"] - V["y"]).mean())
-disagree = np.abs(V["a"] - V["b"])
+def fit(C, age, y):
+    """C: per child [whole, first half, second half] -> (prior, fitted models)."""
+    from sklearn.ensemble import GradientBoostingRegressor
+    B = rc.age_terms(age)
+    b = np.linalg.lstsq(B, np.log(y), rcond=None)[0]
+    prior = np.r_[b, np.std(np.log(y) - B @ b)]
+    X, t, w = [], [], []
+    for parts, a, v in zip(C, age, y):
+        for k, c in enumerate(parts):
+            if len(c) >= 3:
+                X.append(rc.trust_features(c, a, prior))
+                t.append(np.exp(-0.5 * ((c[:, 0] - v) / 2.5) ** 2))   # 1 = this count is right, 0 = far off
+                w.append(np.full(len(c), (1.0 if k == 0 else 0.5) * (2.0 if v >= rc.who_threshold(a) else 1.0) / len(c)))
+    X, t, w = map(np.concatenate, (X, t, w))
+    make = lambda s: GradientBoostingRegressor(n_estimators=150, max_depth=4, learning_rate=0.06, subsample=0.5,  # noqa: E731
+                                               min_samples_leaf=45, max_features=0.4, random_state=s)
+    return prior, [make(s).fit(X, t, sample_weight=w) for s in SEEDS], X
 
 
-def rule_stats(est, truth, age, margin=0.0):
-    thr = np.array([who_threshold(a) for a in age])
-    flag, fast = est >= thr - margin, truth >= thr
-    tp, fn = int((flag & fast).sum()), int((~flag & fast).sum())
-    fp, tn = int((flag & ~fast).sum()), int((~flag & ~fast).sum())
-    return dict(sensitivity=round(tp / max(1, tp + fn), 3), specificity=round(tn / max(1, tn + fp), 3),
-                fast_cases=tp + fn, flagged=int(flag.sum()))
+def as_arrays(prior, models, X):
+    """The trees as plain arrays (rr_core.predict_trees), checked against scikit-learn before anything is saved."""
+    trees = [e[0].tree_ for g in models for e in g.estimators_]
+    width = max(t.node_count for t in trees)
+    pad = lambda get, fill, kind: np.array([np.pad(get(t), (0, width - t.node_count), constant_values=fill) for t in trees], dtype=kind)  # noqa: E731
+    k = len(models)
+    m = dict(prior=prior, sure_from=np.array([SURE_FROM]), init=np.array([np.mean([np.ravel(g.init_.constant_)[0] for g in models])]),
+             feature=pad(lambda t: np.maximum(t.feature, 0), 0, np.int16), threshold=pad(lambda t: t.threshold, 0.0, float),
+             left=pad(lambda t: t.children_left, -1, np.int16), right=pad(lambda t: t.children_right, -1, np.int16),
+             value=pad(lambda t: t.value[:, 0, 0], 0.0, float) * models[0].learning_rate / k)
+    rng = np.random.default_rng(0)
+    rows = np.concatenate([X[rng.integers(0, len(X), 3000)], X[rng.integers(0, len(X), 3000)] * rng.uniform(0.7, 1.3, (3000, X.shape[1]))])
+    diff = np.abs(np.mean([g.predict(rows) for g in models], 0) - rc.predict_trees(m, rows)).max()
+    print(f"checked {len(rows)} rows against scikit-learn: largest difference {diff:.1e}")
+    if diff > 1e-9:
+        sys.exit("MISMATCH: nothing saved")
+    return m
 
 
-margin = round(avg_mae)
+def answers(C, age, y, train, test):
+    """Fit on some children, answer for others -> part (whole, half, half) x (rate, sureness) x test children."""
+    prior, models, _ = fit([C[i] for i in train], age[train], y[train])
+    out = np.zeros((3, 2, len(test)))
+    for j, i in enumerate(test):
+        for k, c in enumerate(C[i]):
+            t = np.mean([g.predict(rc.trust_features(c, age[i], prior)) for g in models], 0)
+            out[k, :, j] = rc.answer(c, t, age[i], prior)[:2]
+    return out
 
-# The model reads LOW on fast breathers (it shrinks toward age norms), so the video can only be used to
-# ESCALATE. Choose the smallest safety margin (flag when estimate >= WHO threshold - margin) that catches
-# at least 90% of fast-breathing children on the two-clip average. (Chosen on CV predictions of this same
-# dataset, so the true field sensitivity will be somewhat lower — stated in the model card.)
-sweep = []
-for m_ in range(0, 21):
-    s_ = rule_stats(V["pred"].values, V["y"].values, V["age"].values, m_)
-    sweep.append({"margin_bpm": m_, **s_})
-chosen = next((s_ for s_ in sweep if s_["sensitivity"] >= 0.90), sweep[-1])
-strata = {}
-for lab, lo, hi in (("0-1 mo", -1, 1), ("2-4 mo", 1, 4), ("5-11 mo", 4, 11), ("12-59 mo", 11, 60)):
-    msk = (V["age"] > lo) & (V["age"] <= hi)
-    if msk.sum():
-        strata[lab] = dict(n=int(msk.sum()), mae=round(float(np.abs(V.loc[msk, "pred"] - V.loc[msk, "y"]).mean()), 2))
 
-conf_low = float(np.percentile(D["conf"], 10))
-rms_lo, rms_hi = float(np.percentile(D["rms"], 1)), float(np.percentile(D["rms"], 99))
-low = D["conf"] < conf_low
-card = {
-    "trained": dt.date.today().isoformat(),
-    "data": "Video Dataset for Respiratory Rate Counting in Children — Mendeley Data doi:10.17632/72dd3rkttf.2 (CC BY 4.0)",
-    "pipeline": "SAANS M1 (motion signal + spectral features + gradient boosting with age & sex)",
-    "videos": int(D["name"].nunique()), "clips": int(len(D)),
-    "cv": "5-fold GroupKFold by video",
-    "mae_single_clip": round(clip_mae, 2),
-    "mae_two_clip_average": round(avg_mae, 2),
-    "mae_age_only_baseline": round(base_mae, 2),
-    "two_clip_disagreement_median": round(float(np.median(disagree)), 1),
-    "two_clip_disagreement_p90": round(float(np.percentile(disagree, 90)), 1),
-    "mae_by_age_two_clip": strata,
-    "who_fast_breathing_two_clip": rule_stats(V["pred"].values, V["y"].values, V["age"].values),
-    "who_fast_or_near_limit_two_clip": {"margin_bpm": margin, **rule_stats(V["pred"].values, V["y"].values, V["age"].values, margin)},
-    "who_fast_breathing_single_clip": rule_stats(D["pred"].values, y, ages),
-    "mean_prediction_on_fast_cases": round(float(V.loc[V["y"] >= V["age"].map(who_threshold), "pred"].mean()), 1),
-    "mean_true_rate_on_fast_cases": round(float(V.loc[V["y"] >= V["age"].map(who_threshold), "y"].mean()), 1),
-    "escalation_rule": {**chosen, "note": "flag if two-clip estimate >= WHO threshold - margin; margin chosen for >=90% sensitivity on CV predictions (optimistic)", "flagged_fraction": round(chosen["flagged"] / len(V), 3)},
-    "margin_sweep": [s_ for s_ in sweep if s_["margin_bpm"] in (0, 4, 8, 10, 12, 15, 20)],
-    "quality_thresholds": {"conf_low": round(conf_low, 4), "rms_low": round(rms_lo, 4), "rms_high": round(rms_hi, 4)},
-    "mae_low_conf_clips": round(float(np.abs(pred[low] - y[low]).mean()), 2),
-    "mae_other_clips": round(float(np.abs(pred[~low] - y[~low]).mean()), 2),
-}
-print(json.dumps(card, indent=2))
+def one_repeat(args):
+    C, age, y, repeat = args
+    order = np.random.default_rng(repeat).permutation(len(y))
+    out = np.zeros((3, 2, len(y)))
+    for f in range(FOLDS):
+        test = order[f::FOLDS]
+        out[:, :, test] = answers(C, age, y, np.setdiff1d(order, test), test)
+    return out
 
-final = make_model().fit(D[FEAT], y)
-joblib.dump({"model": final, "features": FEAT, "card": card}, os.path.join(out_dir, "rr_model.joblib"))
-with open(os.path.join(out_dir, "rr_model_card.json"), "w", encoding="utf-8") as fh:
-    json.dump(card, fh, indent=2)
-print("saved ml/models/rr_model.joblib and rr_model_card.json")
 
-# The server runs the model from plain numpy arrays (no scikit-learn); write and check them now, or it keeps
-# using the previous model.
-import subprocess  # noqa: E402
-subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "export_model.py")], check=True)
+def measures(est, y, thr):
+    d, fast, flag = np.abs(est - y), y >= thr, est >= thr
+    return dict(average_error=d.mean(), typical_error=np.median(d), within_3=(d <= 3).mean(), within_5=(d <= 5).mean(),
+                sensitivity=flag[fast].mean(), specificity=(~flag[~fast]).mean(), bias_on_fast=(est - y)[fast].mean())
+
+
+def average(rows):
+    return {k: round(float(np.mean([r[k] for r in rows])), 3) for k in rows[0]}
+
+
+def main():
+    import pandas as pd
+    root = sys.argv[1]
+    files = sorted(glob.glob(os.path.join(root, "Video Files", "**", "*.mp4"), recursive=True))
+    meta = pd.read_stata(glob.glob(os.path.join(root, "Stata File", "*.dta"))[0])
+    meta["filename"] = meta["filename"].astype(str)
+    meta = meta.set_index("filename")
+    os.makedirs(CACHE, exist_ok=True)
+    with ProcessPoolExecutor(WORKERS) as pool:
+        got = {}
+        for i, (n, c) in enumerate(pool.map(read, files)):
+            got[n] = c
+            if (i + 1) % 50 == 0:
+                print(f"{i + 1}/{len(files)} videos read", flush=True)
+        names = [n for n in sorted(got) if n in meta.index]
+        C = [got[n] for n in names]
+        age, y = meta.loc[names, "age"].values.astype(float), meta.loc[names, "respiratory_rate"].values.astype(float)
+        thr = np.array([rc.who_threshold(a) for a in age])
+        with open(os.path.join(HERE, "locked_test.json"), encoding="utf-8") as fh:
+            locked = np.isin(names, json.load(fh))
+        final = pool.submit(answers, C, age, y, np.flatnonzero(~locked), np.flatnonzero(locked))
+        runs = list(pool.map(one_repeat, [(C, age, y, r) for r in range(REPEATS)]))
+        final = final.result()
+    fast = y >= thr
+    whole = [r[0] for r in runs]
+    sure = [w[1] >= SURE_FROM for w in whole]
+    fy, ft, fsure = y[locked], thr[locked], final[0][1] >= SURE_FROM
+    by_age = {}
+    for lab, lo, hi in (("0-1 months", 0, 2), ("2-11 months", 2, 12), ("12-59 months", 12, 60)):
+        k = (age >= lo) & (age < hi)
+        by_age[lab] = {"videos": int(k.sum()), "fast": int((k & fast).sum()), **average([measures(w[0][k], y[k], thr[k]) for w in whole])}
+    card = {
+        "trained": dt.date.today().isoformat(),
+        "data": "Video Dataset for Respiratory Rate Counting in Children, Mendeley Data doi:10.17632/72dd3rkttf.2 (CC BY 4.0)",
+        "method": "signed motion of small windows, breaths counted as waves over the whole recording, boosted trees choose the count to trust (rr_core.py)",
+        "videos": len(names), "fast_breathing": int(fast.sum()),
+        "final_test": {
+            "children": int(locked.sum()), "fast_breathing": int((fy >= ft).sum()),
+            "how": "kept apart from the start, opened once after the design was fixed; trained on the other children",
+            "one_minute": average([measures(final[0][0], fy, ft)]),
+            "half_minute": average([measures(final[k][0], fy, ft) for k in (1, 2)]),
+            "when_sure": {"share_of_videos": round(float(fsure.mean()), 3), **average([measures(final[0][0][fsure], fy[fsure], ft[fsure])])},
+        },
+        "cross_check": f"{FOLDS}-fold cross-validation by child, {REPEATS} repeats, all videos (everything below); fast = WHO IMCI limit for the age",
+        "one_minute": average([measures(w[0], y, thr) for w in whole]),
+        "half_minute": average([measures(r[k][0], y, thr) for r in runs for k in (1, 2)]),
+        "sure_from": SURE_FROM,
+        "when_sure": {"share_of_videos": round(float(np.mean(sure)), 3), **average([measures(w[0][s], y[s], thr[s]) for w, s in zip(whole, sure)])},
+        "when_unsure": average([measures(w[0][~s], y[~s], thr[~s]) for w, s in zip(whole, sure)]),
+        "by_age": by_age,
+        "limits": "Hospital and clinic videos of a bare chest and tummy from one country; not yet tested on parents' own phone recordings or on children with Down syndrome.",
+    }
+    print(json.dumps(card, indent=2))
+    prior, models, X = fit(C, age, y)
+    m = as_arrays(prior, models, X)
+    out = os.path.join(HERE, "models")
+    os.makedirs(out, exist_ok=True)
+    np.savez_compressed(os.path.join(out, "rr_model_trees.npz"), **m)
+    with open(os.path.join(out, "rr_model_card.json"), "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(card, fh, indent=2)
+        fh.write("\n")
+    print("saved ml/models/rr_model_trees.npz and rr_model_card.json")
+
+
+if __name__ == "__main__":
+    main()

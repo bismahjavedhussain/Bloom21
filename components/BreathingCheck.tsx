@@ -25,10 +25,14 @@ interface Clip { url: string; blob: Blob; source: "camera" | "upload" }
 interface Ai { status: "pending" | "done" | "failed"; bpm?: number; quality?: "good" | "low" }
 interface Count { taps: number; seconds: number; bpm: number | null }
 /** `offline`: decided on the phone (same rules as the server). "queued" = will be sent to the child's record later. */
-interface Decision { result: BreathResult; threshold: number; nearLimitByVideo: boolean; reasons: string[]; savedId: string | null; offline?: "queued" | "local" }
+interface Decision { result: BreathResult; threshold: number; videoUnclear: boolean; reasons: string[]; savedId: string | null; offline?: "queued" | "local" }
 
 const RECORD_SECONDS = 60;     // WHO counts breaths over one full minute
 const MIN_RECORD_SECONDS = 30; // the parent may stop early after 30 s
+// 480p at 1.2 Mbit/s: a minute is about 9 MB, not 19 (slow mobile internet; the check has 90 s, upload included). The
+// video model works on a tiny copy anyway: its answers changed by 0.2 breaths on average (24 children, both settings).
+const CAMERA: MediaTrackConstraints = { facingMode: "environment", width: { ideal: 854 }, height: { ideal: 480 } };
+const VIDEO_BITS = 1_200_000;
 const AGE_BANDS: { label: Msg; months: number }[] = [
   { label: B.bandUnder2m, months: 1 },
   { label: B.band2to11, months: 6 },
@@ -123,7 +127,7 @@ export default function BreathingCheck({ childOptions, signedIn = false }: { chi
   async function startCamera() {
     setErr(null);
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      const s = await navigator.mediaDevices.getUserMedia({ video: CAMERA, audio: false });
       streamRef.current = s;
       if (videoRef.current) {
         videoRef.current.srcObject = s;
@@ -145,7 +149,9 @@ export default function BreathingCheck({ childOptions, signedIn = false }: { chi
     // Never keep a parent waiting: after 90 s the result goes ahead without the (optional) automatic check.
     const p: Promise<Ai> = fetch("/api/breathing/video", { method: "POST", body: fd, signal: AbortSignal.timeout(90000) })
       .then((r) => r.json())
-      .then((j) => (j.ok ? { status: "done" as const, bpm: j.bpm as number, quality: j.quality as "good" | "low" } : { status: "failed" as const }))
+      .then((j) => (j.ok ? { status: "done" as const, bpm: j.bpm as number, quality: j.quality as "good" | "low" }
+        : j.reason === "no_breathing_seen" ? { status: "done" as const, quality: "low" as const } // it ran, but nothing in the video moves like breathing
+          : { status: "failed" as const }))
       .catch(() => ({ status: "failed" as const }));
     aiPromise.current = p;
     p.then(setAi);
@@ -162,7 +168,7 @@ export default function BreathingCheck({ childOptions, signedIn = false }: { chi
     if (!s) return;
     const mime = pickMime();
     let rec: MediaRecorder;
-    try { rec = mime ? new MediaRecorder(s, { mimeType: mime }) : new MediaRecorder(s); } catch { setErr(B.cantRecord); return; }
+    try { rec = new MediaRecorder(s, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: VIDEO_BITS }); } catch { setErr(B.cantRecord); return; }
     const chunks: Blob[] = [];
     const t0 = Date.now();
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
@@ -372,7 +378,8 @@ export default function BreathingCheck({ childOptions, signedIn = false }: { chi
           {!camReady && <Button full size="lg" className="py-2" onClick={startCamera} icon={<Camera size={20} className="shrink-0" aria-hidden="true" />} data-testid="breath-open-camera"><T s={B.openCamera} variant="stack" /></Button>}
           <div className={cx("relative mx-auto w-full max-w-xl overflow-hidden rounded-2xl bg-black", camReady ? "" : "hidden")} style={{ aspectRatio: String(aspect) }}>
             <video ref={videoRef} muted playsInline className="absolute inset-0 h-full w-full object-fill" />
-            {/* Guide box = the area the automatic check analyses (22–78% across, 15–72% down) */}
+            {/* Guide box. The automatic check uses the full width and the top 80% of the picture; a child filling only half
+                of that is read as well as one filling it all (232 videos). */}
             <div className="pointer-events-none absolute rounded-lg border-4 border-dashed border-sun" style={{ left: "22%", right: "22%", top: "15%", bottom: "28%" }}>
               <span className="absolute -top-8 start-0 rounded-md bg-sun px-2 py-0.5 text-caption font-bold text-on-sun"><T s={B.boxLabel} /></span>
             </div>
@@ -485,6 +492,7 @@ export default function BreathingCheck({ childOptions, signedIn = false }: { chi
   // ================================================================ result
   const d = decision!;
   const aiRaised = ai?.status === "done" && ai.bpm != null && ai.bpm >= threshold; // the only case where the estimate is shown
+  const aiUnclear = ai?.status === "done" && d.videoUnclear; // it isn't sure of its own answer: never "no extra warning"
   const RESULT: Record<BreathResult, { cls: string; text: Msg; urgent: boolean }> = {
     emergency: { cls: "bg-alert text-on-alert", text: B.rEmergency, urgent: true },
     fast: { cls: "bg-alert text-on-alert", text: fmt(B.rFast, { n: threshold }), urgent: true },
@@ -517,11 +525,11 @@ export default function BreathingCheck({ childOptions, signedIn = false }: { chi
             <dd className="font-semibold"><T s={fmt(B.orMore, { n: threshold })} /></dd></div>
           {clip && (
             <div className="flex flex-wrap justify-between gap-2 px-4 py-3"><dt className="text-ink-2"><T s={B.autoCheck} /></dt>
-              <dd className={cx("font-semibold", aiRaised && "text-alert-ink")}>{aiRaised ? <T s={fmt(B.aiRaised, { n: ai!.bpm! })} /> : ai?.status === "done" ? <T s={B.aiNoExtra} /> : <T s={B.aiCouldNot} />}</dd></div>
+              <dd className={cx("font-semibold", aiRaised && "text-alert-ink")}>{aiRaised ? <T s={fmt(B.aiRaised, { n: Math.round(ai!.bpm!) })} /> : aiUnclear ? <T s={B.aiUnclear} /> : ai?.status === "done" ? <T s={B.aiNoExtra} /> : <T s={B.aiCouldNot} />}</dd></div>
           )}
         </dl>
         <div className="space-y-1.5 px-4 pt-1 text-footnote">
-          {clip && !aiRaised && ai?.status === "done" && <div className="text-ink-2"><T s={B.aiNote} variant="block" /></div>}
+          {clip && !aiRaised && ai?.status === "done" && <div className="text-ink-2" data-testid="breath-ai-note"><T s={aiUnclear ? B.aiUnclearNote : B.aiNote} variant="block" /></div>}
           {d.savedId && <div className="font-semibold text-tint" data-testid="breath-saved"><T s={B.savedRecord} /></div>}
           {d.offline === "queued" && <div className="font-semibold text-ink" data-testid="breath-offline"><T s={B.offlineQueued} variant="block" /></div>}
           {d.offline === "local" && <div className="font-semibold text-ink" data-testid="breath-offline"><T s={B.offlineLocal} variant="block" /></div>}

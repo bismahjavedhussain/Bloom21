@@ -14,9 +14,23 @@ const cases: [string, BreathInput, BreathResult][] = [
   ["tap slow but video fast → disagree", { ageMonths: 24, dangerSigns: [], tapBpm: 32, videoBpm: 44 }, "counts_disagree"],
   ["tap slow, video slow → not fast by count", { ageMonths: 24, dangerSigns: [], tapBpm: 30, videoBpm: 31 }, "not_fast_by_count"],
   ["tap slow, video near-limit (not fast) → not fast by count", { ageMonths: 24, dangerSigns: [], tapBpm: 30, videoBpm: 36 }, "not_fast_by_count"],
+  ["unsure video that says fast still warns (no tap)", { ageMonths: 6, dangerSigns: [], tapBpm: null, videoBpm: 58, videoQuality: "low" }, "fast"],
+  ["unsure video that says fast still warns (tap slow)", { ageMonths: 6, dangerSigns: [], tapBpm: 40, videoBpm: 58, videoQuality: "low" }, "counts_disagree"],
+  ["unsure slow video, no tap → never reassures", { ageMonths: 6, dangerSigns: [], tapBpm: null, videoBpm: 30, videoQuality: "low" }, "need_tap_count"],
+  ["a sure slow video doesn't lower a fast tap count", { ageMonths: 1, dangerSigns: [], tapBpm: 63, videoBpm: 38, videoQuality: "good" }, "emergency"],
+];
+// "The video wasn't clear enough" shows only when the check raised nothing AND isn't sure.
+const unclear: [string, number | null, "good" | "low" | null, boolean][] = [
+  ["unsure, below the limit", 30, "low", true], ["sure, below the limit", 30, "good", false], ["unsure but fast: the warning shows instead", 58, "low", false],
+  ["nothing in the video moves like breathing", null, "low", true], ["no video", null, null, false],
 ];
 
 let ok = 0;
+for (const [name, videoBpm, videoQuality, expected] of unclear) {
+  const got = decideBreathing({ ageMonths: 6, dangerSigns: [], tapBpm: 40, videoBpm, videoQuality }).videoUnclear;
+  if (got === expected) ok++;
+  console.log(`${got === expected ? "OK " : "XX "} video unclear, ${name}: ${got}`);
+}
 for (const [name, input, expected] of cases) {
   const got = decideBreathing(input).result;
   const pass = got === expected;
@@ -36,6 +50,6 @@ for (const [age, expected] of thr) {
   if (pass) ok++;
   console.log(`${pass ? "OK " : "XX "} whoThreshold(${age}) = ${whoThreshold(age)}`);
 }
-const total = cases.length + tapChecks.length + thr.length;
+const total = cases.length + unclear.length + tapChecks.length + thr.length;
 console.log(`\n${ok}/${total} passed`);
 if (ok !== total) process.exit(1);

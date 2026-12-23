@@ -156,38 +156,45 @@ To add knowledge, drop a markdown file with the same frontmatter into `knowledge
 - **Local model:** `qwen3-vl:4b-instruct`, called through Ollama's native API.
 
 ### Breathing Check (`/breathing`)
-**Why it is built this way.** The author's SAANS research measured how far a phone video can be trusted. This repo reproduces the result with grouped cross-validation over 332 expert-labelled videos (`ml/models/rr_model_card.json`):
+**How the video estimate works** (second version, December 2026: [ml/rr_core.py](ml/rr_core.py)). It counts breaths the way a person does:
+1. **Motion with a direction.** It follows how far, and which way, small windows of the chest and tummy move, 12.5 times a second, and takes away the sway of the hand holding the phone. The first version only measured how *much* the picture changed, which looks the same for breathing in and out.
+2. **Waves, counted over the whole recording.** Babies pause, so the rhythm between pauses is faster than the count of the full minute, which is what the WHO limits are for.
+3. **Which count to trust.** Different views of the same video give different counts. A small trained model (boosted trees) scores each one, and says how sure it is.
 
-| | Result |
-|---|---|
-| Error, one 30-second clip / average of two clips | 8.1 / **7.6** breaths per minute |
-| Error, age-only guess (no video) | 9.5 breaths per minute |
-| **Fast breathing caught at the WHO threshold** | **only 40%.** On fast breathers the model predicts about 46 breaths per minute when the truth is 59, because it pulls high counts toward what is typical for the age. |
-| Fast breathing caught with an 11-breath safety margin | 92%, but 77% of all children get flagged |
+**How well it works.** One final test on 100 children kept apart from the start (one video each, breaths counted by physicians). Both versions were trained on the dataset's other 232 children:
 
-**So the video's main job is to make counting easier, not to replace it.** The flow:
-1. Record **one minute** of the bare chest (or upload a video).
+| 100 children the models had never seen | First version | Now |
+|---|---|---|
+| Average error, breaths per minute | 7.4 | **2.2** (half of them within 0.8) |
+| **Fast breathing caught**, at the WHO limit for the age | 9 of 26 (35%) | **23 of 26 (88%)**, 95% range 71–96% |
+| Rightly no warning | 61 of 74 (82%) | **68 of 74 (92%)**, 95% range 83–96% |
+
+- **The mistakes** are mostly close calls: five of the six false warnings were children within 5 breaths of the limit, and two of the three misses were within 1.2 breaths of it. Guessing from the age alone, without the video, is 8.4 breaths off and catches none.
+- **Short recordings.** From 30 seconds (parents may stop early) the error is 3.0, and 83% of fast breathing is caught.
+- **When it isn't sure** (about 1 video in 6) and has no warning to give, the screen says the video wasn't clear enough, never "no extra warning".
+- **Like a phone in a hand.** 24 of the videos, recorded again at the app's camera settings, gave answers 0.2 breaths apart on average. With hand shake, picture noise and lost frames added, the model became less sure, but the fast breathers it was sure about were all still caught.
+- **The model in the app** was then trained on all 332 children. A cross-check over all of them (each child's answer comes from models that never saw that child) gives similar numbers: error 2.5, 90% of fast breathing caught, 96% rightly not warned. Both measurements are in the model card ([ml/models/rr_model_card.json](ml/models/rr_model_card.json)).
+- **Not known yet:** these are clinic videos from Bangladesh. How it does on videos parents record at home, and on children with Down syndrome, still has to be measured.
+
+**So the video still never decides alone that breathing is fine; it is a second pair of eyes for the parent's own count.** The flow:
+1. Record **one minute** of the bare chest (480p, about 9 MB, so it uploads on slow mobile internet), or upload a video.
 2. The parent **counts the breaths from the replay**: tap each breath, pause or slow down to 0.75× or 0.5×. The count is measured in *video* seconds, so slowing the replay doesn't change the result. Counting breaths from a video is how this dataset's reference counts were made.
-3. While the parent counts, the automatic estimate runs in the background. Its number is shown **only if it raises a concern**; otherwise the parent sees "no extra warning", with a note that this doesn't mean the breathing is fine.
+3. While the parent counts, the automatic estimate runs in the background. Its number is shown **only if it raises a concern**; otherwise the parent sees "no extra warning" (or that the video wasn't clear enough), with a note that their own count is what matters.
 4. The video can be saved on the phone to show a doctor, who can also check for chest in-drawing.
 
-On a dataset upload with no count, the automatic check says "fast" about 1 time in 6 (right 60% of the time) and otherwise asks the parent to count (`ml/decision_distribution.py`). For babies under 2 months it almost never flags, so the count does the work.
-
-**The rules** ([lib/breathing.ts](lib/breathing.ts), 22 unit tests: `npm run test:breathing`):
+**The rules** ([lib/breathing.ts](lib/breathing.ts), 31 unit tests: `npm run test:breathing`):
 1. Danger-sign checklist first. Any "yes" means emergency.
 2. **Only the parent's one-minute tap count can say "not fast".** This is the WHO/IMCI method Lady Health Workers use.
-3. The video estimate can only **escalate**:
-   - at or above the threshold → "fast, see a doctor today";
-   - within the safety margin, or unclear → "count by tapping".
+3. The video estimate can only **escalate**: at or above the limit → "fast, see a doctor today", or "count again" when the parent counted fewer; below it, without a count → "please count the breaths".
 4. Fast breathing under 2 months is an emergency (WHO IMCI).
 5. The result is never "normal". The decision is made on the server from the raw measurements. With no internet, the phone applies the same rules (`lib/breathing.ts`), and the server decides again when the result is sent later.
 
 **Privacy and data.** Clips are analysed and deleted. The parent can save them on their own phone to show a doctor.
 
 **Credit and licence.**
-- **Model:** adapted from the SAANS M1 pipeline (`extract_motion.py`, `rr_model.py`).
-- **Data:** "Video Dataset for Respiratory Rate Counting in Children", Mendeley Data, [doi:10.17632/72dd3rkttf.2](https://doi.org/10.17632/72dd3rkttf.2), **CC BY 4.0**. These are clinical videos from Bangladesh, so accuracy on videos parents record at home is unknown.
-- **To retrain:** `npm run train:rr -- <motion_signals.npz> <labels.dta>`
+- **Model:** this project's own. The first version, kept in [ml/v1/](ml/v1/) for comparison, was adapted from the author's SAANS M1 pipeline.
+- **Data:** "Video Dataset for Respiratory Rate Counting in Children", Mendeley Data, [doi:10.17632/72dd3rkttf.2](https://doi.org/10.17632/72dd3rkttf.2), **CC BY 4.0**.
+- **To retrain and repeat both measurements:** `npm run train:rr -- "<dataset folder>"` (the 100 test children are listed in `ml/locked_test.json`). **To test the code without the dataset:** `npm run test:rr` (made-up clips with a known rate).
 
 ## Community Voice Notes, Translate, and Offline Mode
 
@@ -301,10 +308,10 @@ The app explains each failure in plain words (microphone blocked, no internet, a
 
 Requirements: Node 20+ and [Ollama](https://ollama.com). A GPU with 6 GB or more is recommended, but the app also runs on CPU, more slowly.
 
-The breathing check also needs **Python 3.10+** with `av numpy scipy scikit-learn pandas joblib`:
+The breathing check's video model also needs **Python 3.11+** with two packages (retraining it needs `scikit-learn` and `pandas` as well):
 
 ```bash
-pip install av numpy scipy scikit-learn pandas joblib
+pip install -r ml/requirements.txt
 ```
 
 Photo questions need the vision model: `ollama pull qwen3-vl:4b-instruct`.

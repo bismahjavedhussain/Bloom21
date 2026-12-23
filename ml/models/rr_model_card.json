@@ -1,119 +1,115 @@
 {
-  "trained": "2026-12-09",
-  "data": "Video Dataset for Respiratory Rate Counting in Children \u2014 Mendeley Data doi:10.17632/72dd3rkttf.2 (CC BY 4.0)",
-  "pipeline": "SAANS M1 (motion signal + spectral features + gradient boosting with age & sex)",
+  "trained": "2026-12-24",
+  "data": "Video Dataset for Respiratory Rate Counting in Children, Mendeley Data doi:10.17632/72dd3rkttf.2 (CC BY 4.0)",
+  "method": "signed motion of small windows, breaths counted as waves over the whole recording, boosted trees choose the count to trust (rr_core.py)",
   "videos": 332,
-  "clips": 664,
-  "cv": "5-fold GroupKFold by video",
-  "mae_single_clip": 8.07,
-  "mae_two_clip_average": 7.57,
-  "mae_age_only_baseline": 9.48,
-  "two_clip_disagreement_median": 4.3,
-  "two_clip_disagreement_p90": 12.3,
-  "mae_by_age_two_clip": {
-    "0-1 mo": {
-      "n": 38,
-      "mae": 10.42
+  "fast_breathing": 84,
+  "final_test": {
+    "children": 100,
+    "fast_breathing": 26,
+    "how": "kept apart from the start, opened once after the design was fixed; trained on the other children",
+    "one_minute": {
+      "average_error": 2.213,
+      "typical_error": 0.817,
+      "within_3": 0.8,
+      "within_5": 0.91,
+      "sensitivity": 0.885,
+      "specificity": 0.919,
+      "bias_on_fast": 0.691
     },
-    "2-4 mo": {
-      "n": 62,
-      "mae": 9.35
+    "half_minute": {
+      "average_error": 3.015,
+      "typical_error": 1.491,
+      "within_3": 0.745,
+      "within_5": 0.86,
+      "sensitivity": 0.827,
+      "specificity": 0.926,
+      "bias_on_fast": -1.224
     },
-    "5-11 mo": {
-      "n": 72,
-      "mae": 8.66
-    },
-    "12-59 mo": {
-      "n": 160,
-      "mae": 5.72
+    "when_sure": {
+      "share_of_videos": 0.87,
+      "average_error": 1.869,
+      "typical_error": 0.81,
+      "within_3": 0.851,
+      "within_5": 0.931,
+      "sensitivity": 0.95,
+      "specificity": 0.91,
+      "bias_on_fast": 0.549
     }
   },
-  "who_fast_breathing_two_clip": {
-    "sensitivity": 0.405,
-    "specificity": 0.907,
-    "fast_cases": 84,
-    "flagged": 57
+  "cross_check": "5-fold cross-validation by child, 3 repeats, all videos (everything below); fast = WHO IMCI limit for the age",
+  "one_minute": {
+    "average_error": 2.517,
+    "typical_error": 0.833,
+    "within_3": 0.8,
+    "within_5": 0.903,
+    "sensitivity": 0.905,
+    "specificity": 0.956,
+    "bias_on_fast": -1.609
   },
-  "who_fast_or_near_limit_two_clip": {
-    "margin_bpm": 8,
-    "sensitivity": 0.845,
-    "specificity": 0.44,
-    "fast_cases": 84,
-    "flagged": 210
+  "half_minute": {
+    "average_error": 3.332,
+    "typical_error": 1.55,
+    "within_3": 0.723,
+    "within_5": 0.846,
+    "sensitivity": 0.859,
+    "specificity": 0.948,
+    "bias_on_fast": -2.833
   },
-  "who_fast_breathing_single_clip": {
-    "sensitivity": 0.399,
-    "specificity": 0.881,
-    "fast_cases": 168,
-    "flagged": 126
+  "sure_from": 0.25,
+  "when_sure": {
+    "share_of_videos": 0.816,
+    "average_error": 1.303,
+    "typical_error": 0.682,
+    "within_3": 0.889,
+    "within_5": 0.966,
+    "sensitivity": 0.972,
+    "specificity": 0.962,
+    "bias_on_fast": 0.096
   },
-  "mean_prediction_on_fast_cases": 46.1,
-  "mean_true_rate_on_fast_cases": 58.8,
-  "escalation_rule": {
-    "margin_bpm": 11,
-    "sensitivity": 0.917,
-    "specificity": 0.274,
-    "fast_cases": 84,
-    "flagged": 257,
-    "note": "flag if two-clip estimate >= WHO threshold - margin; margin chosen for >=90% sensitivity on CV predictions (optimistic)",
-    "flagged_fraction": 0.774
+  "when_unsure": {
+    "average_error": 7.904,
+    "typical_error": 4.402,
+    "within_3": 0.404,
+    "within_5": 0.623,
+    "sensitivity": 0.728,
+    "specificity": 0.92,
+    "bias_on_fast": -6.06
   },
-  "margin_sweep": [
-    {
-      "margin_bpm": 0,
-      "sensitivity": 0.405,
-      "specificity": 0.907,
-      "fast_cases": 84,
-      "flagged": 57
+  "by_age": {
+    "0-1 months": {
+      "videos": 38,
+      "fast": 10,
+      "average_error": 3.982,
+      "typical_error": 1.293,
+      "within_3": 0.763,
+      "within_5": 0.851,
+      "sensitivity": 0.7,
+      "specificity": 1.0,
+      "bias_on_fast": -7.586
     },
-    {
-      "margin_bpm": 4,
-      "sensitivity": 0.631,
-      "specificity": 0.718,
-      "fast_cases": 84,
-      "flagged": 123
+    "2-11 months": {
+      "videos": 134,
+      "fast": 45,
+      "average_error": 2.751,
+      "typical_error": 0.853,
+      "within_3": 0.803,
+      "within_5": 0.891,
+      "sensitivity": 0.933,
+      "specificity": 0.978,
+      "bias_on_fast": -0.463
     },
-    {
-      "margin_bpm": 8,
-      "sensitivity": 0.845,
-      "specificity": 0.44,
-      "fast_cases": 84,
-      "flagged": 210
-    },
-    {
-      "margin_bpm": 10,
-      "sensitivity": 0.893,
-      "specificity": 0.327,
-      "fast_cases": 84,
-      "flagged": 242
-    },
-    {
-      "margin_bpm": 12,
-      "sensitivity": 0.988,
-      "specificity": 0.238,
-      "fast_cases": 84,
-      "flagged": 272
-    },
-    {
-      "margin_bpm": 15,
-      "sensitivity": 0.988,
-      "specificity": 0.113,
-      "fast_cases": 84,
-      "flagged": 303
-    },
-    {
-      "margin_bpm": 20,
-      "sensitivity": 1.0,
-      "specificity": 0.02,
-      "fast_cases": 84,
-      "flagged": 327
+    "12-59 months": {
+      "videos": 160,
+      "fast": 29,
+      "average_error": 1.972,
+      "typical_error": 0.699,
+      "within_3": 0.806,
+      "within_5": 0.925,
+      "sensitivity": 0.931,
+      "specificity": 0.931,
+      "bias_on_fast": -1.326
     }
-  ],
-  "quality_thresholds": {
-    "conf_low": 0.0714,
-    "rms_low": 0.1896,
-    "rms_high": 4.7533
   },
-  "mae_low_conf_clips": 9.6,
-  "mae_other_clips": 7.89
+  "limits": "Hospital and clinic videos of a bare chest and tummy from one country; not yet tested on parents' own phone recordings or on children with Down syndrome."
 }

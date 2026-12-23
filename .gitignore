@@ -49,6 +49,9 @@ prisma/dev.db-journal
 prisma/postgres/
 /.next-deploy/
 
+# Python's compiled copies (made again on every run)
+__pycache__/
+
 # eval run outputs
 eval/results/
 

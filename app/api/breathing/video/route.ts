@@ -13,8 +13,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * POST multipart/form-data { video: File, ageMonths: number, sex?: "male"|"female" }
- * Runs the experimental breathing-rate model (ml/rr_predict.py, SAANS M1) on one clip.
+ * POST multipart/form-data { video: File, ageMonths: number }
+ * Runs the experimental breathing-rate model (ml/rr_predict.py) on one clip: { ok, bpm, quality: "good" | "low", … }.
  * The video is written to a temp file, analysed, and deleted immediately — it is never stored.
  */
 const MAX_BYTES = 60 * 1024 * 1024;
@@ -36,7 +36,7 @@ function runPython(args: string[], timeoutMs = 120000): Promise<string> {
 }
 
 /**
- * How many checks run at once (BREATHING_MAX_PARALLEL, default 2). Each one is a Python process of up to ~77 MB plus
+ * How many checks run at once (BREATHING_MAX_PARALLEL, default 2). Each one is a Python process of up to ~70 MB plus
  * the upload, so without a limit a busy hour (or someone sending many videos) could run the server out of memory and
  * take everyone's app down. A check waits up to WAIT_MS for its turn, then answers "busy": the video can only
  * escalate, so the screen goes ahead with the parent's tap count, as it does when the check fails.
@@ -92,14 +92,13 @@ async function analyse(req: NextRequest) {
   if (file.type && !file.type.startsWith("video/")) return NextResponse.json({ ok: false, reason: "not_video" }, { status: 400 });
   const age = Number(form.get("ageMonths"));
   if (!Number.isFinite(age) || age < 0 || age > 216) return NextResponse.json({ ok: false, reason: "bad_age" }, { status: 400 });
-  const sex = String(form.get("sex") || "");
 
   const ext = /mp4/.test(file.type) ? ".mp4" : /quicktime/.test(file.type) ? ".mov" : ".webm";
   const tmp = path.join(os.tmpdir(), `umeed-rr-${randomUUID()}${ext}`);
   try {
     // Streamed to disk: no second in-memory copy of a video of up to 60 MB (small servers).
     await pipeline(Readable.fromWeb(file.stream() as import("node:stream/web").ReadableStream), createWriteStream(tmp));
-    const out = await runPython([path.join(process.cwd(), "ml", "rr_predict.py"), tmp, String(age), sex]);
+    const out = await runPython([path.join(process.cwd(), "ml", "rr_predict.py"), tmp, String(age)]);
     return NextResponse.json(JSON.parse(out));
   } catch (e) {
     console.error("[breathing/video]", (e as Error).message);

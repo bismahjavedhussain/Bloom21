@@ -2,11 +2,13 @@
  * Breathing check — decision rules (pure, unit-tested in scripts/test-breathing.ts).
  *
  * Measurements: the parent's TAP COUNT (WHO/IMCI method: count breaths for one full minute) and an
- * EXPERIMENTAL video estimate (SAANS M1 model, ml/models/rr_model_card.json). The video model reads LOW on
- * fast breathing (cross-validated sensitivity only ~40% at the WHO threshold), so:
+ * EXPERIMENTAL video estimate (ml/rr_core.py). On 100 children it had never seen, the video caught 23 of the 26
+ * fast breathers and gave 6 false warnings to the other 74 (ml/models/rr_model_card.json). It still misses some, and
+ * it hasn't been measured on parents' own recordings or on children with Down syndrome, so:
  *   1. Any danger sign → emergency, whatever the counts say.
  *   2. Only the tap count can give a "not fast" result.
- *   3. The video can only ESCALATE: at/above the threshold → fast; within the safety margin → ask for a tap count.
+ *   3. The video can only ESCALATE: at/above the threshold → fast, or "count again" when the parent counted fewer;
+ *      below it → ask for a tap count, and say so when the model isn't sure of its own answer (videoUnclear).
  *   4. Fast breathing under 2 months is an emergency (IMCI: possible serious bacterial infection).
  * The result is never "normal".
  */
@@ -34,21 +36,18 @@ export function whoThreshold(ageMonths: number): number {
   return 40;
 }
 
-/** Safety margin from the model card: flag when video estimate >= threshold - margin (≈92% sensitivity, CV). */
-export const VIDEO_ESCALATION_MARGIN = 11;
-
 export interface BreathInput {
   ageMonths: number;
   dangerSigns: DangerSignId[];
   tapBpm: number | null;       // breaths per minute from the parent's tap count (null if not done)
-  videoBpm: number | null;     // average of the video clips (null if no video / failed)
-  videoQuality?: "good" | "low" | null;
+  videoBpm: number | null;     // the video estimate (null if no video / failed)
+  videoQuality?: "good" | "low" | null; // "low": the model isn't sure of its own estimate
 }
 
 export interface BreathDecision {
   result: BreathResult;
   threshold: number;
-  nearLimitByVideo: boolean;
+  videoUnclear: boolean;       // the video check raised nothing, but it isn't sure: say so, never "no warning"
   reasons: string[];
 }
 
@@ -57,28 +56,28 @@ export function decideBreathing(i: BreathInput): BreathDecision {
   const young = i.ageMonths < 2;
   const reasons: string[] = [];
   const videoFast = i.videoBpm != null && i.videoBpm >= threshold;
-  const nearLimitByVideo = i.videoBpm != null && i.videoBpm >= threshold - VIDEO_ESCALATION_MARGIN;
+  const videoUnclear = !videoFast && i.videoQuality === "low";
 
   if (i.dangerSigns.length) {
     reasons.push(`danger sign(s): ${i.dangerSigns.join(", ")}`);
-    return { result: "emergency", threshold, nearLimitByVideo, reasons };
+    return { result: "emergency", threshold, videoUnclear, reasons };
   }
   const tapFast = i.tapBpm != null && i.tapBpm >= threshold;
   if (tapFast || (i.tapBpm == null && videoFast)) {
     reasons.push(tapFast ? `tap count ${i.tapBpm} ≥ ${threshold}` : `video estimate ${i.videoBpm} ≥ ${threshold}`);
     if (young) reasons.push("fast breathing under 2 months is an emergency (WHO IMCI)");
-    return { result: young ? "emergency" : "fast", threshold, nearLimitByVideo, reasons };
+    return { result: young ? "emergency" : "fast", threshold, videoUnclear, reasons };
   }
   if (i.tapBpm != null) {
     if (videoFast) {
       reasons.push(`tap count ${i.tapBpm} < ${threshold} but video estimate ${i.videoBpm} ≥ ${threshold}`);
-      return { result: "counts_disagree", threshold, nearLimitByVideo, reasons };
+      return { result: "counts_disagree", threshold, videoUnclear, reasons };
     }
     reasons.push(`tap count ${i.tapBpm} < ${threshold}`);
-    return { result: "not_fast_by_count", threshold, nearLimitByVideo, reasons };
+    return { result: "not_fast_by_count", threshold, videoUnclear, reasons };
   }
-  reasons.push(i.videoBpm == null ? "no tap count and no usable video" : nearLimitByVideo ? "video close to the limit" : "video alone cannot rule out fast breathing");
-  return { result: "need_tap_count", threshold, nearLimitByVideo, reasons };
+  reasons.push(i.videoBpm == null ? "no tap count and no usable video" : videoUnclear ? "video not clear enough" : "video alone cannot rule out fast breathing");
+  return { result: "need_tap_count", threshold, videoUnclear, reasons };
 }
 
 /** Breaths per minute from a tap count over a measured number of seconds. */

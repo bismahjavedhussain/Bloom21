@@ -16,6 +16,7 @@ const SUITES = [
   ["Fair use on the free plan (unit)", "npx", ["tsx", "scripts/test-fairuse.ts"]],
   ["Colour contrast: light, dark and night light (unit)", "npx", ["tsx", "scripts/test-contrast.ts"]],
   ["Breathing rules (unit)", "npx", ["tsx", "scripts/test-breathing.ts"]],
+  ["Breathing video model on made-up clips (unit)", "python", ["-I", "ml/test_rr.py"]],
   ["Report rules: flags, urgent results, Sage's summary (unit)", "npx", ["tsx", "scripts/test-reports.ts"]],
   ["Sage helper questions, app guide, speech-to-text (unit)", "npx", ["tsx", "scripts/test-helper-stt.ts"]],
   ["Parent in crisis: fixed support reply, new breathing rules (unit)", "npx", ["tsx", "scripts/test-parent-support.ts"]],
