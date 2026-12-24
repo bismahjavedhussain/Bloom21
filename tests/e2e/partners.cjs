@@ -110,6 +110,7 @@ async function cleanup() {
     r.check("Its registry page opens, named for the partner", admin.status === 200 && admin.text.includes("Test NGO health worker"));
     r.check("…shows the partner's children only", admin.text.includes(`/child/${kidA.id}`) && !admin.text.includes(`/child/${kidB.id}`));
     r.check("…with no community moderation, payments or care scan", !admin.text.includes('id="moderation"') && !admin.text.includes('data-testid="payments"') && !admin.text.includes('data-testid="run-navigator"'));
+    r.check("…and no list of new sign-ups", !admin.text.includes('data-testid="signups"') && !admin.text.includes('id="sign-ups"'));
 
     const post = await prisma.post.findFirst({ select: { id: true } });
     if (post) r.check("Can't moderate the community", (await api(W.page, `/api/admin/post/${post.id}`, { action: "keep" })).status === 403);

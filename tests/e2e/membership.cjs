@@ -136,9 +136,22 @@ async function poll(fn, ms = 15000) { const end = Date.now() + ms; let v; while 
     const pid = again[0].id;
     const listed = await adm.page.$eval(tid("payments"), (e) => e.innerText).catch(() => "");
     r.check("The admin's 'Payments to check' lists it: name, number, bank transfer, Rs 2,000, first month, reference", listed.includes("E2E Paying Mother") && listed.includes(PHONE) && /Bank transfer/.test(listed) && /Rs 2,000/.test(listed) && /First month/.test(listed) && listed.includes("TXN-E2E-67890"), listed.slice(0, 200).replace(/\s+/g, " "));
+    // the list of new sign-ups (app/(app)/admin/page.tsx): the newest first, and how each one stands
+    const signup = async () => {
+      const id = (await prisma.user.findUnique({ where: { phone: PHONE }, select: { id: true } }))?.id;
+      return adm.page.$$eval(`${tid("signups")} li`, (els, uid) => ({ first: els[0]?.dataset.userId === uid, text: (els.find((e) => e.dataset.userId === uid)?.innerText || "").replace(/\s+/g, " ") }), id).catch(() => ({ first: false, text: "" }));
+    };
+    const nCounts = async () => (await adm.page.$$eval(`${tid("signup-counts")} dd`, (els) => els.map((e) => Number(e.innerText)))).join(" ");
+    const joined = await signup();
+    r.check("'New sign-ups' shows the new family first: name, number, payment to check", joined.first && joined.text.includes("E2E Paying Mother") && joined.text.includes(PHONE) && /Payment to check/.test(joined.text), joined.text);
+    const midnight = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date())}T00:00:00+05:00`);
+    const parents = (gte) => prisma.user.count({ where: { role: "parent", ...(gte ? { createdAt: { gte } } : {}) } });
+    const expected = [await parents(midnight), await parents(new Date(midnight.getTime() - 6 * DAY)), await parents()].join(" ");
+    r.check("…with how many joined today, in the last 7 days and in all (families only, no staff)", (await nCounts()) === expected, `${await nCounts()} (expected ${expected})`);
     const hwp = await userPage(b.browser, DEMO.healthWorker, { width: 1200, height: 1000 });
     pages.push(hwp.page);
     await hwp.page.goto(`${BASE}/admin`, { waitUntil: "networkidle2" });
+    r.check("A health worker doesn't see the list of sign-ups, nor the family's number", !(await hwp.page.$(tid("signups"))) && !(await hwp.page.content()).includes(PHONE));
     const hwTry = await api(hwp.page, `/api/admin/payment/${pid}`, { action: "confirm" });
     r.check("A health worker doesn't see payments and can't confirm one (403)", !(await hwp.page.$(tid("payments"))) && hwTry.status === 403, String(hwTry.status));
     const famTry = await api(page, `/api/admin/payment/${pid}`, { action: "confirm" });
@@ -153,6 +166,7 @@ async function poll(fn, ms = 15000) { const end = Date.now() + ms; let v; while 
     r.check("Confirming twice can't add a second month (409)", twice.status === 409 && stillOneMonth, String(twice.status));
     await adm.page.reload({ waitUntil: "networkidle2" });
     r.check("…and it leaves the admin's list", !(await adm.page.$(`li[data-payment-id='${pid}']`)));
+    r.check("…while 'New sign-ups' now says Paid", /Paid$/.test((await signup()).text), (await signup()).text);
 
     // ------------------------------------------------- F. the family can use Bloom 21
     await page.goto(`${BASE}/sage`, { waitUntil: "networkidle2" });
@@ -201,6 +215,8 @@ async function poll(fn, ms = 15000) { const end = Date.now() + ms; let v; while 
     r.check("7671 on /membership makes the account free and opens Sage", await waitPath(page, /^\/sage$/), pathOf(page));
     const freed = await prisma.user.findUnique({ where: { phone: PHONE } });
     r.check("…plan: collaboration, open with no end date", freed?.plan === "collab");
+    await adm.page.reload({ waitUntil: "networkidle2" });
+    r.check("…and 'New sign-ups' says Free with a code", /Free with a code$/.test((await signup()).text), (await signup()).text);
 
     // ------------------------------------------------- J. the sign-up API's rules
     const anon = await userPage(b.browser, null);

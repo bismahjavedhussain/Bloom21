@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardList, Compass, Flag, KeyRound, Phone, ShieldAlert, Volume2, Wallet } from "lucide-react";
+import { ClipboardList, Compass, Flag, KeyRound, Phone, ShieldAlert, UserPlus, Volume2, Wallet } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -9,7 +9,8 @@ import { scanRegistry } from "@/lib/care/navigator";
 import { ageMsg } from "@/lib/care/schedule";
 import { voiceMeta } from "@/lib/community";
 import { noteMsg } from "@/lib/moderation-notes";
-import { fmt, fmtDate, fmtTime, same, tx, type Msg } from "@/lib/i18n";
+import { membershipState, type MembershipState } from "@/lib/membership";
+import { dayKey, fmt, fmtDate, fmtTime, same, tx, type Msg } from "@/lib/i18n";
 import { getLangs } from "@/lib/i18n/server";
 import { S } from "@/lib/i18n/strings";
 import { PROVINCES } from "@/lib/i18n/strings/child";
@@ -41,6 +42,38 @@ const RISK: Record<string, { label: Msg; cls: string }> = {
   medium: { label: A.riskMedium, cls: "bg-warn-tint text-ink" },
   low: { label: A.riskLow, cls: "bg-grouped text-ink-2" },
 };
+// How a family account stands (lib/membership.ts), in the list of new sign-ups
+const PLAN: Record<Exclude<MembershipState, "staff">, { label: Msg; cls: string }> = {
+  collab: { label: A.planCode, cls: "bg-sky-tint text-ink" },
+  free: { label: A.planFree, cls: "bg-grouped text-ink-2" },
+  active: { label: A.planPaid, cls: "bg-ok-tint text-ink" },
+  grace: { label: A.planGrace, cls: "bg-warn-tint text-ink" },
+  pending: { label: A.planPending, cls: "bg-warn-tint text-ink" },
+  rejected: { label: A.planUnpaid, cls: "bg-grouped text-ink-2" },
+  unpaid: { label: A.planUnpaid, cls: "bg-grouped text-ink-2" },
+  expired: { label: A.planEnded, cls: "bg-grouped text-ink-2" },
+};
+
+/**
+ * The newest family accounts and how many joined: registry admins only (never health workers or a partner's staff).
+ * Only what the privacy policy says the team sees of an account: name, mobile number, city, membership.
+ */
+async function newSignups(now: Date) {
+  const today = new Date(`${dayKey(now)}T00:00:00+05:00`); // midnight in Pakistan
+  const week = new Date(today.getTime() - 6 * 86400000);
+  const since = (gte: Date) => prisma.user.count({ where: { role: "parent", createdAt: { gte } } });
+  const [list, nToday, nWeek, all] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: "parent" }, orderBy: { createdAt: "desc" }, take: 50,
+      select: {
+        id: true, name: true, phone: true, city: true, role: true, plan: true, paidUntil: true, createdAt: true,
+        payments: { orderBy: { createdAt: "desc" }, take: 1, select: { status: true } },
+      },
+    }),
+    since(today), since(week), prisma.user.count({ where: { role: "parent" } }),
+  ]);
+  return { list, counts: [{ n: nToday, label: A.signupsToday }, { n: nWeek, label: A.signupsWeek }, { n: all, label: A.signupsAll }] };
+}
 
 function Section({ title, hint, icon, children, id }: { title: Msg; hint?: Msg; icon?: React.ReactNode; children: React.ReactNode; id?: string }) {
   return (
@@ -89,6 +122,7 @@ export default async function Admin() {
   const answerReports = user.role === "admin"
     ? await prisma.answerReport.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 50, include: { user: { select: { name: true, phone: true } } } })
     : [];
+  const signups = user.role === "admin" ? await newSignups(now) : null;
   const reminders = await scanRegistry(team ? {} : { where: childWhere });
   const high = reminders.filter((r) => r.risk === "high");
   const prio = { urgent: 0, high: 1, normal: 2 } as Record<string, number>;
@@ -143,6 +177,34 @@ export default async function Admin() {
                 </li>
               ))}
               {!payments.length && <li className="py-2 text-subhead text-ink-2"><T s={A.noPayments} /></li>}
+            </ul>
+          </Section>
+        )}
+
+        {signups && (
+          <Section id="sign-ups" title={A.signupsTitle} hint={A.signupsHint} icon={<UserPlus size={18} className="text-ink-2" aria-hidden="true" />}>
+            <dl className="flex flex-wrap gap-x-6 gap-y-2" data-testid="signup-counts">
+              {signups.counts.map((c) => (
+                <div key={c.label.en} className="flex flex-col-reverse">
+                  <dt className="text-footnote text-ink-2"><T s={c.label} /></dt><dd className="text-title-2 tabular-nums">{c.n}</dd>
+                </div>
+              ))}
+            </dl>
+            <ul className="mt-2 max-h-[28rem] divide-y divide-line overflow-auto" data-testid="signups">
+              {signups.list.map((u) => {
+                const state = membershipState(u, u.payments[0] ?? null, now);
+                const plan = PLAN[state === "staff" ? "free" : state];
+                return (
+                  <li key={u.id} data-user-id={u.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 text-subhead">
+                    <div className="min-w-0 flex-[1_1_12rem] space-y-0.5">
+                      <div><b dir="auto">{u.name || "—"}</b> · <span dir="ltr">{u.phone}</span></div>
+                      <div className="text-footnote text-ink-2">{u.city && <><span dir="auto">{u.city}</span> · </>}{when(u.createdAt)}</div>
+                    </div>
+                    <span className={cx("rounded-full px-2 py-0.5 text-caption font-bold", plan.cls)}><T s={plan.label} /></span>
+                  </li>
+                );
+              })}
+              {!signups.list.length && <li className="py-2 text-subhead text-ink-2"><T s={A.signupsNone} /></li>}
             </ul>
           </Section>
         )}

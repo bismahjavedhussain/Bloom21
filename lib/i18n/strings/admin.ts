@@ -65,6 +65,24 @@ export const admin = {
   payFirst: { en: "First month", roman: "Pehla mahina", ur: "پہلا مہینہ" },
   payRenewal: { en: "Renewal", roman: "Tajdeed", ur: "تجدید" },
   noPayments: { en: "No payments waiting.", roman: "Koi adaigi intezar mein nahi.", ur: "کوئی ادائیگی انتظار میں نہیں۔" },
+  // New sign-ups (registry admins only): what the privacy policy says the team sees of an account, and when it joined
+  signupsTitle: { en: "New sign-ups", roman: "Naye account", ur: "نئے اکاؤنٹ" },
+  signupsHint: {
+    en: "The newest 50 family accounts. Only admins see this list. Please don't share it: it has names and phone numbers.",
+    roman: "Khandanon ke sab se naye 50 account. Yeh fehrist sirf admin dekhte hain. Ise kisi ko na bhejein: is mein naam aur phone number hain.",
+    ur: "خاندانوں کے سب سے نئے 50 اکاؤنٹ۔ یہ فہرست صرف ایڈمن دیکھتے ہیں۔ اسے کسی کو نہ بھیجیں: اس میں نام اور فون نمبر ہیں۔",
+  },
+  signupsToday: { en: "Today", roman: "Aaj", ur: "آج" },
+  signupsWeek: { en: "Last 7 days", roman: "Pichle 7 din", ur: "پچھلے 7 دن" },
+  signupsAll: { en: "All families", roman: "Tamam khandan", ur: "تمام خاندان" },
+  signupsNone: { en: "No family has signed up yet.", roman: "Abhi kisi khandan ne account nahi banaya.", ur: "ابھی کسی خاندان نے اکاؤنٹ نہیں بنایا۔" },
+  planCode: { en: "Free with a code", roman: "Code ke saath muft", ur: "کوڈ کے ساتھ مفت" },
+  planFree: { en: "Free", roman: "Muft", ur: "مفت" },
+  planPaid: { en: "Paid", roman: "Ada shuda", ur: "ادا شدہ" },
+  planGrace: { en: "Renewal due", roman: "Tajdeed baqi", ur: "تجدید باقی" },
+  planPending: { en: "Payment to check", roman: "Adaigi check karni hai", ur: "ادائیگی چیک کرنی ہے" },
+  planUnpaid: { en: "Not paid", roman: "Adaigi nahi hui", ur: "ادائیگی نہیں ہوئی" },
+  planEnded: { en: "Membership ended", roman: "Membership khatam", ur: "ممبرشپ ختم" },
   // Sage answers families reported (app/api/answer-report): registry admins only
   answersTitle: { en: "Reported answers", roman: "Shikayat wale jawab", ur: "شکایت والے جواب" },
   answersHint: {
