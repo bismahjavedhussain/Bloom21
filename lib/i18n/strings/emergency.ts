@@ -35,9 +35,9 @@ export const emergency = {
   },
   describeTitle: { en: "Not sure? Describe what you see", roman: "Yaqeen nahi? Jo dekh rahe hain likhein", ur: "یقین نہیں؟ جو دیکھ رہے ہیں لکھیں" },
   describeHint: {
-    en: "Checked on this phone against the danger signs. Works offline, no account needed.",
-    roman: "Is phone par khatre ki alamaat se milaya jata hai. Internet aur account ke baghair bhi.",
-    ur: "اسی فون پر خطرے کی علامات سے ملایا جاتا ہے۔ انٹرنیٹ اور اکاؤنٹ کے بغیر بھی۔",
+    en: "Checked on this device against the danger signs. Works offline, no account needed.",
+    roman: "Isi device par khatre ki alamaat se milaya jata hai. Internet aur account ke baghair bhi.",
+    ur: "اسی ڈیوائس پر خطرے کی علامات سے ملایا جاتا ہے۔ انٹرنیٹ اور اکاؤنٹ کے بغیر بھی۔",
   },
   describePlaceholder: { en: "e.g. his lips look blue and he breathes fast", roman: "jaise: bachay ke hont neelay hain aur saans tez hai", ur: "جیسے: بچے کے ہونٹ نیلے ہیں اور سانس تیز ہے" },
   check: { en: "Check", roman: "Check karein", ur: "چیک کریں" },
