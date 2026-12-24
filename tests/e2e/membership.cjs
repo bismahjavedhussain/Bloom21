@@ -119,8 +119,7 @@ async function poll(fn, ms = 15000) { const end = Date.now() + ms; let v; while 
     await page.goto(`${BASE}/membership`, { waitUntil: "networkidle2" });
     await settle();
     await click(page, "membership-sign-out");
-    await waitPath(page, /^\/(join|welcome)$/);
-    await page.goto(`${BASE}/join`, { waitUntil: "networkidle2" });
+    r.check("Signing out on /membership opens 'Create your account'", await waitPath(page, /^\/join$/), pathOf(page));
     await settle();
     await click(page, "mode-back");
     await page.type(tid("join-phone"), PHONE);
@@ -139,11 +138,12 @@ async function poll(fn, ms = 15000) { const end = Date.now() + ms; let v; while 
     // the list of new sign-ups (app/(app)/admin/page.tsx): the newest first, and how each one stands
     const signup = async () => {
       const id = (await prisma.user.findUnique({ where: { phone: PHONE }, select: { id: true } }))?.id;
-      return adm.page.$$eval(`${tid("signups")} li`, (els, uid) => ({ first: els[0]?.dataset.userId === uid, text: (els.find((e) => e.dataset.userId === uid)?.innerText || "").replace(/\s+/g, " ") }), id).catch(() => ({ first: false, text: "" }));
+      const older = (await prisma.user.findUnique({ where: { phone: DEMO.newMother }, select: { id: true } }))?.id; // not "the very first": another test may sign a family up at the same moment
+      return adm.page.$$eval(`${tid("signups")} li`, (els, uid, old) => ({ newer: els.findIndex((e) => e.dataset.userId === uid) < els.findIndex((e) => e.dataset.userId === old), text: (els.find((e) => e.dataset.userId === uid)?.innerText || "").replace(/\s+/g, " ") }), id, older).catch(() => ({ newer: false, text: "" }));
     };
     const nCounts = async () => (await adm.page.$$eval(`${tid("signup-counts")} dd`, (els) => els.map((e) => Number(e.innerText)))).join(" ");
     const joined = await signup();
-    r.check("'New sign-ups' shows the new family first: name, number, payment to check", joined.first && joined.text.includes("E2E Paying Mother") && joined.text.includes(PHONE) && /Payment to check/.test(joined.text), joined.text);
+    r.check("'New sign-ups' shows the new family above older ones: name, number, payment to check", joined.newer && joined.text.includes("E2E Paying Mother") && joined.text.includes(PHONE) && /Payment to check/.test(joined.text), joined.text);
     const midnight = new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date())}T00:00:00+05:00`);
     const parents = (gte) => prisma.user.count({ where: { role: "parent", ...(gte ? { createdAt: { gte } } : {}) } });
     const expected = [await parents(midnight), await parents(new Date(midnight.getTime() - 6 * DAY)), await parents()].join(" ");

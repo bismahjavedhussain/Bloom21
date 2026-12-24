@@ -130,7 +130,8 @@ const isRedirect = (res) => [302, 303, 307, 308].includes(res.status);
   // --- logout ends the session
   const tmp = await signInCookie(DEMO.newMother);
   r.check("A fresh session opens the Child tab", (await get("/child", tmp)).status === 200);
-  await fetch(`${BASE}/api/auth/logout`, { method: "POST", headers: { cookie: jar(tmp) }, redirect: "manual" });
+  const out = await fetch(`${BASE}/api/auth/logout`, { method: "POST", headers: { cookie: jar(tmp) }, redirect: "manual" });
+  r.check("Signing out leads to a path on this site, never the server's own address (behind a proxy the browser blocks that)", out.status === 303 && out.headers.get("location") === "/join", String(out.headers.get("location")));
   r.check("After signing out, the old session no longer works", isRedirect(await get("/child", tmp)));
 
   // cleanup test users/registrations

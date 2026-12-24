@@ -159,7 +159,7 @@ const waitPath = (page, re, ms = 30000) => page.waitForFunction((src) => new Reg
     const u2 = await prisma.user.findUnique({ where: { phone: NEW_PHONE } });
     r.check("…and the choice is saved to the account for other devices", u2?.language === "ur", u2?.language);
     await click(again, "sign-out");
-    await sleep(2000);
+    r.check("The sign-out button opens 'Create your account' straight away", await waitPath(again, /^\/join$/) && !!(await again.waitForSelector(tid("join-name"), { timeout: 10000 }).catch(() => null)) && !new URL(again.url()).search, again.url().replace(BASE, ""));
     await again.goto(`${BASE}/sage`, { waitUntil: "networkidle2" });
     r.check("After signing out, Sage asks to sign in again", pathOf(again) === "/join", pathOf(again));
     const errsA = [...page.__errors, ...again.__errors];
