@@ -82,7 +82,7 @@ export const common = {
   // ---- shareable summaries (for a doctor or family)
   share: { en: "Share", roman: "Share karein", ur: "شیئر کریں" },
   shareTitle: { en: "Share a summary", roman: "Khulasa share karein", ur: "خلاصہ شیئر کریں" },
-  sharePrivacy: { en: "Pick what to include. Nothing leaves your phone until you send it.", roman: "Chunein ke kya shamil karna hai. Bhejne se pehle kuch bhi aap ke phone se bahar nahi jata.", ur: "چنیں کہ کیا شامل کرنا ہے۔ بھیجنے سے پہلے کچھ بھی آپ کے فون سے باہر نہیں جاتا۔" },
+  sharePrivacy: { en: "Pick what to include. Nothing leaves your device until you send it.", roman: "Chunein ke kya shamil karna hai. Bhejne se pehle kuch bhi aap ki device se bahar nahi jata.", ur: "چنیں کہ کیا شامل کرنا ہے۔ بھیجنے سے پہلے کچھ بھی آپ کی ڈیوائس سے باہر نہیں جاتا۔" },
   shareFor: { en: "Who is it for?", roman: "Kis ke liye?", ur: "کس کے لیے؟" },
   forDoctor: { en: "For the doctor", roman: "Doctor ke liye", ur: "ڈاکٹر کے لیے" },
   forFamily: { en: "For family", roman: "Ghar walon ke liye", ur: "گھر والوں کے لیے" },

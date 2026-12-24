@@ -8,7 +8,7 @@
 export const legal = {
   // ---------- privacy policy ----------
   privacyTitle: { en: "Privacy policy", roman: "Privacy policy", ur: "رازداری کی پالیسی" },
-  updated: { en: "Last updated: 24 December 2026", roman: "Aakhri tabdeeli: 24 December 2026", ur: "آخری تبدیلی: 24 دسمبر 2026" },
+  updated: { en: "Last updated: 25 December 2026", roman: "Aakhri tabdeeli: 25 December 2026", ur: "آخری تبدیلی: 25 دسمبر 2026" },
   intro: {
     en: "Bloom 21 supports families of children with Down syndrome in Pakistan. This page explains what information the app keeps, why, who else sees it, and how to delete it.",
     roman: "Bloom 21 Pakistan mein Down syndrome wale bachon ke khandanon ki madad karta hai. Is safhe par likha hai ke app kaun si maloomat rakhti hai, kyun, aur kaun dekhta hai, aur aap use kaise mita sakte hain.",
@@ -66,9 +66,9 @@ export const legal = {
     ur: "کمیونٹی کی پوسٹس اور وائس نوٹس، جو دوسرے ممبرز دیکھتے ہیں۔ پوسٹس میں فون اور شناختی کارڈ نمبر خود بخود چھپا دیے جاتے ہیں۔ اگر آپ کسی ممبر کو بلاک کریں تو ایپ یہ یاد رکھتی ہے تاکہ آپ کو ان کے پیغام نظر نہ آئیں۔",
   },
   collectOther: {
-    en: "Appointments you save, and small settings stored on your phone (sign-in, languages, colours, text size). No advertising or tracking cookies.",
-    roman: "Aap ki mehfooz ki hui appointments, aur aap ke phone par rakhi chhoti settings (sign-in, zabanein, rang, huroof ka size). Koi ishtehari ya tracking cookies nahi.",
-    ur: "آپ کی محفوظ کی ہوئی اپوائنٹمنٹس، اور آپ کے فون پر رکھی چھوٹی سیٹنگز (سائن اِن، زبانیں، رنگ، حروف کا سائز)۔ کوئی اشتہاری یا ٹریکنگ کوکیز نہیں۔",
+    en: "Appointments you save, and small settings stored on your device (sign-in, languages, colours, text size). No advertising or tracking cookies.",
+    roman: "Aap ki mehfooz ki hui appointments, aur aap ki device par rakhi chhoti settings (sign-in, zabanein, rang, huroof ka size). Koi ishtehari ya tracking cookies nahi.",
+    ur: "آپ کی محفوظ کی ہوئی اپوائنٹمنٹس، اور آپ کی ڈیوائس پر رکھی چھوٹی سیٹنگز (سائن اِن، زبانیں، رنگ، حروف کا سائز)۔ کوئی اشتہاری یا ٹریکنگ کوکیز نہیں۔",
   },
 
   useH: { en: "Why", roman: "Kyun", ur: "کیوں" },
@@ -96,9 +96,9 @@ export const legal = {
     ur: "گوگل اسے اپنی پروڈکٹس بہتر کرنے کے لیے استعمال نہیں کرتا۔",
   },
   sharedVoice: {
-    en: "Microsoft: the text of answers read aloud, when your phone has no Urdu voice of its own, to make the spoken voice. Your browser: when you type by voice, your speech goes to your browser's speech service (for Chrome, Google).",
-    roman: "Microsoft: parh kar sunaye jaane wale jawabon ka text, jab aap ke phone mein apni Urdu awaz na ho, awaz banane ke liye. Aap ka browser: jab aap bol kar likhein, aap ki awaz browser ki speech service ko jaati hai (Chrome ke liye Google).",
-    ur: "مائیکروسافٹ: پڑھ کر سنائے جانے والے جوابوں کا متن، جب آپ کے فون میں اپنی اردو آواز نہ ہو، آواز بنانے کے لیے۔ آپ کا براؤزر: جب آپ بول کر لکھیں، آپ کی آواز براؤزر کی اسپیچ سروس کو جاتی ہے (کروم کے لیے گوگل)۔",
+    en: "Microsoft: the text of answers read aloud, when your device has no Urdu voice of its own, to make the spoken voice. Your browser: when you type by voice, your speech goes to your browser's speech service (for Chrome, Google).",
+    roman: "Microsoft: parh kar sunaye jaane wale jawabon ka text, jab aap ki device mein apni Urdu awaz na ho, awaz banane ke liye. Aap ka browser: jab aap bol kar likhein, aap ki awaz browser ki speech service ko jaati hai (Chrome ke liye Google).",
+    ur: "مائیکروسافٹ: پڑھ کر سنائے جانے والے جوابوں کا متن، جب آپ کی ڈیوائس میں اپنی اردو آواز نہ ہو، آواز بنانے کے لیے۔ آپ کا براؤزر: جب آپ بول کر لکھیں، آپ کی آواز براؤزر کی اسپیچ سروس کو جاتی ہے (کروم کے لیے گوگل)۔",
   },
   // Hosting and email name no company (owner, 2026-12-17): they only store or send for us. Keep the place true to
   // render.yaml's region and the Neon project's region.
@@ -135,9 +135,9 @@ export const legal = {
   },
   securityH: { en: "Keeping it safe", roman: "Hifazat", ur: "حفاظت" },
   securityBody: {
-    en: "The connection is encrypted (https), signing in needs your mobile number and your PIN (staff: a staff password), five wrong tries lock the account for 30 minutes, and each person sees only what their role allows. A link or code to set a new PIN works once and only for a short time, and a new PIN signs out every other phone. On a shared phone, sign out in Settings when you're done. No system is perfectly secure; tell us at once if you think something is wrong.",
-    roman: "Connection encrypted hai (https), sign in ke liye aap ka mobile number aur PIN chahiye (staff: staff password), paanch ghalat koshishon par account 30 minute ke liye band ho jata hai, aur har shakhs sirf wohi dekhta hai jis ki us ke kirdar mein ijazat hai. Naya PIN banane ka link ya code sirf ek dafa aur thore waqt ke liye kaam karta hai, aur naya PIN har doosre phone ko sign out kar deta hai. Mushtarka phone par kaam khatam kar ke Settings mein sign out karein. Koi nizam mukammal mehfooz nahi hota; agar kuch ghalat lage to foran humein batayein.",
-    ur: "کنکشن انکرپٹڈ ہے (https)، سائن اِن کے لیے آپ کا موبائل نمبر اور پن چاہیے (عملہ: اسٹاف پاس ورڈ)، پانچ غلط کوششوں پر اکاؤنٹ 30 منٹ کے لیے بند ہو جاتا ہے، اور ہر شخص صرف وہی دیکھتا ہے جس کی اس کے کردار میں اجازت ہے۔ نیا پن بنانے کا لنک یا کوڈ صرف ایک بار اور تھوڑے وقت کے لیے کام کرتا ہے، اور نیا پن ہر دوسرے فون کو سائن آؤٹ کر دیتا ہے۔ مشترکہ فون پر کام ختم کر کے ترتیبات میں سائن آؤٹ کریں۔ کوئی نظام مکمل محفوظ نہیں ہوتا؛ اگر کچھ غلط لگے تو فوراً ہمیں بتائیں۔",
+    en: "The connection is encrypted (https), signing in needs your mobile number and your PIN (staff: a staff password), five wrong tries lock the account for 30 minutes, and each person sees only what their role allows. A link or code to set a new PIN works once and only for a short time, and a new PIN signs out every other device. On a shared device, sign out in Settings when you're done. No system is perfectly secure; tell us at once if you think something is wrong.",
+    roman: "Connection encrypted hai (https), sign in ke liye aap ka mobile number aur PIN chahiye (staff: staff password), paanch ghalat koshishon par account 30 minute ke liye band ho jata hai, aur har shakhs sirf wohi dekhta hai jis ki us ke kirdar mein ijazat hai. Naya PIN banane ka link ya code sirf ek dafa aur thore waqt ke liye kaam karta hai, aur naya PIN har doosri device ko sign out kar deta hai. Mushtarka device par kaam khatam kar ke Settings mein sign out karein. Koi nizam mukammal mehfooz nahi hota; agar kuch ghalat lage to foran humein batayein.",
+    ur: "کنکشن انکرپٹڈ ہے (https)، سائن اِن کے لیے آپ کا موبائل نمبر اور پن چاہیے (عملہ: اسٹاف پاس ورڈ)، پانچ غلط کوششوں پر اکاؤنٹ 30 منٹ کے لیے بند ہو جاتا ہے، اور ہر شخص صرف وہی دیکھتا ہے جس کی اس کے کردار میں اجازت ہے۔ نیا پن بنانے کا لنک یا کوڈ صرف ایک بار اور تھوڑے وقت کے لیے کام کرتا ہے، اور نیا پن ہر دوسری ڈیوائس کو سائن آؤٹ کر دیتا ہے۔ مشترکہ ڈیوائس پر کام ختم کر کے ترتیبات میں سائن آؤٹ کریں۔ کوئی نظام مکمل محفوظ نہیں ہوتا؛ اگر کچھ غلط لگے تو فوراً ہمیں بتائیں۔",
   },
   changesH: { en: "Changes and contact", roman: "Tabdeeliyan aur raabta", ur: "تبدیلیاں اور رابطہ" },
   changesBody: {
