@@ -56,9 +56,9 @@ export const onboarding = {
   signIn: { en: "Sign in", roman: "Sign in karein", ur: "سائن اِن کریں" },
   changeLanguage: { en: "Change language", roman: "Zaban badlein", ur: "زبان بدلیں" },
   rememberNote: {
-    en: "You'll stay signed in on this phone.",
-    roman: "Aap is phone par sign in rahenge.",
-    ur: "آپ اس فون پر سائن اِن رہیں گے۔",
+    en: "You'll stay signed in on this device.",
+    roman: "Aap is device par sign in rahenge.",
+    ur: "آپ اس ڈیوائس پر سائن اِن رہیں گے۔",
   },
   errPhoneTaken: {
     en: "This number already has a Bloom 21 account. Choose “I have an account” to sign in.",

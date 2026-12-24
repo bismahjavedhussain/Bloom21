@@ -12,7 +12,7 @@ export const doctors = {
   useLocation: { en: "Use my location", roman: "Meri location istemal karein", ur: "میری جگہ استعمال کریں" },
   locating: { en: "Finding you…", roman: "Location dhoond rahe hain…", ur: "جگہ ڈھونڈ رہے ہیں…" },
   locationDenied: { en: "Location is off. Choose your city instead.", roman: "Location band hai. Apna shehar chunein.", ur: "لوکیشن بند ہے۔ اپنا شہر چنیں۔" },
-  locationPrivate: { en: "Your location stays on this phone.", roman: "Aap ki location isi phone par rehti hai.", ur: "آپ کی جگہ اسی فون پر رہتی ہے۔" },
+  locationPrivate: { en: "Your location stays on this device.", roman: "Aap ki location isi device par rehti hai.", ur: "آپ کی جگہ اسی ڈیوائس پر رہتی ہے۔" },
   nearYou: { en: "Near you (around {city})", roman: "Aap ke qareeb ({city} ke aas paas)", ur: "آپ کے قریب ({city} کے آس پاس)" },
   chooseCity: { en: "Choose a city", roman: "Shehar chunein", ur: "شہر چنیں" },
   results: { en: "Nearest matches", roman: "Qareeb tareen options", ur: "قریب ترین مقامات" },

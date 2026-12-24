@@ -38,9 +38,9 @@ export const settings = {
   registry: { en: "Registry dashboard", roman: "Registry dashboard", ur: "رجسٹری ڈیش بورڈ" },
   about: { en: "About Bloom 21", roman: "Bloom 21 ke baare mein", ur: "بلوم 21 کے بارے میں" },
   signOutHint: {
-    en: "Sign out if this phone is shared. Your child's record stays safe.",
-    roman: "Agar yeh phone saanjha hai to sign out karein. Bachay ka record mehfooz rahega.",
-    ur: "اگر یہ فون مشترکہ ہے تو لاگ آؤٹ کریں۔ بچے کا ریکارڈ محفوظ رہے گا۔",
+    en: "Sign out if this device is shared. Your child's record stays safe.",
+    roman: "Agar yeh device saanjhi hai to sign out karein. Bachay ka record mehfooz rahega.",
+    ur: "اگر یہ ڈیوائس مشترکہ ہے تو لاگ آؤٹ کریں۔ بچے کا ریکارڈ محفوظ رہے گا۔",
   },
   // Community members this person blocked (lib/blocks.ts)
   blocked: { en: "Blocked members", roman: "Block kiye gaye members", ur: "بلاک کیے گئے ممبر" },

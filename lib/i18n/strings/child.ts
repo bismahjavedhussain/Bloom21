@@ -185,9 +185,9 @@ export const child = {
   // ---- little steps at home: everyday play, ticked on this phone only (never scored)
   stepsTitle: { en: "Little steps at home", roman: "Ghar par chhote qadam", ur: "گھر پر چھوٹے قدم" },
   stepsNote: {
-    en: "Easy play for every day. Saved on this phone only, fresh each morning.",
-    roman: "Roz ke aasaan khel. Sirf is phone par mehfooz, har subah naye.",
-    ur: "روز کے آسان کھیل۔ صرف اسی فون پر محفوظ، ہر صبح نئے۔",
+    en: "Easy play for every day. Saved on this device only, fresh each morning.",
+    roman: "Roz ke aasaan khel. Sirf isi device par mehfooz, har subah naye.",
+    ur: "روز کے آسان کھیل۔ صرف اسی ڈیوائس پر محفوظ، ہر صبح نئے۔",
   },
   // A step's button (user, 2026-12-11): "Try today" → (tap) "Done today", solid green → (tap) "Done ✓", outlined, until
   // the next morning.
