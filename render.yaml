@@ -74,6 +74,8 @@ services:
       # The breathing video model is ON: it runs with numpy only (~77 MB per check next to the app's ~200 MB).
       # BREATHING_VIDEO=off would skip it (the tap count still decides); only for emergencies.
       # BREATHING_MAX_PARALLEL (default 2): checks at once; the rest wait, then the tap count decides alone.
+      # HEART_WATCH: the heart watch stays hidden until this is set in Render → Environment ("trial" for a supervised
+      # pilot, "on" after a heart doctor has confirmed its limits; .env.example says more).
       #
       # THIS SERVICE IS THE REAL APP at https://bloom21.org (since 2026-12-16; there is no public demo any more). Its
       # real-family settings live in Render → Environment, not here: SHOW_DEV_OTP=false, SEED_DEMO=0, a new Neon

@@ -22,6 +22,8 @@ import { HomeSteps } from "@/components/child/HomeSteps";
 import { ChildShare } from "@/components/child/ChildShare";
 import { HueChip, Panel, type Hue } from "@/components/ui/Card";
 import { ReportsPanel } from "@/components/child/reports/ReportsPanel";
+import { HeartPanel } from "@/components/heart/HeartPanel";
+import { hasHeartCondition, heartHistory, heartWatch, heartWatchFor } from "@/lib/heart-log";
 
 export const dynamic = "force-dynamic";
 const C = S.child;
@@ -78,6 +80,7 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
   const reports = tab === "reports" && isParent
     ? (await prisma.report.findMany({ where: { childId: child.id }, include: { findings: { orderBy: { position: "asc" } } }, orderBy: [{ testDate: "desc" }, { createdAt: "desc" }], take: 200 })).map(publicReport)
     : [];
+  const heartRows = tab === "breathing" && heartWatchFor(child.dateOfBirth, now) ? await heartHistory(child.id) : null;
   const taskOptions = child.careTasks.map((t) => ({ id: t.id, code: t.code, title: shortTitle(taskTitle(t)), status: t.status, dueDate: t.dueDate.toISOString() }));
   const shareData = {
     name: child.name, age: ageMsg(child.dateOfBirth), dob: child.dateOfBirth.toISOString(),
@@ -185,6 +188,10 @@ export default async function ChildPage({ params, searchParams }: { params: Prom
           </div>
         )}
 
+        {heartRows && (
+          <HeartPanel child={{ id: child.id, name: child.name, ageMonths: months }} heart={hasHeartCondition(child.knownConditions)} history={heartRows}
+            userId={user.id} parent={isParent} trial={heartWatch() === "trial"} now={now} />
+        )}
         {tab === "breathing" && (
           <section className="card max-w-[760px] overflow-hidden" data-testid="breathing-history" aria-labelledby="breath-h">
             <header className="flex flex-wrap items-center gap-3 px-4 pb-2 pt-4 sm:px-5">

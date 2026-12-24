@@ -472,3 +472,21 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------------------------------------------------------------- print */
+/* The page for the heart doctor (components/heart/DoctorPage.tsx): one A4 page in the light colours, whatever the theme and
+   the text size are. Everything around the sheet is left out. */
+@media print {
+  @page { size: A4; margin: 11mm 12mm; }
+  html:has(.doctor-sheet) { font-size: 12.5px; background: #fff; color-scheme: light !important; /* a dark theme would print dark margins */ }
+  html:has(.doctor-sheet) body, html:has(.doctor-sheet) .app-frame { max-width: none; min-height: 0; background: #fff; box-shadow: none; }
+  html:has(.doctor-sheet) #main { min-height: 0; padding: 0; }
+  html:has(.doctor-sheet) body :not(:has(.doctor-sheet), .doctor-sheet, .doctor-sheet *) { display: none; }
+  .doctor-sheet {
+    --bg: #fff; --surface: #fff; --surface-2: #fff; --sheen: none; --ink: #1f3a5f; --ink-body: #253f63; --ink-2: #4f5866; --line: #ddd3c4; --line-strong: #b0a28e;
+    --alert: #c8473f; --alert-tint: #fce9e6; --alert-ink: #a3342d; --alert-line: #f0c3bc; --chart-1: #2b6cb0; --sky: #6fa8dc; --sun: #f6c85f; --leaf: #6e9b6a;
+    padding: 0; border: 0; border-radius: 0; background: #fff; box-shadow: none; color: var(--ink);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .doctor-sheet section, .doctor-sheet figure, .doctor-sheet tr { break-inside: avoid; }
+}

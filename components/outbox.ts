@@ -4,7 +4,7 @@
    for the child's record, or an emergency that should reach the health worker's callback list. Items are kept
    in localStorage and sent when the connection returns (the OfflineBanner flushes them). */
 
-export interface OutboxItem { id: string; kind: "breath-check"; url: string; body: Record<string, unknown>; createdAt: number }
+export interface OutboxItem { id: string; kind: "breath-check" | "heart-check"; url: string; body: Record<string, unknown>; createdAt: number }
 
 const KEY = "b21_outbox_v1";
 const MAX_AGE_MS = 7 * 86400000;

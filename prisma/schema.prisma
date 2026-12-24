@@ -195,6 +195,7 @@ model Child {
   careTasks         CareTask[]
   callbacks         Callback[]
   breathChecks      BreathCheck[]
+  heartChecks       HeartCheck[]
   appointments      Appointment[]
   reports           Report[]
 
@@ -361,6 +362,30 @@ model BreathCheck {
   threshold   Int
   result      String // emergency | fast | counts_disagree | need_tap_count | not_fast_by_count
   createdAt   DateTime @default(now())
+
+  @@index([childId, createdAt])
+}
+
+/// Heart watch (lib/heart.ts): the weekly check of a child under 5. The video is never stored, only the count.
+model HeartCheck {
+  id        String    @id @default(cuid())
+  childId   String
+  child     Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  userId    String?
+  ageMonths Float
+  asleep    Boolean
+  bpm       Int? // breaths a minute; null when nothing was counted
+  by        String    @default("video") // who counted: video | parent
+  sure      Float? // the video model's sureness, 0 to 1
+  signs     String    @default("[]") // JSON: ticked as new or worse (HEART_SIGNS)
+  dangers   String    @default("[]") // JSON: danger signs (HEART_DANGERS)
+  fever     Boolean   @default(false)
+  weightKg  Float?
+  usual     Float? // the child's own usual rate it was compared with
+  level     String // emergency | today | soon | recheck | learning | none
+  reasons   String    @default("[]") // JSON: why (HeartReason)
+  seenAt    DateTime? // when the parent said a doctor has seen the child about it
+  createdAt DateTime  @default(now())
 
   @@index([childId, createdAt])
 }

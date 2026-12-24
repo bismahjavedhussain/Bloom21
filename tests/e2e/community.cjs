@@ -91,11 +91,15 @@ const postIdOf = (page, text) => page.evaluate((t) => [...document.querySelector
     r.check("Other people's messages are on the left", side.otherFlag === null && side.otherLeft === true);
 
     // 3b. Member tags next to names, like WhatsApp (lib/community-tag.ts): relationship, child's sex and rough age.
-    //     Ayesha and Fatima signed up before tags: theirs come from the child each registered (Ali 7, Hamza 3 weeks).
+    //     Ayesha and Fatima signed up before tags: theirs come from the child each registered (Ali 7, Hamza a small baby).
     const tagsSeenBy = (p) => p.$$eval("[data-testid=post-tag]", (els) => els.map((e) => e.innerText.trim()));
     const tagsB = await tagsSeenBy(B.page), tagsA = await tagsSeenBy(A.page);
     r.check("Each message shows the sender's tag: Ayesha is 'Mother · Boy, 7 years'", tagsB.some((t) => /^Mother · Boy, \d+ years$/.test(t)), [...new Set(tagsB)].join(" | "));
-    r.check("…and Fatima, whose baby is weeks old, 'Mother · Boy, newborn' (no exact age)", tagsA.some((t) => t === "Mother · Boy, newborn"), [...new Set(tagsA)].join(" | "));
+    // Hamza was 20 days old when the demo data was made, and grows with the calendar: "newborn" is right for a month only.
+    const { dateOfBirth: born } = await prisma.child.findFirst({ where: { name: "Hamza", guardians: { some: { user: { phone: DEMO.newMother } } } }, select: { dateOfBirth: true } });
+    const now = new Date(), months = (now.getUTCFullYear() - born.getUTCFullYear()) * 12 + now.getUTCMonth() - born.getUTCMonth() - (now.getUTCDate() < born.getUTCDate() ? 1 : 0);
+    const hamza = `Mother · Boy, ${months < 1 ? "newborn" : months === 1 ? "1 month" : `${months} months`}`;
+    r.check(`…and Fatima's shows her baby's rough age, '${hamza}' (no exact age)`, tagsA.includes(hamza), [...new Set(tagsA)].join(" | "));
     r.check("…but not on one's own messages", (await A.page.$$("[data-mine=true] [data-testid=post-tag]")).length === 0);
 
     // 4. Late joiner catches up on the history

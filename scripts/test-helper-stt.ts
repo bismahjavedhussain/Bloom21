@@ -38,6 +38,11 @@ async function main() {
   ];
   const wrong = medical.filter(isAppQuestion);
   check("health questions with app-like words still go to Sage", wrong.length === 0, wrong.join(" | "));
+  // The heart watch by its name is a part of the app; what it says about the child is a health question
+  const watch = ["How do I use the heart watch?", "Where is the heart watch?", "Dil ki nigrani kaise karoon?", "دل کی نگرانی کیسے کروں؟"].filter((q) => !isAppQuestion(q));
+  check("how to use the heart watch: from the app guide", watch.length === 0, watch.join(" | "));
+  const said = [...LANGS.map((l) => S.heart.askToday[l]), "The heart watch says her breathing is fast. How do I help her?", "How do I know if his heart is struggling?"].filter(isAppQuestion);
+  check("what the heart watch says about the child: Sage", said.length === 0, said.join(" | "));
 
   console.log("\nThe app guide");
   for (const p of APP_PAGES) {
@@ -51,6 +56,10 @@ async function main() {
     check(`Doctors guide in ${l}: buttons named as that screen shows them, no other language mixed in`, named && onlyThis);
   }
   check("Child page guide covers mark done, reports and the breathing check", ["Mark done", "Add a report", "New breathing check"].every((x) => appGuide("child-profile").includes(x)));
+  for (const l of LANGS) {
+    const on = [S.heart.title, S.heart.start, S.heart.filmNow, S.heart.doctorPage].every((m) => APP_PAGES.every((p) => appGuide(p, l, true).includes(m[l])));
+    check(`heart watch in the guide (${l}): on every screen when it is on, nowhere when it is off`, on && !APP_PAGES.some((p) => appGuide(p, l).includes(S.heart.title[l])));
+  }
   check("guides never mention a feature the app doesn't have (no booking online)", !APP_PAGES.some((p) => /book (an )?appointment online|online booking/i.test(appGuide(p))));
 
   console.log("\nWAV: what the phone records, what the server accepts");

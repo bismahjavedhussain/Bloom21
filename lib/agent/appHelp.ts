@@ -4,17 +4,17 @@
  * the parent sees it and the guide can never drift from the screens. Questions about using the app are answered only from this
  * guide (no medical search, no sources); health questions asked from the helper go through Sage as usual.
  */
-import type { Lang, Msg } from "@/lib/i18n";
+import { fmt, type Lang, type Msg } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 
 export const APP_PAGES = ["community", "community-group", "child", "child-new", "child-profile", "doctors", "settings", "other"] as const;
 export type AppPage = (typeof APP_PAGES)[number];
 export const isAppPage = (x: unknown): x is AppPage => typeof x === "string" && (APP_PAGES as readonly string[]).includes(x);
 
-const C = S.common, D = S.doctors, K = S.child, R = S.reports, M = S.community, T = S.settings, G = S.sage;
+const C = S.common, D = S.doctors, K = S.child, R = S.reports, M = S.community, T = S.settings, G = S.sage, H = S.heart;
 
 /** The guide in one language: every label written exactly as the parent's screen shows it in that language. */
-function build(lang: Lang): { general: string; pages: Record<AppPage, string> } {
+function build(lang: Lang): { general: string; heart: string; pages: Record<AppPage, string> } {
   const L = (m: Msg) => (lang === "ur" ? `«${m.ur}»` : `"${m[lang]}"`);
 const GENERAL = [
   `THE APP: four sections, ${L(C.tabSage)}, ${L(C.tabCommunity)}, ${L(C.tabChild)} and ${L(C.tabDoctors)}. On a phone they are in the bar at the bottom of the screen; on a computer, in the narrow bar on the left.`,
@@ -22,6 +22,9 @@ const GENERAL = [
   `The round Sage button in the bottom corner opens this small chat on any screen; its arrow button opens the same conversation in the full ${L(C.tabSage)} section, where ${L(G.chats)} lists all past conversations.`,
   `In ${L(C.tabSage)}: type a question, or tap the microphone and speak (choose Urdu or English under the box); ${L(G.attachPhoto)} sends a photo, which is checked and never stored; ${L(G.voiceShort)} turns spoken answers on or off.`,
 ].join("\n");
+
+// Only when the heart watch is switched on (lib/heart-log.ts), on every screen: people ask about it from anywhere.
+const HEART = `${L(H.title)}, for a child under 5: on the child's page, under ${L(K.segBreathing)}. Once a week, film the child asleep for one minute: ${L(H.start)} the first time, then ${L(H.filmNow)}. Bloom 21 counts the breaths by itself, learns what is usual for this child from the first 3 films, and says so when it changes. It can't tell that a heart is well. ${L(H.doctorPage)} there makes one page to print or send. When a doctor has seen the child about a concern, tap ${L(fmt(H.seen, { name: H.yourChild }))} there (the button shows the child's name).`;
 
 const PAGES: Record<AppPage, string> = {
   doctors: [
@@ -68,13 +71,13 @@ const PAGES: Record<AppPage, string> = {
   ].join("\n"),
   other: "THIS SCREEN: a Bloom 21 screen not described in detail here.",
 };
-  return { general: GENERAL, pages: PAGES };
+  return { general: GENERAL, heart: HEART, pages: PAGES };
 }
 
-/** The guide for one screen, in the language Sage answers in: how the app is laid out, then this screen. */
-export function appGuide(page: AppPage, lang: Lang = "en"): string {
-  const { general, pages } = build(lang);
-  return `${general}\n\n${pages[page]}`;
+/** The guide for one screen, in the language Sage answers in: how the app is laid out, then this screen (and the heart watch, when it is on). */
+export function appGuide(page: AppPage, lang: Lang = "en", heartWatch = false): string {
+  const { general, heart, pages } = build(lang);
+  return `${general}\n\n${pages[page]}${heartWatch ? `\n\n${heart}` : ""}`;
 }
 
 /** The screen's name for the prompt (English; the answer is written in the parent's language). */
@@ -90,7 +93,11 @@ const APP_THING = /\b(app|page|screen|tab|button|menu|icon|settings?|languages?|
 // … and not about the child's health (those go to Sage's medical answers, with sources).
 const HEALTH = /\b(thyroid|tsh|haemoglobin|hemoglobin|cbc|platelets?|echo|heart|hearing|fever|bukhar|feed|feeding|doodh|milk|breath|breathing|saans|vomit|ulti|diarrh?oea|diarrhea|dast|pain|dard|medicine|dawai|dose|blood|khoon|weight|wazan|sleep|neend|seizure|fits?|jhatke|rash|cough|khansi|food|khana)\b|تھائیرائیڈ|بخار|دودھ|سانس|درد|دوائی|دوا|خون|وزن|نیند|کھانسی|الٹی|دست|جھٹکے|کھانا/i;
 
+/** The heart watch by its name is a part of the app, not a question about the heart. */
+const HEART_WATCH = /\bheart ?watch\b|\bdil ki nig(?:a|e)?h?ra{1,2}n[iy]\b|دل کی نگرانی/gi;
+
 /** A question about using the app (only asked of the helper, and only when no danger sign was found). */
 export function isAppQuestion(message: string): boolean {
-  return HOW.test(message) && APP_THING.test(message) && !HEALTH.test(message);
+  const m = message.replace(HEART_WATCH, " app ");
+  return HOW.test(m) && APP_THING.test(m) && !HEALTH.test(m);
 }

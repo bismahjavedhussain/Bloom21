@@ -1,7 +1,7 @@
 /**
  * Keeps the square brackets in Sage's answer honest, as it streams: only source numbers that exist are shown ("[2]",
  * "[1, 4]"). The model also "cites" the names of its own instructions ("[CHECKED GUIDANCE]", "[4, CHECKED GUIDANCE]",
- * "[Safety Rule 4]", seen 2026-12-23) or a number no source has; those are dropped, with the space before them.
+ * "[Safety Rule 4]", seen 2026-12-23; "[Heart Watch]", 2026-12-24) or a number no source has; those are dropped, with the space before them.
  * voice: a spoken answer has no numbers in brackets at all; `used` still knows them, so its sources can be listed.
  * A sentence that says something is missing or refused ("Bloom 21's library doesn't cover zinc [1, 2]") gets no number:
  * nothing is being cited (QA report, 2026-12-23).
@@ -68,7 +68,7 @@ export class CleanCitations {
     // A place or a guide "cited" by the name it was just called by ("Ch. Pervaiz Elahi Institute… [Ch. Pervaiz Elahi Institute…]")
     if (inside.length > 12 && this.tail.includes(inside)) return "";
     // Not a number and not one of our labels (all capitals, a "rule", a "note"): ordinary words in brackets stay.
-    const label = /^\d+$/.test(latin(inside).trim()) || /\b(rule|note|context|guidance|ending|questions|situation|profile|source|directory|appointment guide)s?\b/i.test(inside) || (/[A-Z]/.test(inside) && inside === inside.toUpperCase());
+    const label = /^\d+$/.test(latin(inside).trim()) || /\b(rule|note|context|guidance|ending|questions|situation|profile|source|directory|appointment guide|heart watch|dil ki nigrani)s?\b|دل کی نگرانی/i.test(inside) || (/[A-Z]/.test(inside) && inside === inside.toUpperCase());
     return label ? "" : `${lead}[${inside}]`;
   }
 }

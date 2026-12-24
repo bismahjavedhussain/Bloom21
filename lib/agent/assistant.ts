@@ -2,7 +2,7 @@ import { chatJSON, chatStream, failureKind, getProvider } from "@/lib/llm/provid
 import { detectLang, type Lang } from "./lang";
 import { triageRules, emergencyMessage, doctorBriefing, feverLine, ifNowMessage, CATEGORY_SPECIALTY, type TriageResult } from "./triage";
 import {
-  PLANNER_SYSTEM, PLANNER_EXAMPLES, DOSE_NOTE, OFF_TOPIC_NOTE, answerSystem, asksDose, asksOtherFamilies, endingNote, isCareLevel,
+  PLANNER_SYSTEM, PLANNER_EXAMPLES, DOSE_NOTE, OFF_TOPIC_NOTE, answerSystem, asksDose, asksOtherFamilies, endingNote, heartEnding, heartNote, isCareLevel,
   otherFamiliesNote, questionNote, situationNote, whereNote, type CareLevel,
 } from "./prompts";
 import { mayAskBack, smallTalk, yesTo } from "./followup";
@@ -16,12 +16,14 @@ import { analyzePhoto, findingsContext, VISION_SIGNS, type VisionFindings, type 
 import { translate } from "@/lib/i18n/translate";
 import { ScriptGuard } from "@/lib/i18n/script";
 import { relevantResults } from "@/lib/reports/relevance";
+import { aboutHeart, day } from "@/lib/heart-facts";
+import { heartWatch } from "@/lib/heart-log";
 import { appGuide, isAppQuestion, PAGE_NAME, type AppPage } from "./appHelp";
 import { isParentCrisis, parentSupportFollowUp, parentSupportMessage } from "./parentSupport";
 import { DangerNeverWaits, DropNextStep, DropReassurance, isAccident, warningLine, warningSigns, WARNING_PROMPT, WARNING_SPECIALTY, WARNING_TEXT, type WarningSign } from "./warnings";
 import { ageWords, statedAge, statedAgeMonths } from "./signs";
 import { MOMENT_CONTEXT, type MomentId } from "./moments";
-import { fmt, type Msg } from "@/lib/i18n";
+import { fmt, fmtDate, type Msg } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 
 export interface Plan {
@@ -77,7 +79,7 @@ export interface PhotoOut { analysed: boolean; description: string; signs: strin
  *  - emergency: one fixed, rules-only message per chosen language (never AI text).
  */
 export type AssistantEvent =
-  | { type: "meta"; lang: Lang; langs: Lang[]; triage: TriageResult & { llmUrgency?: string }; warning?: WarningSign | null; plan: Plan; specialists: FacilityCard[]; specialty: string | null; specialtyLabel: Msg | null; sources: SourceOut[]; checklist: ChildContext["overdue"] | null; callbackId?: string; photo?: PhotoOut | null; reports?: { count: number; childId: string; childName: string | null } | null; appHelp?: boolean; parentSupport?: boolean; question?: string; questionWhy?: string; asksWhere?: boolean }
+  | { type: "meta"; lang: Lang; langs: Lang[]; triage: TriageResult & { llmUrgency?: string }; warning?: WarningSign | null; plan: Plan; specialists: FacilityCard[]; specialty: string | null; specialtyLabel: Msg | null; sources: SourceOut[]; checklist: ChildContext["overdue"] | null; callbackId?: string; photo?: PhotoOut | null; reports?: { count: number; childId: string; childName: string | null } | null; heart?: { childId: string; childName: string | null } | null; appHelp?: boolean; parentSupport?: boolean; question?: string; questionWhy?: string; asksWhere?: boolean }
   | { type: "emergency"; text: string; lang: Lang }
   | { type: "token"; text: string }
   | { type: "lang_done"; lang: Lang; text: string; ok: boolean; why?: string }
@@ -191,16 +193,17 @@ function sanitizePlan(p: (Partial<Plan> & { care_level?: unknown; care_reason?: 
 }
 
 /**
- * flagged: the child's saved results that are outside the lab's range. Given to the planner as background so a
- * question like "he is always sleepy" can also search the knowledge base for the thyroid, when the thyroid test
- * was high. Only the answer step quotes the reports to the parent.
+ * The child's saved results that are outside the lab's range, and an open concern of the heart watch, go to the planner as
+ * background, so a question like "he is always sleepy" can also search the knowledge base for the thyroid, when the
+ * thyroid test was high. Only the answer step quotes them to the parent.
  */
-async function plan(message: string, history: AssistantInput["history"], flagged: string[] = [], child: ChildContext | null = null): Promise<Plan> {
+async function plan(message: string, history: AssistantInput["history"], child: ChildContext | null = null): Promise<Plan> {
   // The end of Sage's last answers matters (a question she asked): keep both ends of a long one.
   const short = (t: string) => (t.length > 700 ? `${t.slice(0, 350)} … ${t.slice(-300)}` : t);
   const recent = (history || []).slice(-6).map((h) => `${h.role === "user" ? "Parent" : "Sage"}: ${short(h.content)}`).join("\n");
   const profile = child ? `Child's profile: ${child.name || "the child"}, ${child.ageText}, ${child.sex}, known conditions: ${child.conditions.join(", ") || "none recorded"}.\n\n` : "";
-  const background = flagged.length ? `\n\n(Background, use only if it relates to the message: the child's saved test reports show ${flagged.join("; ")}.)` : "";
+  const flagged = [child?.reports?.flagged.length ? `the child's saved test reports show ${child.reports.flagged.join("; ")}` : "", child?.heart?.flagged ?? ""].filter(Boolean);
+  const background = flagged.length ? `\n\n(Background, use only if it relates to the message: ${flagged.join(". Also ")}.)` : "";
   const msgs = [
     { role: "system" as const, content: PLANNER_SYSTEM },
     ...PLANNER_EXAMPLES.flatMap((e) => [
@@ -216,7 +219,7 @@ async function plan(message: string, history: AssistantInput["history"], flagged
   return sanitizePlan(p, message);
 }
 
-function buildContext(hits: Hit[], lang: Lang, child: ChildContext | null, specialists: FacilityCard[], specLabel: { en: string; ur: string } | null, includeAppointment: boolean, includeChecklist: boolean, city: string | null, relatedReports: string[] = []) {
+function buildContext(hits: Hit[], lang: Lang, child: ChildContext | null, specialists: FacilityCard[], specLabel: { en: string; ur: string } | null, includeAppointment: boolean, includeChecklist: boolean, city: string | null, relatedReports: string[] = [], heart = "") {
   const parts: string[] = [];
   if (child) {
     parts.push(
@@ -242,6 +245,7 @@ function buildContext(hits: Hit[], lang: Lang, child: ChildContext | null, speci
         " Never call a result normal, fine or good, never diagnose from it, and never suggest starting, stopping or changing medicine."
       );
     }
+    if (heart) parts.push(heart);
   }
   hits.forEach((h, i) => {
     let text = h.text;
@@ -290,6 +294,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
   let emergencySent = false;
   let warningSent = false; // a sign's fixed closing line (lib/agent/warnings.ts, triage.ts) is already in the answer
   let knownAge: number | null = null; // in months: the registered child's, or said earlier in this chat
+  let heartMsg: Msg | null = null, heartSent = false; // the heart watch's fixed line (step 2b), and whether it's in the answer
   try {
     const child = input.childId ? await getChildContext(input.childId, { withReports: !!input.withReports }) : null;
 
@@ -355,7 +360,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
         ? { intent: "app_help", search_queries: [], specialty: null, city: null, tools: [], urgency: "routine", urgency_reason: "", care: "none" }
         : isRuleEmergency
         ? { intent: "medical", search_queries: [message, ...triage.matched], specialty: null, city: null, tools: ["find_specialists"], urgency: "emergency", urgency_reason: triage.matched.join(", "), care: "now" }
-        : await plan(findings?.description ? `${message}\n(Photo shows: ${findings.description})` : message, input.history, child?.reports?.flagged ?? [], child);
+        : await plan(findings?.description ? `${message}\n(Photo shows: ${findings.description})` : message, input.history, child);
 
     // A thank-you in other words, or something Bloom 21 isn't for ("write me a cover letter"): no search, no sources, a short
     // kind reply. Only when no rule saw a sign and the planner saw no need for care.
@@ -382,8 +387,25 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
         : { analysed: false, description: "", signs: [], signCodes: [], quality: "poor", level: "none", isChildPhoto: true }
       : null;
 
-    // How the answer ends. The rules can only raise it: a warning sign or a photo that shows one needs a doctor today.
-    const care: CareLevel = p.care !== "now" && (warning || triage.level === "urgent") ? "today" : p.care;
+    // 2b) The heart watch (lib/heart-facts.ts). When the question has to do with it, the answer puts what the films and the
+    //     parent's ticks show together with what the parent says now. When it asked for a doctor and nobody has marked that
+    //     one has seen the child, the answer also carries a fixed line about that (rules, never the model): once in a chat,
+    //     for a week under any question, then only under one about the heart.
+    const watch = child?.heart && !chat && !appHelp && !parentCrisis && !firstAid && triage.level !== "emergency" ? child.heart : null;
+    // (Only the parent's own words decide: the planner's wording brings in the heart condition from the child's profile.)
+    const aboutWatch = !!watch && [said, message].some((t) => aboutHeart(t, !!watch.flagged));
+    const sageSaid = (input.history ?? []).filter((h) => h.role === "assistant").map((h) => h.content);
+    // Under a sign's own closing line (1a, 1a') only "hospital at once" is said as well.
+    const due = watch?.due && (aboutWatch || watch.due.recent) && (watch.due.level === "emergency" || (!warning && !asked)) ? watch.due : null;
+    const dueMsg = due && child ? fmt(due.level === "emergency" ? S.heart.sageNow : S.heart.sageToday, { date: fmtDate(due.at, ["roman", "ur"], { day: "numeric", month: "long" }), name: child.name || S.heart.yourChild }) : null;
+    const dueSaid = !!dueMsg && (["en", "roman", "ur"] as const).some((l) => sageSaid.some((t) => t.includes(dueMsg[l])));
+    heartMsg = dueSaid ? null : dueMsg;
+    // It asked for a doctor, and this chat hasn't sent them to one yet.
+    const seeDoctor = aboutWatch && watch!.doctor && !(dueMsg ? dueSaid : sageSaid.some((t) => /\bdoctors?\b|ڈاکٹر/i.test(t)));
+
+    // How the answer ends. The rules can only raise it: a warning sign, a photo that shows one, or an open concern of the
+    // heart watch needs a doctor today.
+    const care: CareLevel = p.care !== "now" && (warning || triage.level === "urgent" || seeDoctor) ? "today" : p.care;
 
     // LLM may raise (never lower) urgency. (A parent in crisis is answered by rules below, not as the child's urgency.)
     triage.llmUrgency = p.urgency;
@@ -405,6 +427,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     // we know the city (owner, 2026-12-23: cards and "which city do you live in?" came under almost every answer).
     const seenToday = care === "today" || care === "now";
     const asksWhere = !chat && !appHelp && (["find_doctor", "appointment"].includes(p.intent) || asksForDoctor(message) || ((p.failed || p.tools.includes("find_specialists")) && ASKS_WHERE.test(message)));
+    if (seeDoctor && !triage.categories.length && !warning && !(asksWhere && specialty)) specialty = watch!.specialty;
     const wantSpecialists = triage.level === "emergency" ? !!city : asksWhere || (seenToday && !!city);
     const wantAppointment = !chat && (p.tools.includes("appointment_guide") || p.intent === "appointment");
     const wantChecklist = !chat && p.tools.includes("care_checklist");
@@ -413,7 +436,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     // so Sage can explain the link from a cited source.
     const related = child?.reports && !chat && !appHelp && !parentCrisis && !firstAid ? relevantResults(message, child.reports.items) : null;
     // An emergency's reply is fixed text too: it doesn't wait for a search it won't use.
-    const queries = chat || appHelp || parentCrisis || firstAid || triage.level === "emergency" ? [] : [...p.search_queries, message, ...(p.question && p.question !== message ? [p.question] : []), ...(related?.searches ?? [])]; // app questions: the app guide only
+    const queries = chat || appHelp || parentCrisis || firstAid || triage.level === "emergency" ? [] : [...p.search_queries, message, ...(p.question && p.question !== message ? [p.question] : []), ...(related?.searches ?? []), ...(aboutWatch ? watch!.searches : [])]; // app questions: the app guide only
     const [hits, specialists] = await Promise.all([
       queries.length ? searchKnowledge(queries, getProvider() === "ollama" ? 5 : 7) : Promise.resolve([] as Hit[]),
       wantSpecialists ? findSpecialists({ city, specialty: specialty || "pediatrics", limit: 3 }) : Promise.resolve([] as FacilityCard[]),
@@ -449,7 +472,9 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       // They asked where to go: the screen offers the Doctors tab, also when the directory has no match.
       ...(asksWhere ? { asksWhere } : {}),
       // The "Sage also looked at the reports" link appears only when a saved result relates to this question (or is urgent).
-      reports: child?.reports && (related?.lines.length || child.reports.alerts.length) ? { count: child.reports.count, childId: child.id, childName: child.name } : null };
+      reports: child?.reports && (related?.lines.length || child.reports.alerts.length) ? { count: child.reports.count, childId: child.id, childName: child.name } : null,
+      // Likewise the link to the heart watch, where a parent can mark that a doctor has seen the child.
+      heart: child && (aboutWatch || heartMsg) ? { childId: child.id, childName: child.name } : null };
 
     // 4) Deterministic emergency message first (never depends on the LLM), followed by a
     //    deterministic "what to tell the doctor" briefing. No free-text generation in emergencies.
@@ -495,7 +520,9 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     }
 
     // 5) Grounded answer (streamed).
-    let context = buildContext(hits, lang, child, specialists, specLabel, wantAppointment, wantChecklist, city, related?.lines ?? []);
+    const screen = input.screenLang ?? lang;
+    const heartText = aboutWatch ? heartNote(watch!.lines, { name: child?.name || "the child", title: S.heart.title[lang], today: day(new Date(), true), button: `"${S.heart.doctorPage[screen]}"`, tab: `"${S.child.segBreathing[screen]}"`, concern: !!watch!.flagged }) : "";
+    let context = buildContext(hits, lang, child, specialists, specLabel, wantAppointment, wantChecklist, city, related?.lines ?? [], heartText);
     if (input.image) {
       context = (findings
         ? findingsContext(findings)
@@ -503,7 +530,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     }
     if (appHelp && input.page) {
       // In the screen's language, so each button is named exactly as this parent sees it.
-      context = `APP GUIDE (how Bloom 21 works; every button is written as it appears on screen):\n${appGuide(input.page, input.screenLang ?? lang)}` + (context ? `\n\n${context}` : "");
+      context = `APP GUIDE (how Bloom 21 works; every button is written as it appears on screen):\n${appGuide(input.page, screen, heartWatch() !== "off")}` + (context ? `\n\n${context}` : "");
     } else if (input.page) {
       context = `The parent is using the Bloom 21 app's ${PAGE_NAME[input.page]} screen.` + (context ? `\n\n${context}` : "");
     }
@@ -523,7 +550,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       : offTopic
         ? `\n\n${OFF_TOPIC_NOTE}`
       : otherFamilies
-        ? `\n\n${otherFamiliesNote(S.common.tabCommunity[input.screenLang ?? lang])}`
+        ? `\n\n${otherFamiliesNote(S.common.tabCommunity[screen])}`
       : appHelp && input.page
         ? `\n\nThe parent opened you from the Bloom 21 app's "${PAGE_NAME[input.page]}" screen and is asking how to use the app. Answer ONLY from the APP GUIDE in the CONTEXT, in 2-5 short numbered steps. Name each button exactly as the guide writes it, and say where on the screen it is. Do not invent buttons, screens or features that are not in the guide; if the guide does not cover the question, say so and suggest asking in the full Sage section. No medical advice, no warning signs, no [n] citations.`
         : "\n\n" + [
@@ -531,7 +558,11 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
             ? `ENDING: ${WARNING_PROMPT[warning]} End with the last useful home step.`
             : asked
               ? "ENDING: the parent is asking ABOUT warning signs, not saying they are happening now. The app itself adds a fixed line after your words that says when to go to the hospital or call 1122: don't write one. Answer the question concretely: what the signs look like, how they differ from harmless things that look similar (only if the CONTEXT says so), how common they are and why they matter in Down syndrome, and what the parent can do or record."
-              : endingNote(care, p.urgency_reason, specLabel?.en ?? null),
+              : aboutWatch && heartMsg
+                ? heartEnding(due!.level, day(due!.at))
+                : endingNote(care, (seeDoctor && watch!.flagged) || p.urgency_reason, specLabel?.en ?? null),
+          heartMsg && (!aboutWatch || warning || asked) ? "The app itself also adds a fixed line about the heart watch, which asked for a doctor. Don't mention that yourself." : "",
+          aboutWatch && dueSaid ? "The app has already told them in this chat that the heart watch asked for a doctor: don't say it again, unless what they tell you now is worse." : "",
           fever(lang) ? "The app itself adds a fixed line after your words: under 3 months, any fever of 38°C or more means the hospital now. Don't write that yourself." : "",
           asksWhere ? whereNote(specialists.length > 0, specLabel?.en ?? null, city) : "",
           asksDose(message) || asksDose(typed) ? DOSE_NOTE : "",
@@ -579,12 +610,22 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       full += line;
       yield { type: "token", text: line };
     }
+    // The heart watch said "hospital at once" and nobody has marked that a doctor has seen the child: that opens the answer,
+    // too. "A doctor the same day" closes it (closing, below).
+    const heartFirst: Msg | null = due?.level === "emergency" ? heartMsg : null;
+    const heartLast: Msg | null = heartFirst ? null : heartMsg;
+    if (heartFirst) {
+      const line = heartFirst[lang] + "\n\n";
+      full += line;
+      heartSent = true;
+      yield { type: "token", text: line };
+    }
     let body = ""; // only the model's words: the fixed lines are never machine-translated
     // Each piece is kept in the answer's own script (lib/i18n/script.ts): the free Gemini model sometimes writes
     // "lậtayen" or "sلاتay" in Roman Urdu. SCRIPT_GUARD=off shows the model's raw text (the eval's before/after).
     const guard = process.env.SCRIPT_GUARD !== "off" ? new ScriptGuard(lang) : null;
-    const dropNext = warning ? new DropNextStep() : null; // a warning sign's ending is fixed (added below)
-    const calm = warning ? new DropReassurance() : null; // and never "this is normal" about it
+    const dropNext = warning || heartMsg ? new DropNextStep() : null; // the ending is fixed (added below)
+    const calm = warning || aboutWatch ? new DropReassurance(aboutWatch) : null; // and never "this is normal" about it
     // Gemini gets a little time to think before Sage's answer (ANSWER_EFFORT): with none ("minimal") it falls back to
     // general advice. The planner and translations stay on the quick setting.
     const cites = new CleanCitations(sources.length, !!input.voice); // only real source numbers in brackets
@@ -624,14 +665,14 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
       }
       if (guard.fixes) console.warn(`[assistant] kept the ${lang} answer in its script: ${guard.fixes} character(s) fixed${guard.dropped ? `, ${guard.dropped.length} dropped` : ""}`);
     }
-    // The one closing line for a sign that needs a doctor today, or for a question about danger signs: fixed text with
-    // the exact signs and numbers, never the model's.
+    // The one closing line for a sign that needs a doctor today, for a question about danger signs, or for a heart watch that
+    // asked for a doctor: fixed text with the exact signs and numbers, never the model's.
     const months = child?.ageMonths ?? null;
-    const closing = (l: Lang) => (warning ? warningLine(warning, l, statedAgeMonths(message) ?? months) : asked ? ifNowMessage(asked, l) : fever(l));
+    const closing = (l: Lang) => [warning ? warningLine(warning, l, statedAgeMonths(message) ?? months) : asked ? ifNowMessage(asked, l) : fever(l), heartLast?.[l]].filter(Boolean).join("\n\n");
     if (closing(lang)) {
       const line = "\n\n" + closing(lang);
       full += line;
-      warningSent = true;
+      warningSent = heartSent = true;
       yield { type: "token", text: line };
     }
     if (doctorMsg) {
@@ -651,7 +692,7 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     for (const l of extraLangs) {
       const tr = await translate(body.trim(), lang, l, { sourceCount: sources.length });
       const text = tr.ok
-        ? `${medLine ? MED_SAFETY[l] + "\n\n" : ""}${urgentMsg ? urgentMsg[l] + "\n\n" : ""}${tr.text}${closing(l) ? "\n\n" + closing(l) : ""}${doctorMsg ? "\n\n" + doctorMsg[l] : ""}${askCity ? "\n\n" + ASK_CITY[l] : ""}`
+        ? `${medLine ? MED_SAFETY[l] + "\n\n" : ""}${urgentMsg ? urgentMsg[l] + "\n\n" : ""}${heartFirst ? heartFirst[l] + "\n\n" : ""}${tr.text}${closing(l) ? "\n\n" + closing(l) : ""}${doctorMsg ? "\n\n" + doctorMsg[l] : ""}${askCity ? "\n\n" + ASK_CITY[l] : ""}`
         : "";
       if (tr.ok) texts[l] = text;
       else console.warn(`[assistant] ${l} translation rejected: ${tr.why}`);
@@ -668,8 +709,12 @@ export async function* runAssistant(input: AssistantInput): AsyncGenerator<Assis
     const warn = triage.level === "emergency" || isParentCrisis(message) ? null : warningSigns(message).signs[0] ?? null;
     const askedNow = !warn && triage.level !== "emergency" && triage.asked?.length ? triage.asked : null; // tier 3
     const feverNow = (l: Lang) => (triage.level === "none" ? feverLine(message, knownAge, l) : "");
-    const warnText = (l: Lang) => [warn ? WARNING_TEXT[warn][l] : askedNow ? ifNowMessage(askedNow, l) : feverNow(l)].filter(Boolean).map((x) => x + "\n\n").join("");
-    if (warnText(lang) && !warningSent) yield { type: "token", text: warnText(lang) };
+    // The heart watch's line needs no AI either (it was worked out before the answer began).
+    const paragraphs = (xs: (string | undefined)[]) => xs.filter(Boolean).map((x) => x + "\n\n").join("");
+    const signText = (l: Lang) => (warn ? WARNING_TEXT[warn][l] : askedNow ? ifNowMessage(askedNow, l) : feverNow(l));
+    const warnText = (l: Lang) => paragraphs([signText(l), heartMsg?.[l]]);
+    const unsent = paragraphs([warningSent ? "" : signText(lang), heartSent ? "" : heartMsg?.[lang]]);
+    if (unsent) yield { type: "token", text: unsent };
     // Every free model used up or overloaded for now (free plan): a fixed, warm "resting" reply, not an error.
     const kind = failureKind(e);
     if (kind === "daily" || kind === "busy") {

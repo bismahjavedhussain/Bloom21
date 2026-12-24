@@ -73,6 +73,8 @@ const cardCities = (page) => page.$$eval(`${tid("doctor-results")} [data-testid=
     await F.page.$eval(tid("appt-time"), (el) => { const s = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; s.call(el, "10:30"); el.dispatchEvent(new Event("input", { bubbles: true })); });
     await F.page.type(tid("appt-note"), `${MARK} room 12`);
     r.check("The form starts with the hospital's name and the child", (await F.page.$eval(tid("appt-place"), (e) => e.value)).length > 3 && (await F.page.$eval(tid("appt-child"), (e) => e.value)) === hamza.id);
+    // The sheet slides up; on a fast (production) build the click came before the button was on the screen.
+    await F.page.waitForFunction((s) => { const b = document.querySelector(s)?.getBoundingClientRect(); return !!b && b.height > 0 && b.bottom <= innerHeight; }, { polling: 100, timeout: 10000 }, tid("appt-save"));
     await F.page.click(tid("appt-save"));
     await F.page.waitForSelector(tid("appt-notice"), { timeout: 20000 }).catch(() => null);
     const row = await prisma.appointment.findFirst({ where: { note: { contains: MARK } } });

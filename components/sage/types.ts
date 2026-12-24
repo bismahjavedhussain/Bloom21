@@ -21,6 +21,8 @@ export interface Meta {
   photo?: { analysed: boolean; description: string; signs: string[]; signCodes: string[]; quality: "good" | "poor"; level: "emergency" | "urgent" | "none"; isChildPhoto: boolean } | null;
   /** Set when the child's saved test reports were part of this answer's context. */
   reports?: { count: number; childId: string; childName: string | null } | null;
+  /** Set when the child's heart watch was part of this answer, or its fixed line is in it. */
+  heart?: { childId: string; childName: string | null } | null;
   /** Answered from the app guide (a "how do I use this screen" question asked of the Sage helper). */
   appHelp?: boolean;
   /** The parent asked where to go: the Doctors tab is offered, also when the directory has no match. */

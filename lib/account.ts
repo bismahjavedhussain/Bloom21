@@ -8,9 +8,9 @@ import { prisma } from "@/lib/db";
  *   - the account, its sign-in sessions, old sign-in codes, membership payment records, reported Sage answers,
  *     community blocks (made by or against it), recovery links and codes, and account activity (they cascade);
  *   - Sage chats, community posts (with their voice notes and translations), appointments;
- *   - test reports the person uploaded, breathing checks they made, callback requests for their number;
+ *   - test reports the person uploaded, breathing and heart watch checks they made, callback requests for their number;
  *   - children this person registered themselves when no other account is linked to the child, with everything
- *     about them (care plan, reports, breathing checks, appointments, callbacks, guardian records).
+ *     about them (care plan, reports, breathing and heart watch checks, appointments, callbacks, guardian records).
  * Kept: a child registered by a health worker (or linked to another parent's account) stays in the registry;
  * this person is only unlinked from it (the health worker's record of the family remains with the programme).
  */
@@ -44,6 +44,7 @@ export async function deleteAccount(userId: string): Promise<DeleteResult> {
     // the rest of this person's own data
     prisma.callback.deleteMany({ where: { OR: [{ userId }, { phone: user.phone }] } }),
     prisma.breathCheck.deleteMany({ where: { userId } }),
+    prisma.heartCheck.deleteMany({ where: { userId } }),
     prisma.report.deleteMany({ where: { createdById: userId } }),
     prisma.appointment.deleteMany({ where: { userId } }),
     prisma.conversation.deleteMany({ where: { userId } }),

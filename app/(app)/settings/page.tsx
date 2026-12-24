@@ -6,6 +6,7 @@ import { DeleteAccountRow } from "@/components/settings/DeleteAccount";
 import { BlockedMembers } from "@/components/settings/BlockedMembers";
 import { AccountSecurity } from "@/components/settings/AccountSecurity";
 import { emailEnabled } from "@/lib/email";
+import { privacyInfo } from "@/lib/privacy";
 import { maskEmail } from "@/lib/recovery";
 import { isDemoFamily } from "@/lib/pin";
 import { blockedList } from "@/lib/blocks";
@@ -117,7 +118,7 @@ export default async function Settings() {
         </section>
 
         <section className="pb-4">
-          <DeleteAccountRow />
+          <DeleteAccountRow heartOn={privacyInfo().heartOn} />
         </section>
       </div>
     </div>

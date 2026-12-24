@@ -137,4 +137,79 @@ function reporter(name) {
   };
 }
 
-module.exports = { BASE, DEMO, TEST_PIN, COLLAB_CODE, staffPassword, launchBrowser, signIn, setLangs, userPage, sleep, reporter };
+/** Runs in the page (page.evaluate): every problem with visible text, cut or spilling. See textfit.cjs. */
+function scanPage() {
+  const issues = [];
+  const vw = document.documentElement.clientWidth;
+  const hidden = (el) => {
+    for (let a = el; a && a !== document.documentElement; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0" || a.hasAttribute("inert") || a.classList.contains("sr-only")) return true;
+    }
+    return false;
+  };
+  const describe = (el) => {
+    const parts = [];
+    for (let a = el; a && a !== document.body && parts.length < 3; a = a.parentElement) {
+      const id = a.getAttribute("data-testid");
+      parts.unshift(a.tagName.toLowerCase() + (id ? `[${id}]` : "") + (typeof a.className === "string" && a.className ? "." + a.className.trim().split(/\s+/).slice(0, 3).join(".") : ""));
+      if (id) break;
+    }
+    return parts.join(" > ");
+  };
+  if (document.documentElement.scrollWidth > vw + 1) issues.push(`the page scrolls sideways (${document.documentElement.scrollWidth} > ${vw})`);
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.nodeValue.trim() && n.parentElement && !n.parentElement.closest("script,style,noscript,template,select,option,svg,title,[data-snippet]") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+  });
+  const seen = new Set();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (hidden(el)) continue;
+    // word by word, so spaces hanging at line ends don't count as overflow
+    const rects = [];
+    const broken = [];
+    const re = /\S+/g;
+    let m, k = 0;
+    while ((m = re.exec(n.nodeValue)) && k++ < 400) {
+      const range = document.createRange();
+      range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+      const wr = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+      rects.push(...wr);
+      if (new Set(wr.map((r) => Math.round(r.top / 4))).size > 1 && m[0].length < 14 && !/[-–—/]/.test(m[0])) broken.push(m[0]);
+    }
+    if (!rects.length) continue;
+    const tr = { l: Math.min(...rects.map((r) => r.left)), r: Math.max(...rects.map((r) => r.right)), t: Math.min(...rects.map((r) => r.top)), b: Math.max(...rects.map((r) => r.bottom)) };
+    const text = n.nodeValue.trim().slice(0, 40);
+    const add = (what, at) => { const s = `${what}: "${text}" in ${describe(at)}`; if (!seen.has(s)) { seen.add(s); issues.push(s); } };
+    if (broken.length) add(`word split across lines (${broken.slice(0, 2).join(", ")})`, el);
+    let box = el;
+    while (box && getComputedStyle(box).display === "inline") box = box.parentElement;
+    if (box) {
+      const br = box.getBoundingClientRect();
+      if (tr.l < br.left - 1.5 || tr.r > br.right + 1.5) add("spills out of its box", box);
+    }
+    let inScroller = false;
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      const cx = cs.overflowX !== "visible", cy = cs.overflowY !== "visible";
+      if (!cx && !cy) continue;
+      const sx = /auto|scroll/.test(cs.overflowX), sy = /auto|scroll/.test(cs.overflowY);
+      const ar = a.getBoundingClientRect();
+      if (cx && !sx && !inScroller && (tr.l < ar.left - 1.5 || tr.r > ar.right + 1.5)) add("cut at the side", a);
+      if (cy && !sy && (tr.t < ar.top - 3 || tr.b > ar.bottom + 3)) add("cut at the top or bottom", a);
+      if (sx) inScroller = true; // a sideways scroller: its text can be scrolled to
+    }
+    if (!inScroller && (tr.l < -1 || tr.r > vw + 1)) add("runs off the screen", el);
+  }
+  const ctx = document.createElement("canvas").getContext("2d");
+  for (const f of document.querySelectorAll("input[placeholder], select")) {
+    if (hidden(f) || f.type === "hidden") continue;
+    const cs = getComputedStyle(f);
+    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const s = f.tagName === "SELECT" ? (f.selectedOptions[0]?.text || "") : f.placeholder;
+    if (ctx.measureText(s).width > f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 1) issues.push(`${f.tagName === "SELECT" ? "choice" : "placeholder"} wider than its field: "${s.slice(0, 40)}" in ${describe(f)}`);
+  }
+  return issues;
+}
+
+module.exports = { BASE, DEMO, TEST_PIN, COLLAB_CODE, staffPassword, launchBrowser, signIn, setLangs, userPage, sleep, reporter, scanPage };

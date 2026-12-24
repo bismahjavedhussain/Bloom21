@@ -8,7 +8,7 @@
 export const legal = {
   // ---------- privacy policy ----------
   privacyTitle: { en: "Privacy policy", roman: "Privacy policy", ur: "رازداری کی پالیسی" },
-  updated: { en: "Last updated: 17 December 2026", roman: "Aakhri tabdeeli: 17 December 2026", ur: "آخری تبدیلی: 17 دسمبر 2026" },
+  updated: { en: "Last updated: 24 December 2026", roman: "Aakhri tabdeeli: 24 December 2026", ur: "آخری تبدیلی: 24 دسمبر 2026" },
   intro: {
     en: "Bloom 21 supports families of children with Down syndrome in Pakistan. This page explains what information the app keeps, why, who else sees it, and how to delete it.",
     roman: "Bloom 21 Pakistan mein Down syndrome wale bachon ke khandanon ki madad karta hai. Is safhe par likha hai ke app kaun si maloomat rakhti hai, kyun, aur kaun dekhta hai, aur aap use kaise mita sakte hain.",
@@ -47,6 +47,14 @@ export const legal = {
     roman: "Saans ki jaanch: aap ki ginti, nateeja aur app ka andaza. Video hamare server par dekhi jaati hai aur foran mita di jaati hai.",
     ur: "سانس کی جانچ: آپ کی گنتی، نتیجہ اور ایپ کا اندازہ۔ ویڈیو ہمارے سرور پر دیکھی جاتی ہے اور فوراً مٹا دی جاتی ہے۔",
   },
+  // These two are shown only while the heart watch is switched on (HEART_WATCH, lib/heart-log.ts). deleteToo fills {heart} in the two
+  // lists of what is deleted.
+  deleteToo: { en: " (heart watch included)", roman: " (dil ki nigrani samet)", ur: " (دل کی نگرانی سمیت)" },
+  collectHeart: {
+    en: "Heart watch: the count, the signs, fever and weight you enter, and what the app told you. The video is analysed on our server and deleted straight away. When you ask Sage about your child, these facts go with the question. If your child needs a doctor the same day, the Bloom 21 team gets a callback request with the reason, so they can call you.",
+    roman: "Dil ki nigrani: ginti, alamaat, bukhar aur wazan jo aap likhein, aur app ne aap ko kya bataya. Video hamare server par dekhi jaati hai aur foran mita di jaati hai. Jab aap Sage se bachay ke baare mein poochein to yeh baatein sawal ke saath jaati hain. Agar bachay ko usi din doctor ki zaroorat ho to Bloom 21 ki team ko wajah ke saath callback ki darkhwast milti hai, taake woh aap ko call kar sake.",
+    ur: "دل کی نگرانی: گنتی، علامات، بخار اور وزن جو آپ لکھیں، اور ایپ نے آپ کو کیا بتایا۔ ویڈیو ہمارے سرور پر دیکھی جاتی ہے اور فوراً مٹا دی جاتی ہے۔ جب آپ سیج سے بچے کے بارے میں پوچھیں تو یہ باتیں سوال کے ساتھ جاتی ہیں۔ اگر بچے کو اسی دن ڈاکٹر کی ضرورت ہو تو بلوم 21 کی ٹیم کو وجہ کے ساتھ کال بیک کی درخواست ملتی ہے، تاکہ وہ آپ کو کال کر سکے۔",
+  },
   collectReports: {
     en: "Test reports, only if you choose to save them after agreeing: the file and the values you checked. Only the child's parents can see them in the app (not the Bloom 21 team or health workers), and you can delete each one.",
     roman: "Test reports, sirf agar aap raza-mandi de kar unhein mehfooz karein: file aur woh values jo aap ne check ki. App mein inhein sirf bachay ke walidain dekh sakte hain (Bloom 21 ki team ya health workers nahi), aur aap har ek ko mita sakte hain.",
@@ -72,9 +80,9 @@ export const legal = {
 
   sharedH: { en: "Services that process it for us", roman: "Woh services jo hamare liye kaam karti hain", ur: "وہ سروسز جو ہمارے لیے کام کرتی ہیں" },
   sharedAi: {
-    en: "Google's Gemini API is used for Sage, together with Bloom 21's own health library, and to check community messages for safety. What you ask Sage, and any photo, report or voice note you add, is sent to it for this.",
-    roman: "Sage ke liye Google ka Gemini API istemal hota hai, Bloom 21 ki apni sehat ki library ke saath, aur community ke paighamat hifazat ke liye jaanchne ke liye bhi. Jo aap Sage se poochein, aur jo tasveer, report ya awaz aap shamil karein, woh is kaam ke liye us ke paas bheji jaati hai.",
-    ur: "سیج کے لیے گوگل کا Gemini API استعمال ہوتا ہے، بلوم 21 کی اپنی صحت کی لائبریری کے ساتھ، اور کمیونٹی کے پیغامات حفاظت کے لیے جانچنے کے لیے بھی۔ جو آپ سیج سے پوچھیں، اور جو تصویر، رپورٹ یا آواز آپ شامل کریں، وہ اس کام کے لیے اس کے پاس بھیجی جاتی ہے۔",
+    en: "Google's Gemini API is used for Sage, together with Bloom 21's own health library, and to check community messages for safety. What you ask Sage, and any photo, report or voice note you add, is sent to it for this. When you ask about your child, the child's name, age, sex, city and known conditions go with the question, and so do results from their saved test reports.",
+    roman: "Sage ke liye Google ka Gemini API istemal hota hai, Bloom 21 ki apni sehat ki library ke saath, aur community ke paighamat hifazat ke liye jaanchne ke liye bhi. Jo aap Sage se poochein, aur jo tasveer, report ya awaz aap shamil karein, woh is kaam ke liye us ke paas bheji jaati hai. Jab aap apne bachay ke baare mein poochein to bachay ka naam, umar, jins, shehar aur maloom sehat ke masail, aur us ki mehfooz test reports ke nateeje bhi sawal ke saath jaate hain.",
+    ur: "سیج کے لیے گوگل کا Gemini API استعمال ہوتا ہے، بلوم 21 کی اپنی صحت کی لائبریری کے ساتھ، اور کمیونٹی کے پیغامات حفاظت کے لیے جانچنے کے لیے بھی۔ جو آپ سیج سے پوچھیں، اور جو تصویر، رپورٹ یا آواز آپ شامل کریں، وہ اس کام کے لیے اس کے پاس بھیجی جاتی ہے۔ جب آپ اپنے بچے کے بارے میں پوچھیں تو بچے کا نام، عمر، جنس، شہر اور معلوم صحت کے مسائل، اور اس کی محفوظ ٹیسٹ رپورٹس کے نتیجے بھی سوال کے ساتھ جاتے ہیں۔",
   },
   // The sentence after sharedAi, by GEMINI_BILLING (app/(app)/privacy/page.tsx): keep it true to the key in use.
   sharedAiFree: {
@@ -113,9 +121,9 @@ export const legal = {
 
   deleteH: { en: "Keeping and deleting", roman: "Rakhna aur mitana", ur: "رکھنا اور مٹانا" },
   deleteBody: {
-    en: "Your information is kept until you delete it. Settings → Delete account removes your account (with its recovery email and record of account changes), chats and the answers you reported, community posts and voice notes, the members you blocked, appointments, the reports and breathing checks you saved, your membership payment records, and callback requests for your number. A child you registered yourself is deleted with all their records. A child registered by a health worker stays in the national registry, and your account is removed from it.",
-    roman: "Aap ki maloomat tab tak rehti hai jab tak aap use na mitayein. Settings → Account mitayein se aap ka account (recovery email aur account ki tabdeeliyon ke record samet), chats aur aap ki jawabon ki shikayatein, community posts aur voice notes, aap ke block kiye members, appointments, aap ki mehfooz reports aur saans ki jaanchein, membership ki adaigiyon ka record, aur aap ke number ki callback darkhwastein mit jaati hain. Jo bacha aap ne khud register kiya woh apne tamaam records ke saath mit jaata hai. Jo bacha kisi health worker ne register kiya woh qaumi registry mein rehta hai, aur aap ka account us se hata diya jaata hai.",
-    ur: "آپ کی معلومات تب تک رہتی ہے جب تک آپ اسے نہ مٹائیں۔ ترتیبات ← اکاؤنٹ مٹائیں سے آپ کا اکاؤنٹ (ریکوری ای میل اور اکاؤنٹ کی تبدیلیوں کے ریکارڈ سمیت)، چیٹس اور جوابوں کی آپ کی شکایتیں، کمیونٹی پوسٹس اور وائس نوٹس، آپ کے بلاک کیے ممبر، اپوائنٹمنٹس، آپ کی محفوظ رپورٹس اور سانس کی جانچیں، رکنیت کی ادائیگیوں کا ریکارڈ، اور آپ کے نمبر کی کال بیک درخواستیں مٹ جاتی ہیں۔ جو بچہ آپ نے خود رجسٹر کیا وہ اپنے تمام ریکارڈز کے ساتھ مٹ جاتا ہے۔ جو بچہ کسی ہیلتھ ورکر نے رجسٹر کیا وہ قومی رجسٹری میں رہتا ہے، اور آپ کا اکاؤنٹ اس سے ہٹا دیا جاتا ہے۔",
+    en: "Your information is kept until you delete it. Settings → Delete account removes your account (with its recovery email and record of account changes), chats and the answers you reported, community posts and voice notes, the members you blocked, appointments, the reports and breathing checks{heart} you saved, your membership payment records, and callback requests for your number. A child you registered yourself is deleted with all their records. A child registered by a health worker stays in the national registry, and your account is removed from it.",
+    roman: "Aap ki maloomat tab tak rehti hai jab tak aap use na mitayein. Settings → Account mitayein se aap ka account (recovery email aur account ki tabdeeliyon ke record samet), chats aur aap ki jawabon ki shikayatein, community posts aur voice notes, aap ke block kiye members, appointments, aap ki mehfooz reports aur saans ki jaanchein{heart}, membership ki adaigiyon ka record, aur aap ke number ki callback darkhwastein mit jaati hain. Jo bacha aap ne khud register kiya woh apne tamaam records ke saath mit jaata hai. Jo bacha kisi health worker ne register kiya woh qaumi registry mein rehta hai, aur aap ka account us se hata diya jaata hai.",
+    ur: "آپ کی معلومات تب تک رہتی ہے جب تک آپ اسے نہ مٹائیں۔ ترتیبات ← اکاؤنٹ مٹائیں سے آپ کا اکاؤنٹ (ریکوری ای میل اور اکاؤنٹ کی تبدیلیوں کے ریکارڈ سمیت)، چیٹس اور جوابوں کی آپ کی شکایتیں، کمیونٹی پوسٹس اور وائس نوٹس، آپ کے بلاک کیے ممبر، اپوائنٹمنٹس، آپ کی محفوظ رپورٹس اور سانس کی جانچیں{heart}، رکنیت کی ادائیگیوں کا ریکارڈ، اور آپ کے نمبر کی کال بیک درخواستیں مٹ جاتی ہیں۔ جو بچہ آپ نے خود رجسٹر کیا وہ اپنے تمام ریکارڈز کے ساتھ مٹ جاتا ہے۔ جو بچہ کسی ہیلتھ ورکر نے رجسٹر کیا وہ قومی رجسٹری میں رہتا ہے، اور آپ کا اکاؤنٹ اس سے ہٹا دیا جاتا ہے۔",
   },
   deleteLinkLead: { en: "You can also start from this page:", roman: "Aap is safhe se bhi shuru kar sakte hain:", ur: "آپ اس صفحے سے بھی شروع کر سکتے ہیں:" },
 
@@ -158,9 +166,9 @@ export const legal = {
   },
   deleteGone: { en: "Deleted", roman: "Mit jaayega", ur: "مٹ جائے گا" },
   deleteGoneList: {
-    en: "Your account (with its recovery email and record of account changes), Sage chats and the answers you reported, community posts and voice notes, the members you blocked, appointments, the reports and breathing checks you saved, your membership payment records, and children you registered yourself, with their records.",
-    roman: "Aap ka account (recovery email aur account ki tabdeeliyon ke record samet), Sage chats aur aap ki jawabon ki shikayatein, community posts aur voice notes, aap ke block kiye members, appointments, aap ki mehfooz reports aur saans ki jaanchein, membership ki adaigiyon ka record, aur woh bachay jo aap ne khud register kiye, un ke records samet.",
-    ur: "آپ کا اکاؤنٹ (ریکوری ای میل اور اکاؤنٹ کی تبدیلیوں کے ریکارڈ سمیت)، سیج چیٹس اور جوابوں کی آپ کی شکایتیں، کمیونٹی پوسٹس اور وائس نوٹس، آپ کے بلاک کیے ممبر، اپوائنٹمنٹس، آپ کی محفوظ رپورٹس اور سانس کی جانچیں، رکنیت کی ادائیگیوں کا ریکارڈ، اور وہ بچے جو آپ نے خود رجسٹر کیے، ان کے ریکارڈز سمیت۔",
+    en: "Your account (with its recovery email and record of account changes), Sage chats and the answers you reported, community posts and voice notes, the members you blocked, appointments, the reports and breathing checks{heart} you saved, your membership payment records, and children you registered yourself, with their records.",
+    roman: "Aap ka account (recovery email aur account ki tabdeeliyon ke record samet), Sage chats aur aap ki jawabon ki shikayatein, community posts aur voice notes, aap ke block kiye members, appointments, aap ki mehfooz reports aur saans ki jaanchein{heart}, membership ki adaigiyon ka record, aur woh bachay jo aap ne khud register kiye, un ke records samet.",
+    ur: "آپ کا اکاؤنٹ (ریکوری ای میل اور اکاؤنٹ کی تبدیلیوں کے ریکارڈ سمیت)، سیج چیٹس اور جوابوں کی آپ کی شکایتیں، کمیونٹی پوسٹس اور وائس نوٹس، آپ کے بلاک کیے ممبر، اپوائنٹمنٹس، آپ کی محفوظ رپورٹس اور سانس کی جانچیں{heart}، رکنیت کی ادائیگیوں کا ریکارڈ، اور وہ بچے جو آپ نے خود رجسٹر کیے، ان کے ریکارڈز سمیت۔",
   },
   deleteKept: { en: "Kept", roman: "Rahega", ur: "رہے گا" },
   deleteKeptList: {

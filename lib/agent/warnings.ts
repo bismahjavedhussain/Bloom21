@@ -306,8 +306,21 @@ export class DropNextStep {
  */
 const REASSURE = [/\bnormal\b/i, /\b(nothing|no need) to worry\b/i, /\bdon'?t worry\b/i, /\bharmless\b/i, /\bnothing serious\b/i, /\b(theek|thik|teek) hai\b/i, /\bfikar (na|mat)\b/i, /\bpareshan (na|mat|hone ki)\b/i, /(نارمل|ٹھیک ہے|فکر نہ|فکر مت|پریشان نہ|پریشان مت)/];
 const NOT_NORMAL = /\b(not|isn'?t|aren'?t|never|no longer)\s+(\w+\s+)?normal\b|نارمل نہیں|normal nahi/i;
+/**
+ * With the heart watch's numbers in hand (assistant.ts), also the same said of the heart or the breathing ("her breathing is
+ * stable, a good sign"): the films can't show that. "This can't show that the heart is fine" stays.
+ */
+const HEART_FINE = [
+  /\b(?:good|great|reassuring|encouraging|positive|healthy) (?:sign|news|rate|range)s?\b/i,
+  /\b(?:heart(?! (?:doctor|watch|scan|specialist|condition|problem|surgery|operation|team))|breathing(?! (?:tab|check|count))|breaths?|rate)\b[^.!?\n]{0,40}\b(?:is|are|looks?|seems?|sounds?|(?:has|have) been|stay(?:s|ed)?|remain(?:s|ed)?)\s+(?:\w+\s+){0,2}(?:fine|well|good|healthy|stable|okay|ok|safe|under control)\b/i,
+  /\b(?:dil|saans\w*|rate)\b[^.!?\n]{0,40}\b(?:theek|thik|teek|sehatmand|stable|ach+[aei]+|normal)\s+(?:hai|hain|lag|chal)|\b(?:ach+i (?:alamat|khabar|nishani)|(?:tasalli|itminan) bakhsh)\b/i,
+  /(?:دل|سانس|رفتار)[^۔!؟\n]{0,40}(?:ٹھیک|صحت مند|مستحکم|اچھ[ایے]|نارمل)\s+(?:ہے|ہیں|لگ|چل)|اچھی (?:علامت|خبر|نشانی)|(?:تسلی|اطمینان) بخش/,
+];
+const NOT_FINE = /\b(?:not|isn'?t|aren'?t|never|no longer)\s+(?:\w+\s+){0,2}(?:fine|well|good|healthy|stable|okay|ok|safe)\b/i;
+const SHOWS_NOTHING = /\b(?:doesn'?t|does not|can'?t|cannot|can not)\s+(?:\w+\s+){0,2}(?:mean|show|prove|tell|say|confirm|guarantee)\b|\bmatlab\b[^.!?\n]{0,15}\bnahi\b|\bnahi (?:bata|dikha)\w*|مطلب[^۔!؟\n]{0,15}نہیں|نہیں (?:بتا|دکھا)/i;
 const SENTENCE_END = /[.!?۔](?=\s)|\n/;
 export class DropReassurance {
+  constructor(private heart = false) {}
   private buf = "";
   push(s: string): string {
     this.buf += s;
@@ -328,6 +341,10 @@ export class DropReassurance {
     return this.keep(s) ? s : "";
   }
   private keep(s: string): boolean {
+    if (this.heart) {
+      if (SHOWS_NOTHING.test(s)) return true;
+      if (HEART_FINE.some((r) => r.test(s)) && !NOT_FINE.test(s)) return false;
+    }
     return !(REASSURE.some((r) => r.test(s)) && !NOT_NORMAL.test(s));
   }
 }

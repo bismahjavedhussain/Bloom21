@@ -2,7 +2,7 @@
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { S } from "@/lib/i18n/strings";
-import type { Msg } from "@/lib/i18n";
+import { fmt, type Msg } from "@/lib/i18n";
 
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
@@ -25,8 +25,9 @@ function clearThisPhone() {
   } catch { /* storage blocked: nothing kept there either */ }
 }
 
-/** What is deleted and what stays, the confirmation, and the button. Used in the Settings sheet and on /delete-account. */
-export function DeleteAccountForm({ onCancel }: { onCancel?: () => void }) {
+/** What is deleted and what stays, the confirmation, and the button. Used in the Settings sheet and on /delete-account.
+ *  heartOn: the heart watch is switched on, so the list names it. */
+export function DeleteAccountForm({ heartOn, onCancel }: { heartOn: boolean; onCancel?: () => void }) {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<Msg | null>(null);
@@ -63,7 +64,7 @@ export function DeleteAccountForm({ onCancel }: { onCancel?: () => void }) {
       <T s={L.deleteIntro} variant="block" className="font-semibold" />
       <div className="card-2 space-y-1 p-3">
         <p className="text-subhead font-bold text-alert-ink"><T s={L.deleteGone} /></p>
-        <T s={L.deleteGoneList} variant="block" className="text-subhead" />
+        <T s={fmt(L.deleteGoneList, { heart: heartOn ? L.deleteToo : "" })} variant="block" className="text-subhead" />
       </div>
       <div className="card-2 space-y-1 p-3">
         <p className="text-subhead font-bold"><T s={L.deleteKept} /></p>
@@ -85,7 +86,7 @@ export function DeleteAccountForm({ onCancel }: { onCancel?: () => void }) {
 }
 
 /** Settings → Delete account: a row that opens the sheet. */
-export function DeleteAccountRow() {
+export function DeleteAccountRow({ heartOn }: { heartOn: boolean }) {
   const [open, setOpen] = useState(false);
   const tx = useTx();
   return (
@@ -94,7 +95,7 @@ export function DeleteAccountRow() {
         <Trash2 size={18} aria-hidden="true" /><T s={L.deleteTitle} />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={<T s={L.deleteTitle} />} closeLabel={tx(L.deleteCancel)}>
-        <DeleteAccountForm onCancel={() => setOpen(false)} />
+        <DeleteAccountForm heartOn={heartOn} onCancel={() => setOpen(false)} />
       </Sheet>
     </>
   );

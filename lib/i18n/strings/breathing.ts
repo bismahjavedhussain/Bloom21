@@ -65,7 +65,7 @@ export const breathing = {
   cantCount: { en: "Can't count? Continue without counting", roman: "Ginti nahi ho sakti? Baghair ginti aage chalein", ur: "گنتی نہیں ہو سکتی؟ بغیر گنتی آگے چلیں" },
   serverDown: { en: "No connection. If you're worried about the breathing, see a doctor, or call 1122 in an emergency.", roman: "Rabta nahi ho saka. Saans ki fikar ho to doctor ko dikhayein, ya emergency mein 1122 par call karein.", ur: "رابطہ نہیں ہو سکا۔ سانس کی فکر ہو تو ڈاکٹر کو دکھائیں، یا ایمرجنسی میں 1122 پر کال کریں۔" },
   finishing: { en: "Finishing the check…", roman: "Jaanch mukammal ho rahi hai…", ur: "جانچ مکمل ہو رہی ہے…" },
-  finishingBody: { en: "Waiting for the automatic video check (usually under 20 seconds). The video is deleted afterwards.", roman: "Khud-kaar video jaanch ka intezar (aam tor par 20 second se kam). Baad mein video mita di jaati hai.", ur: "خودکار ویڈیو جانچ کا انتظار (عام طور پر 20 سیکنڈ سے کم)۔ بعد میں ویڈیو مٹا دی جاتی ہے۔" },
+  finishingBody: { en: "Waiting for the automatic video check (about half a minute). The video is deleted afterwards.", roman: "Khud-kaar video jaanch ka intezar (taqreeban aadha minute). Baad mein video mita di jaati hai.", ur: "خودکار ویڈیو جانچ کا انتظار (تقریباً آدھا منٹ)۔ بعد میں ویڈیو مٹا دی جاتی ہے۔" },
   rEmergency: { en: "Go to the hospital emergency now.", roman: "Abhi hospital ki emergency jayein.", ur: "ابھی ہسپتال کی ایمرجنسی جائیں۔" },
   rFast: {
     en: "Fast breathing for this age ({n} or more a minute). See a doctor today: it can be pneumonia. If a danger sign appears, go to the emergency.",

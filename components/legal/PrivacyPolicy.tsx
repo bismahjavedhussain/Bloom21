@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { S } from "@/lib/i18n/strings";
-import { joinMsg, type Msg } from "@/lib/i18n";
+import { fmt, joinMsg, type Msg } from "@/lib/i18n";
 import type { PrivacyInfo } from "@/lib/privacy";
 import { T } from "@/components/i18n/T";
 
@@ -21,15 +21,15 @@ function Section({ title, items, children }: { title: Msg; items: Msg[]; childre
  * /privacy and in the sign-up form's sheet. `inSheet`: the sign-up form keeps what the family typed, so nothing in
  * it leaves the page (no link to /delete-account; the text already says Settings → Delete account).
  */
-export function PrivacyPolicy({ email, demo, paidAi, emailOn, inSheet = false }: PrivacyInfo & { inSheet?: boolean }) {
+export function PrivacyPolicy({ email, demo, paidAi, emailOn, heartOn, inSheet = false }: PrivacyInfo & { inSheet?: boolean }) {
   return (
     <div className="space-y-4" data-testid={inSheet ? "privacy-sheet-body" : "privacy-page"}>
       <T s={L.intro} variant="block" />
       {demo && <div className="alert-panel rounded-2xl p-3 text-subhead font-semibold" data-testid="privacy-demo"><T s={L.demoNote} variant="block" /></div>}
-      <Section title={L.collectH} items={[L.collectAccount, L.collectPayments, L.collectChild, L.collectChats, L.collectBreathing, L.collectReports, L.collectCommunity, L.collectOther]} />
+      <Section title={L.collectH} items={[L.collectAccount, L.collectPayments, L.collectChild, L.collectChats, L.collectBreathing, ...(heartOn ? [L.collectHeart] : []), L.collectReports, L.collectCommunity, L.collectOther]} />
       <Section title={L.useH} items={[L.useBody]} />
       <Section title={L.sharedH} items={[joinMsg([L.sharedAi, paidAi ? L.sharedAiPaid : L.sharedAiFree], " "), L.sharedVoice, L.sharedHosting, ...(emailOn ? [L.sharedEmail] : []), L.sharedPayments]} />
-      <Section title={L.deleteH} items={[L.deleteBody]}>
+      <Section title={L.deleteH} items={[fmt(L.deleteBody, { heart: heartOn ? L.deleteToo : "" })]}>
         {!inSheet && (
           <p className="text-subhead"><T s={L.deleteLinkLead} />{" "}
             <Link href="/delete-account" className="font-bold text-tint underline" data-testid="privacy-delete-link" dir="ltr">/delete-account</Link>

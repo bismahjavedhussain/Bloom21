@@ -85,6 +85,7 @@ Bloom 21 is one app, for the web and as an installed phone app, that speaks to e
 | **Community moderator + mentor matching** | ✅ | Rules plus an LLM catch dangerous advice (honey or ghutti for newborns, stopping heart medicine, "cures", taweez instead of surgery), personal data and abuse. Posts are not deleted; a kind correction is attached, from a fixed set of notes in all three languages. Mentors are matched by city and older child's age. |
 | **Photo questions** | ✅ Vision tool | A vision model reports only what is visible, using a fixed list of signs. Blue lips or the chest pulling in → emergency; a rash, bruising, yellow skin or a white pupil → urgent. Findings can only **raise** urgency. ([lib/agent/vision.ts](lib/agent/vision.ts)) |
 | **Breathing check** | Hybrid | The WHO/IMCI one-minute count, from a recording the parent can slow down, plus an **experimental** video estimate. Fixed rules decide the result; the video can only escalate. ([lib/breathing.ts](lib/breathing.ts), [ml/](ml/)) |
+| **Heart watch** (hidden until a heart doctor confirms its limits) | Hybrid | The same video model counts a sleeping child's breaths once a week; fixed rules compare the count with that child's own usual rate, together with the signs, weight and fever the parent enters. Sage is given these facts when a question is about the heart, breathing, weight or sleep. ([lib/heart.ts](lib/heart.ts)) |
 | **Report reading and memory** | Hybrid | A vision model reads a report photo (or the chat model a PDF's text); the parent checks every value before it is saved. Fixed rules mark results and find urgent ones; fixed links connect a worry to the related saved results; Sage then answers with them in mind. ([lib/reports/](lib/reports/)) |
 | Doctors finder, registry, accounts, dashboards | ❌ (on purpose) | Fixed logic is safer here. The finder ranks the verified hospitals on the phone (same city first, then distance), so a GPS position never leaves the device. ([lib/doctors/rank.ts](lib/doctors/rank.ts)) |
 
@@ -152,7 +153,7 @@ To add knowledge, drop a markdown file with the same frontmatter into `knowledge
 ### Photo Questions (camera button in Sage)
 - **What happens to the photo:** the phone shrinks it to 1024 px, a vision model looks at it, and it is then discarded. It is never stored.
 - **What the model reports:** only visible signs, from a fixed list. Findings can **only raise** urgency.
-- **No false reassurance:** sentences like "skin appears normal" are removed in code before the parent sees them. The answer always says a photo cannot show that a child is fine.
+- **No false reassurance:** comfort like "skin appears normal" or "no obvious marks" is removed in code before the parent sees it, and what the photo does show stays (28/28 checks, `scripts/test-photo.ts`). The photo box always says that a photo can never show that a child is fine, and Sage is told to say near the start what a photo can't show.
 - **Local model:** `qwen3-vl:4b-instruct`, called through Ollama's native API.
 
 ### Breathing Check (`/breathing`)
@@ -196,6 +197,34 @@ To add knowledge, drop a markdown file with the same frontmatter into `knowledge
 - **Data:** "Video Dataset for Respiratory Rate Counting in Children", Mendeley Data, [doi:10.17632/72dd3rkttf.2](https://doi.org/10.17632/72dd3rkttf.2), **CC BY 4.0**.
 - **To retrain and repeat both measurements:** `npm run train:rr -- "<dataset folder>"` (the 100 test children are listed in `ml/locked_test.json`). **To test the code without the dataset:** `npm run test:rr` (made-up clips with a known rate).
 
+### Heart Watch (a child's profile → Breathing)
+
+**Hidden on the live app until a heart doctor has confirmed its limits** (the `HEART_WATCH` setting in [.env.example](.env.example)).
+
+About half of babies with Down syndrome are born with a heart condition, and a heart that is starting to struggle often shows in how the child breathes while asleep. The breathing check compares a child with one limit for every child of that age. A baby who usually takes 28 breaths a minute can climb to 45 without ever reaching the limit of 50. So the heart watch asks a different question: **is this child breathing differently from their own usual?**
+
+1. **Film.** Once a week, the parent films the sleeping child for a minute. The video model counts; the parent doesn't have to tap.
+2. **Learn.** After three good counts, the app knows that child's own usual rate (the middle one of up to eight counts).
+3. **Compare.** Fixed rules ([lib/heart.ts](lib/heart.ts)) look at the change together with what the parent has noticed (tired or sweating in feeds, taking less milk, paler, sleepier, or a worry they can't name), the weight and a fever.
+4. **Act.** The answer is an emergency, a doctor today, a doctor in the next day or two, film again, or only "Saved".
+5. **Ask Sage.** When the parent asks about the heart, breathing, weight or sleep, Sage gets the counts, the trend, the signs and the weight, and answers with them. While a concern is open, a fixed line that the AI doesn't write reminds the parent of the day the app said to see a doctor.
+6. **Show the heart doctor.** One page in English to print or share: the trend, the signs, the weight, questions to ask, and what the numbers can't show.
+
+**It only ever raises a concern; it never says that a child is fine.** The video sometimes counts double, so one video count alone never sends a family out: the parent counts that film, or films again. A count that stands out never becomes part of the usual rate, so a slow rise can't turn into the new usual.
+
+**What it is built on:**
+- **CHAT2**, the parents' version of the Congenital Heart Assessment Tool, which tells parents to call the heart team when breathing is faster *or slower* than usual for their baby. Gaskin, Smith and Wray, *Cardiology in the Young*, CC BY 4.0: [the tool](https://www.cambridge.org/core/journals/cardiology-in-the-young/article/an-improved-congenital-heart-assessment-tool-a-quality-improvement-outcome/9F4E0B2FF01D23D7BEF8FD576E10A2AC), [its evaluation](https://www.cambridge.org/core/journals/cardiology-in-the-young/article/evaluating-the-congenital-heart-assessment-tool-a-quality-improvement-project/685C66FD9786FDF1A4D0EC5ECCC602FA). The signs are adapted from it.
+- **Filming asleep.** Two counts half an hour to an hour apart differ little in a sleeping child (standard deviation 1.7 breaths a minute, 2.5 when awake): [Rusconi 1994](https://pubmed.ncbi.nlm.nih.gov/8065862/).
+- **The WHO limits** still apply to every count, whatever the child's usual rate.
+
+**How good are the limits? Nobody knows yet.** They were chosen on **simulated children** ([scripts/sim-heart.ts](scripts/sim-heart.ts)):
+- about one false "doctor today" a year for a child whose breathing varies moderately from week to week (0.5 to 2.8 across the cases tried), and more for a baby who always breathes fast (2.5 to 5.6);
+- a rate that climbs by 2 breaths a week is noticed after about 5 weeks, against 7 to 10 weeks with the WHO limit alone.
+
+Nobody has yet filmed a group of children with Down syndrome every week, and films made at home haven't been measured. A heart doctor has to confirm every number at the top of `lib/heart.ts`, then a supervised pilot has to test them.
+
+**Checked:** the rules (161 checks, `npm run test:heart`), what Sage is told and the fixed lines (45, `npm run test:heart-sage`), and the whole flow in a real browser, including a made-up film counted by the real video model (`tests/e2e/heart.cjs`).
+
 ## Community Voice Notes, Translate, and Offline Mode
 
 ### Voice Notes and Translate in the Community
@@ -216,6 +245,7 @@ Connections drop, especially outside cities, and an emergency doesn't wait for s
 | Emergency help | Danger signs, the 1122 / Edhi buttons and the "describe what's happening" check |
 | Sage | **Danger signs are still caught on the phone**: the triage rules are plain code, so the fixed emergency message appears instantly. Other questions are saved ("Waiting for internet") and answered automatically when the connection returns. |
 | Breathing check | The tap count and the decision run on the phone. For a signed-in parent the result is sent to the child's record, and an emergency to the health worker's callback list, when back online, with the time it was really measured. |
+| Heart watch | A check opened before the connection dropped can be finished: the parent counts from the film, the phone applies the same rules, and the check is sent when back online. |
 | Community | Groups opened before can be read; posting says clearly that it will need internet. |
 | Anything else | A small offline page in the family's languages, with the danger signs, 1122, and links to what still works |
 
@@ -291,7 +321,7 @@ npm run test:quick   # every suite except the full AI evaluation
 npm run test:all     # plus the full AI evaluation
 ```
 
-The suites drive real headless browsers as several demo users at once, and clean up whatever they create. They cover onboarding and remembered sign-in, languages and layout, emergency help, security and privacy, the community (live chat, Translate, voice notes), the registry and checkup plan, the report archive (photo and PDF reading, Sage's use of reports, privacy), the Doctors finder and appointments, the breathing check, photo questions, voice input (including the recording fallback), the Sage helper and chats panel, offline mode (on a production build), hospital locations, and the AI evaluation.
+The suites drive real headless browsers as several demo users at once, and clean up whatever they create. They cover onboarding and remembered sign-in, languages and layout, emergency help, security and privacy, the community (live chat, Translate, voice notes), the registry and checkup plan, the report archive (photo and PDF reading, Sage's use of reports, privacy), the Doctors finder and appointments, the breathing check, the heart watch, photo questions, voice input (including the recording fallback), the Sage helper and chats panel, offline mode (on a production build), hospital locations, and the AI evaluation.
 
 **Voice typing** is the browser's own speech service, so it depends on the browser. `npm run test:voice-stt` has the app's Urdu voice speak sentences into Chrome's recogniser and Sage's mic (Google's real service, online):
 
@@ -367,7 +397,7 @@ Then run `npm run ingest` again, because embeddings must come from the same mode
 ```
 app/(onboarding)/  welcome (languages) · join (account and code)
 app/(app)/         sage · community · child (list, new, [id]) · doctors · emergency · breathing · settings · admin · voice-check
-app/api/           chat · tts · auth · prefs · me · register · care · community/* · appointments/* · reports/* · breathing/* · admin/*
+app/api/           chat · tts · auth · prefs · me · register · care · community/* · appointments/* · reports/* · breathing/* · heart/* · admin/*
 components/        ui/ (design kit) · shell/ (480px frame, tab bar, language toggle, SOS, quick settings) · i18n/ (T, LangColumns) · sage/ · share/ · community/ · child/ (growth garden) · doctors/
 lib/agent/         assistant.ts (agent loop) · triage.ts (emergency rules) · tools.ts · prompts.ts · lang.ts
 lib/i18n/          languages, formatting · strings/ (every screen in 3 languages) · translate.ts (checked translation)
@@ -375,7 +405,7 @@ lib/doctors/       rank.ts (nearest hospitals) · needs.ts · specialties.ts
 lib/rag/           ingest.ts (markdown/FAQ → chunks) · retrieve.ts (BM25 + vectors)
 lib/care/          schedule.ts (AAP 2022 schedule) · navigator.ts (proactive reminders)
 lib/reports/       extract.ts (reading) · scan.ts (scanned PDFs) · flags.ts · critical.ts (urgent rules) · memory.ts · relevance.ts · index.ts (privacy)
-lib/               moderation.ts · moderation-notes.ts · appointments.ts · breathing.ts · geo.ts · auth.ts
+lib/               moderation.ts · moderation-notes.ts · appointments.ts · breathing.ts · heart.ts (heart watch rules) · geo.ts · auth.ts
 knowledge/         en/*.md articles · faq/faq.json
 data/              facilities.json
 design-system/     bloom-21/MASTER.md
@@ -387,6 +417,7 @@ tests/             run-all.cjs · e2e/*.cjs · fixtures/ (a made-up lab report: 
 ## Next Steps
 
 - [ ] Clinical review of all content by a pediatrician; native-speaker review of the Urdu and Roman Urdu (the interface strings and the translation glossary)
+- [ ] A heart doctor's confirmation of the heart watch's limits, then a supervised pilot with home videos of children with Down syndrome
 - [ ] WhatsApp Business channel with voice notes in and out (how most families already communicate)
 - [ ] A payment gateway's API, so card payments confirm themselves instead of waiting for the admin
 - [ ] A real SMS gateway for the Care Navigator reminders and appointment reminders

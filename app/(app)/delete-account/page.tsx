@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { getAccount } from "@/lib/auth";
+import { privacyInfo } from "@/lib/privacy";
 import { S } from "@/lib/i18n/strings";
 import { T } from "@/components/i18n/T";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -22,7 +23,7 @@ export default async function DeleteAccountPage() {
       <div className="mx-auto max-w-[760px] space-y-4 px-4 pb-8" data-testid="delete-account-page">
         <T s={L.deletePageIntro} variant="block" />
         {user
-          ? <section className="card p-4"><DeleteAccountForm /></section>
+          ? <section className="card p-4"><DeleteAccountForm heartOn={privacyInfo().heartOn} /></section>
           : <ButtonLink href="/join?next=/delete-account" size="lg" full data-testid="delete-sign-in"><T s={L.signInToDelete} /></ButtonLink>}
         <ButtonLink href="/privacy" variant="plain" full><T s={L.readPrivacy} /></ButtonLink>
       </div>

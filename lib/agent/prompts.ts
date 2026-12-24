@@ -152,6 +152,27 @@ export function endingNote(care: CareLevel, reason: string, specialist: string |
   }
 }
 
+// ---- The heart watch (lib/heart-facts.ts) ----
+
+/** What the weekly films add up to, and how to use it. Only given when the question has to do with it. */
+export const heartNote = (lines: string[], o: { name: string; title: string; today: string; button: string; tab: string; concern: boolean }) => [
+  `HEART WATCH (called ${o.title} in the app: about once a week the parent films ${o.name} asleep for one minute, and the app counts the breaths and compares them with this child's own usual rate; today is ${o.today}):`,
+  ...lines.map((l) => `- ${l}`),
+  "HOW TO USE THE HEART WATCH:",
+  ...(o.concern
+    ? ["- Put the open concern together with what the parent tells you now, so that they see the whole picture: the count and its day, the usual next to it, the weight if it matters here, what they ticked, what is new. Give the numbers plainly. A tick box with \"or\" in it: keep the \"or\", never say that all of it happened.",
+      "- Such a change can go together with a heart that has to work harder, and also with a cold, a fever or a restless night. So it is a reason to have the child examined: never say which one it is."]
+    : ["- No concern is open. Use a number only if the parent asks about the breathing, the heart, the weight or what to tell a doctor; then give it with its day, and the usual next to it. Say at most that no count has stood out so far, and that this can't show that the heart is well."]),
+  "- Never call the breathing, the heart, the weight or the child normal, fine, good or stable because of these numbers.",
+  `- For a doctor's visit: tell the usual rate, the newest counts with their days, what was ticked and since when, and the weight. The ${o.button} button on the ${o.tab} tab of the child's page puts all of it on one sheet to print or send.`,
+  "- These facts are not an article: write no source and no brackets after them.",
+].join("\n");
+
+/** The app adds the heart watch's fixed line itself (S.heart.sageNow opens the answer, sageToday closes it). */
+export const heartEnding = (level: "today" | "emergency", day: string) => level === "emergency"
+  ? `ENDING: the app itself has already opened this answer with a fixed line (hospital now, because of the heart watch on ${day}, unless a doctor has seen the child since). Write no sentence of your own about going to a doctor or hospital. Give only what helps on the way, and what to tell the doctor. Keep it under 90 words.`
+  : `ENDING: the app itself closes this answer with a fixed line (a doctor today, because of the heart watch on ${day}; when to go to the hospital at once). Write no sentence of your own about going to a doctor or hospital, and don't announce the line. Give what helps until the child is seen, and what to tell or show the doctor. Your last sentence is the last useful step.`;
+
 // ---- Questions that need one exact thing said (QA report, 2026-12-23). Each note is added only for that question. ----
 
 /** How much of a medicine: never a number, but always why, and who can work it out. */

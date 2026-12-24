@@ -9,8 +9,9 @@ import type { Lang } from "./index";
  *     - a longer run of Urdu words -> dropped (Urdu script has no short vowels, so letter by letter it becomes
  *       gibberish like "sndrom oale bche"). ScriptGuard.dropped keeps it, so the caller can translate it properly
  *       when most of an answer came in Urdu script.
- *   ur: Urdu letters, their marks, numbers and English words (Echo, TSH) stay; only accents on Latin letters and
- *       letters of unrelated scripts (Devanagari, Cyrillic, Greek, CJK…) are removed.
+ *   ur: Urdu letters, their marks, numbers and English words (Echo, TSH) stay; accents on Latin letters and letters of
+ *       unrelated scripts (Cyrillic, Greek, CJK…) are removed.
+ *   all: a word in Hindi letters is written in Urdu letters first (hindiToUrdu), then treated like any Urdu word.
  * ScriptGuard works on a stream (an answer arrives in pieces); fixScript is the same for a whole text.
  * scripts/test-script.ts checks it, including that pieces of any size give the same result as the whole text.
  */
@@ -38,6 +39,35 @@ const SHORT_WORD_LETTERS = 4; // one standalone Urdu word this short ("سے", "�
 const RUN_INSIDE = /[\s.,!?:;\-()"'\d[\]*•]/; // what an Urdu run carries along (see ScriptGuard.push)
 const RUN_TRAIL = /[\s.,!?:;\-()"'\d[\]*•]+$/u;
 
+/**
+ * Now and then one word of an answer comes in Hindi letters. Deleting it lost the "ڈاؤن" of "ڈاؤن سنڈروم" (2026-12-24), and
+ * would one day lose a "not" or a number. Spoken Hindi and Urdu share these words, so the word is written in Urdu letters
+ * (readable, if not always spelt right); in a Roman or English answer the rules for Urdu letters then apply to it.
+ */
+const HINDI_RUN = /[\u0900-\u0963\u0970-\u097F]+/g, HINDI_END = /[\u0900-\u0963\u0970-\u097F]*$/;
+// Words that letter by letter would come out wrong (written without the dot below, so both spellings are found)
+const HINDI_WORD: Record<string, string> = {
+  "न": "نہ", "ना": "نہ", "नही": "نہیں", "बगैर": "بغیر", "कि": "کہ", "ये": "یہ", "हुआ": "ہوا", "हुई": "ہوئی", "हुए": "ہوئے", "बच्चा": "بچہ", "अच्छा": "اچھا",
+  "बुखार": "بخار", "खून": "خون", "इलाज": "علاج", "जरूर": "ضرور", "जरूरी": "ضروری", "ज्यादा": "زیادہ", "सिर्फ": "صرف", "हफ्ता": "ہفتہ", "हफ्ते": "ہفتے", "फौरन": "فوراً", "हृदय": "دل",
+};
+const HINDI_LETTER: Record<string, string> = {
+  "अ": "ا", "आ": "آ", "इ": "ا", "ई": "ای", "उ": "ا", "ऊ": "او", "ए": "اے", "ऐ": "اے", "ओ": "او", "औ": "او", "ऑ": "آ", "ऋ": "ر", "ा": "ا", "ी": "ی", "ू": "و", "ृ": "ر", "े": "ے", "ै": "ے",
+  "ो": "و", "ौ": "و", "ॉ": "ا", "ं": "ں", "ँ": "ں", "क": "ک", "ख": "کھ", "ग": "گ", "घ": "گھ", "ङ": "ن", "च": "چ", "छ": "چھ", "ज": "ج", "झ": "جھ", "ञ": "ن", "ट": "ٹ", "ठ": "ٹھ",
+  "ड": "ڈ", "ढ": "ڈھ", "ण": "ن", "त": "ت", "थ": "تھ", "द": "د", "ध": "دھ", "न": "ن", "प": "پ", "फ": "پھ", "ब": "ب", "भ": "بھ", "म": "م", "य": "ی", "र": "ر", "ल": "ل", "ळ": "ل",
+  "व": "و", "श": "ش", "ष": "ش", "स": "س", "ह": "ہ", // then, with the dot below, the sounds Hindi borrowed from Urdu
+  "क\u093c": "ق", "ख\u093c": "خ", "ग\u093c": "غ", "ज\u093c": "ز", "फ\u093c": "ف", "ड\u093c": "ڑ", "ढ\u093c": "ڑھ",
+};
+const HINDI_INNER: Record<string, string> = { "आ": "ا", "इ": "ئ", "ई": "ئی", "उ": "ؤ", "ऊ": "ؤ", "ए": "ئے", "ऐ": "ئے", "ओ": "ؤ", "औ": "ؤ" }; // a vowel letter inside a word: ڈاؤن, جائے
+function hindiWord(word: string): string {
+  const w = word.normalize("NFD");
+  return HINDI_WORD[w.replace(/\u093c/g, "")]
+    ?? (w.replace(/([\u0915-\u0939])\u094d\1/g, "$1").match(/[^\u093c]\u093c?/g) ?? [])
+      .map((c, i) => (i && HINDI_INNER[c]) || HINDI_LETTER[c] || HINDI_LETTER[c[0]] || "").join("")
+      .replace(/ے(?=[\u0600-\u06FF])/g, "ی").replace(/ں(?=[\u0600-\u06FF])/g, "ن");
+}
+const hindiToUrdu = (t: string) => t.replace(HINDI_RUN, hindiWord).replace(/[\u0964\u0965]/g, "۔")
+  .replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x0966));
+
 const stripAccent = (c: string) => c.normalize("NFD").replace(LATIN_COMBINING, "");
 /** Accents and unrelated scripts: the same for every language, character by character. */
 const latinFix = (t: string) => t.replace(LATIN_ACCENTED, stripAccent).replace(LATIN_COMBINING, "").replace(FOREIGN_LETTER, "");
@@ -45,6 +75,7 @@ const toRoman = (run: string) => [...run].map((c) => (ARABIC_CHAR.test(c) ? UR_T
 
 /** Streaming guard for one answer. push() each piece, then flush() once at the end; both return text to show. */
 export class ScriptGuard {
+  private hindi = ""; // a word in Hindi letters, held back until it is whole
   private run = ""; // Urdu text held back until we see where it ends
   private prev = ""; // the last character shown (to know if the run is stuck to a Roman word)
   /** Urdu text dropped from a Roman/English answer (so the caller can translate it if it was most of the answer). */
@@ -57,9 +88,22 @@ export class ScriptGuard {
   constructor(private lang: Lang) {}
 
   push(piece: string): string {
+    const text = this.hindi + piece;
+    this.hindi = HINDI_END.exec(text)![0];
+    return this.take(text.slice(0, text.length - this.hindi.length));
+  }
+
+  flush(): string {
+    const last = this.take(this.hindi);
+    this.hindi = "";
+    return last + (this.run ? this.close("") : "");
+  }
+
+  private take(text: string): string {
+    const piece = hindiToUrdu(text);
     if (this.lang === "ur") {
       const out = latinFix(piece);
-      if (out !== piece) this.fixes += [...piece].length - [...out].length || 1;
+      if (out !== text) this.fixes += (text.match(HINDI_RUN) ?? []).join("").length + [...piece].length - [...out].length || 1;
       return out;
     }
     let out = "";
@@ -73,10 +117,6 @@ export class ScriptGuard {
       out += this.emit(ch);
     }
     return out;
-  }
-
-  flush(): string {
-    return this.run ? this.close("") : "";
   }
 
   private emit(ch: string) {

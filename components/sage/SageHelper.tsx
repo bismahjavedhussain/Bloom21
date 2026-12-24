@@ -28,10 +28,10 @@ const H = S.helper, G = S.sage;
 const isUrdu = (s: string) => /[؀-ۿ]/.test(s);
 const fromEntries = (langs: Lang[], f: (l: Lang) => string) => Object.fromEntries(langs.map((l) => [l, f(l)])) as Partial<Record<Lang, string>>;
 
-/** Which screen this is, for the helper. null = no helper here (Sage itself, emergency, the breathing check, staff pages). */
+/** Which screen this is, for the helper. null = no helper here (Sage itself, emergency, the breathing check, the heart watch, staff pages). */
 function pageOf(raw: string): AppPage | null {
   const path = shownPath(raw); // "/" and "/assistant" are Sage
-  if (/^\/(sage|emergency|breathing|admin|voice-check|welcome|join)(\/|$)/.test(path)) return null;
+  if (/^\/(sage|emergency|breathing|admin|voice-check|welcome|join)(\/|$)/.test(path) || /^\/child\/[^/]+\/heart(\/|$)/.test(path)) return null;
   if (path.startsWith("/community/")) return "community-group";
   if (path.startsWith("/community")) return "community";
   if (path === "/child/new") return "child-new";

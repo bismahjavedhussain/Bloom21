@@ -16,7 +16,7 @@ const C = S.common;
 export interface ShareSection { id: string; label: Msg; title?: Msg; lines: (l: Lang) => string[]; on?: boolean }
 
 /** Plain text for WhatsApp, copying and printing: the header, the chosen parts, the parent's questions, the footer. */
-export function summaryText(l: Lang, audience: "doctor" | "family", sections: ShareSection[], on: Set<string>, questions: string): string {
+export function summaryText(l: Lang, audience: "doctor" | "family", sections: ShareSection[], on: Set<string>, questions: string, footer: Msg = C.shareFooter): string {
   const out: string[] = [`${(audience === "doctor" ? C.summaryDoctor : C.summaryFamily)[l]} · ${fmtDate(new Date(), [l])[l]}`];
   for (const s of sections) {
     if (!on.has(s.id)) continue;
@@ -26,25 +26,27 @@ export function summaryText(l: Lang, audience: "doctor" | "family", sections: Sh
   }
   const q = questions.split("\n").map((x) => x.trim()).filter(Boolean);
   if (q.length) out.push("", `${C.myQuestionsLabel[l]}:`, ...q.map((x) => `• ${x}`));
-  out.push("", C.shareFooter[l]);
+  out.push("", footer[l]);
   return out.join("\n");
 }
 
 /**
  * Share a summary with a doctor or family (MASTER.md v3): pick the audience and the parts, add your own questions,
  * then send it on WhatsApp, share it another way, copy it, or save it as a PDF. Nothing is sent until the parent
- * taps one of those; nothing is stored. The summary is in the family's main language.
+ * taps one of those; nothing is stored. The summary is in the family's main language, or in `doctorLang`: then it is for
+ * the doctor only. `onPrint`: the page itself is printed instead of the text. `footer`: the last line, when it isn't Sage's.
  */
-export function ShareSheet({ open, onClose, sections, questions: askQuestions = true }: {
-  open: boolean; onClose: () => void; sections: ShareSection[]; questions?: boolean;
+export function ShareSheet({ open, onClose, sections, questions: askQuestions = true, doctorLang, onPrint, footer }: {
+  open: boolean; onClose: () => void; sections: ShareSection[]; questions?: boolean; doctorLang?: Lang; onPrint?: () => void; footer?: Msg;
 }) {
   const tx = useTx();
-  const lang = useLangs()[0] ?? "en";
+  const own = useLangs()[0] ?? "en";
+  const lang = doctorLang ?? own;
   const [audience, setAudience] = useState<"doctor" | "family">("doctor");
   const [on, setOn] = useState<Set<string>>(() => new Set(sections.filter((s) => s.on !== false).map((s) => s.id)));
   const [qs, setQs] = useState("");
   const [copied, setCopied] = useState(false);
-  const text = useMemo(() => summaryText(lang, audience, sections, on, askQuestions ? qs : ""), [lang, audience, sections, on, qs, askQuestions]);
+  const text = useMemo(() => summaryText(lang, audience, sections, on, askQuestions ? qs : "", footer), [lang, audience, sections, on, qs, askQuestions, footer]);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const toggle = (id: string) => setOn((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const meta = LANG_META[lang];
@@ -67,8 +69,8 @@ export function ShareSheet({ open, onClose, sections, questions: askQuestions = 
     <Sheet open={open} onClose={onClose} title={<T s={C.shareTitle} />} closeLabel={tx(C.close)}>
       <div className="space-y-4" data-testid="share-sheet">
         <p className="-mt-2 text-subhead text-ink-2"><T s={C.sharePrivacy} /></p>
-        <Segmented label={tx(C.shareFor)} value={audience} onChange={setAudience}
-          options={[{ value: "doctor", label: <T s={C.forDoctor} />, testId: "share-doctor" }, { value: "family", label: <T s={C.forFamily} />, testId: "share-family" }]} />
+        {!doctorLang && <Segmented label={tx(C.shareFor)} value={audience} onChange={setAudience}
+          options={[{ value: "doctor", label: <T s={C.forDoctor} />, testId: "share-doctor" }, { value: "family", label: <T s={C.forFamily} />, testId: "share-family" }]} />}
         <div>
           <p className="mb-2 text-footnote font-bold text-ink-2"><T s={C.shareInclude} /></p>
           <div className="flex flex-wrap gap-2">
@@ -107,7 +109,7 @@ export function ShareSheet({ open, onClose, sections, questions: askQuestions = 
             <button type="button" onClick={copy} data-testid="share-copy" className="press chip flex min-h-12 items-center justify-center gap-1.5 rounded-full px-3 font-bold">
               {copied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}<T s={copied ? C.copied : C.copyText} />
             </button>
-            <button type="button" onClick={print} data-testid="share-pdf" className="press chip flex min-h-12 items-center justify-center gap-1.5 rounded-full px-3 font-bold">
+            <button type="button" onClick={onPrint ?? print} data-testid="share-pdf" className="press chip flex min-h-12 items-center justify-center gap-1.5 rounded-full px-3 font-bold">
               <FileDown size={17} aria-hidden="true" /><T s={C.savePdf} />
             </button>
           </div>

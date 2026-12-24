@@ -5,6 +5,8 @@ import { detectCityName, cityInfo } from "@/lib/geo";
 import { SPECIALTIES, SPECIALTY_LABEL, isSpecialty } from "@/lib/doctors/specialties";
 import { rankFacilities, toFacility, type FacilityCard } from "@/lib/doctors/rank";
 import { reportMemory, type ReportMemory } from "@/lib/reports/memory";
+import { heartMemory, type HeartMemory } from "@/lib/heart-facts";
+import { hasHeartCondition, heartHistory, heartWatchFor } from "@/lib/heart-log";
 
 export { SPECIALTIES, SPECIALTY_LABEL };
 export type { FacilityCard };
@@ -40,6 +42,8 @@ export interface ChildContext {
   appointments?: { when: string; place: string; specialty: string }[];
   /** The child's saved test reports (only when a parent of the child is asking: see /api/chat). */
   reports?: ReportMemory | null;
+  /** What the weekly heart watch adds up to (null: no checks yet, or it is switched off). */
+  heart?: HeartMemory | null;
 }
 
 export async function getChildContext(childId: string, opts: { withReports?: boolean } = {}): Promise<ChildContext | null> {
@@ -58,6 +62,7 @@ export async function getChildContext(childId: string, opts: { withReports?: boo
     upcoming: pending.filter((t) => t.dueDate > now).slice(0, 3).map((t) => ({ code: t.code, title: t.title, titleUr: t.titleUr, dueDate: t.dueDate.toISOString().slice(0, 10) })),
     appointments: c.appointments.map((a) => ({ when: pkDate(a.startsAt), place: a.placeName, specialty: SPECIALTY_LABEL[a.specialty]?.en || a.specialty })),
     reports: opts.withReports ? await reportMemory(c.id) : null,
+    heart: heartWatchFor(c.dateOfBirth, now) ? heartMemory(await heartHistory(c.id), ageInMonths(c.dateOfBirth), hasHeartCondition(c.knownConditions), now) : null,
   };
 }
 

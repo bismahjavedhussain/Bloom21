@@ -30,7 +30,8 @@ check("Roman: citations after a Roman sentence stay", fixScript("Thyroid test ha
 check("Roman: dropped Urdu text is kept for translating", (() => { const g = new ScriptGuard("roman"); g.push(liveSlip); g.flush(); return g.dropped; })(), "ڈاؤن سنڈروم والے بچے بیٹھنا اور چلنا عام بچوں سے کچھ دیر سے سیکھتے ہیں۔");
 check("Roman: Urdu digits and punctuation become ASCII", fixScript("۳ din، phir", "roman"), "3 din, phir");
 check("Roman: Urdu vowel marks are dropped", fixScript("kَal", "roman"), "kal");
-check("Roman: Devanagari and Cyrillic letters are dropped", fixScript("bacha बच्चा мама theek", "roman"), "bacha   theek");
+check("Roman: Cyrillic letters are dropped", fixScript("bacha мама theek", "roman"), "bacha  theek");
+check("Roman: a Hindi \"not\" is not lost, nor a number", fixScript("dawa band नहीं karein, ३८ se upar", "roman"), "dawa band nhin karein, 38 se upar");
 check("Roman: normal text is untouched (numbers, [1], 1122, symbols, emoji)", fixScript("Agla qadam: 1122 par call karein [2] — 38°C × 2 → ok 🙂", "roman"), "Agla qadam: 1122 par call karein [2] — 38°C × 2 → ok 🙂");
 check("English: accents removed, Urdu letter transliterated", fixScript("Give the baby a gentle massage — naïve fear isn't needed. بس", "en"), "Give the baby a gentle massage — naive fear isn't needed. bs");
 
@@ -38,7 +39,6 @@ check("English: accents removed, Urdu letter transliterated", fixScript("Give th
 const urdu = "بچے کا ایکو (Echo) اور TSH ٹیسٹ کروائیں۔ آپ 1122 پر کال کریں، ۳ دن میں۔ بَچّہ";
 check("Urdu: Urdu letters, marks (zabar, shadd), آ, English terms and numbers stay", fixScript(urdu, "ur"), urdu);
 check("Urdu: accents on Latin letters are removed (Échо → Echo)", fixScript("ایکو (Écho) کروائیں", "ur"), "ایکو (Echo) کروائیں");
-check("Urdu: Devanagari slipped in is removed", fixScript("بچہ बच्चा ٹھیک ہے", "ur"), "بچہ  ٹھیک ہے");
 
 // --- Streaming: pieces through one ScriptGuard give the same as the whole text
 const mixed = "Hamza ko pet ke bal lậtayen, lekin sلاتay waqt kamar ke bal. Doctor سے milein. " + liveSlip + " aur bachì khush";
@@ -53,6 +53,19 @@ for (const size of [1, 2, 3, 5, 8, 13]) {
 check("…and that text is right", whole, "Hamza ko pet ke bal latayen, lekin slatay waqt kamar ke bal. Doctor se milein. hain [4]. Ali ke liye ghar par aur bachi khush");
 const ug = new ScriptGuard("ur");
 check("Streaming Urdu: pieces stay untouched", ug.push(urdu.slice(0, 7)) + ug.push(urdu.slice(7)) + ug.flush(), urdu);
+
+// --- Urdu: a word in Hindi letters is written in Urdu letters, never deleted (a lost "not" would turn the advice round)
+check("Urdu: \"डाउन سنڈروم\" is ڈاؤن سنڈروم again", fixScript("डाउन سنڈروم والے بچے", "ur"), "ڈاؤن سنڈروم والے بچے");
+check("Urdu: a Hindi \"not\" stays a not", fixScript("دوا خود سے بند नहीं کریں، دیر मत کریں۔", "ur"), "دوا خود سے بند نہیں کریں، دیر مت کریں۔");
+check("Urdu: other Hindi words (दवा बुखार ज़रूर हफ़्ते लड़का चाहिए जाएं कोई सांस बच्चा बच्चे डॉक्टर)", fixScript("दवा बुखार ज़रूर हफ़्ते लड़का चाहिए जाएं कोई सांस बच्चा बच्चे डॉक्टर", "ur"), "دوا بخار ضرور ہفتے لڑکا چاہئے جائیں کوئی سانس بچہ بچے ڈاکٹر");
+check("Urdu: numbers in Hindi digits stay numbers", fixScript("بخار ३८.५ سے اوپر", "ur"), "بخار 38.5 سے اوپر");
+const hindi = "یہ डाउन سنڈروم ہے، گھبرائیں नहीं।";
+for (const size of [1, 2, 3, 5]) {
+  const g = new ScriptGuard("ur"); let out = "";
+  for (let i = 0; i < hindi.length; i += size) out += g.push(hindi.slice(i, i + size));
+  check(`Urdu with Hindi words in ${size}-character pieces`, out + g.flush(), "یہ ڈاؤن سنڈروم ہے، گھبرائیں نہیں۔");
+}
+check("Urdu: Cyrillic letters are still dropped", fixScript("بچہ мама ٹھیک", "ur"), "بچہ  ٹھیک");
 
 // --- the counter used by the eval
 check("scriptIssues counts characters in the wrong script", String(scriptIssues("lậtayen sلاتay", "roman")), "4");

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSessionUser, childrenForUser } from "@/lib/auth";
 import { decideBreathing, DANGER_SIGNS, type DangerSignId } from "@/lib/breathing";
+import { measuredTime } from "@/lib/measured";
 
 export const runtime = "nodejs";
 
@@ -21,14 +22,6 @@ const Schema = z.object({
   childId: z.string().nullable().optional(),
   measuredAt: z.string().max(40).nullable().optional(), // set when the check was done offline and sent later
 });
-
-/** When the check was really done: a client time from the last 7 days (not in the future), otherwise now. */
-function measuredTime(iso: string | null | undefined): { at: Date; late: boolean } {
-  const t = iso ? new Date(iso) : null;
-  const now = Date.now();
-  if (!t || Number.isNaN(t.getTime()) || t.getTime() > now + 5 * 60000 || t.getTime() < now - 7 * 86400000) return { at: new Date(now), late: false };
-  return { at: t, late: now - t.getTime() > 60000 };
-}
 
 const VALID_SIGNS = new Set<string>(DANGER_SIGNS.map((d) => d.id));
 

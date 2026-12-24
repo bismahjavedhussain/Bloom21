@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { BellRing, BookOpen, Camera, ChevronRight, Clock, FileText, HeartHandshake, Phone, Share2, Siren, Square, Stethoscope, Volume2, Wind } from "lucide-react";
+import { BellRing, BookOpen, Camera, ChevronRight, Clock, FileText, HeartHandshake, HeartPulse, Phone, Share2, Siren, Square, Stethoscope, Volume2, Wind } from "lucide-react";
 import { LANG_META, fmt, same, type Lang } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { VISION_SIGNS, type VisionSign } from "@/lib/agent/vision-signs";
@@ -194,6 +194,13 @@ export function AnswerCard({ m, speaking, onListen, onShare, conversationId }: {
         <Link href={`/child/${meta.reports.childId}?tab=reports`} className="press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sky-tint px-3 text-footnote font-semibold text-tint" data-testid="answer-used-reports">
           <FileText size={14} aria-hidden="true" />
           <T s={fmt(S.reports.usedInAnswer, { name: meta.reports.childName ? same(meta.reports.childName) : S.child.baby })} />
+        </Link>
+      )}
+
+      {!m.pending && meta?.heart && (
+        <Link href={`/child/${meta.heart.childId}?tab=breathing`} className="press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-sky-tint px-3 py-1 text-footnote font-semibold text-tint" data-testid="answer-heart">
+          <HeartPulse size={14} className="shrink-0" aria-hidden="true" />
+          <T s={fmt(S.heart.sageLink, { name: meta.heart.childName ? same(meta.heart.childName) : S.heart.yourChild })} />
         </Link>
       )}
 
