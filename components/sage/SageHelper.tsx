@@ -13,6 +13,7 @@ import { T, useTx } from "@/components/i18n/T";
 import { useLangs } from "@/components/i18n/LangProvider";
 import { SageMark } from "@/components/ui/Brand";
 import { cx } from "@/components/ui/cx";
+import { DESKTOP, useMediaQuery } from "@/components/ui/useMedia";
 import { shownPath } from "@/components/shell/nav";
 import { enqueueSpeech, speak, stopSpeaking } from "@/components/voice";
 import { useVoiceInput } from "@/components/useVoiceInput";
@@ -89,7 +90,7 @@ export function SageHelper() {
   return (
     <>
       {!open && (
-        // A frame-wide fixed layer, so the orb sits at the frame's corner on every screen size (it lets clicks through).
+        // A fixed layer over the frame, so the orb sits at its corner on every screen size (it lets clicks through).
         <div className="frame-x pointer-events-none fixed inset-y-0 z-40">
         <div className="pointer-events-auto absolute end-4 flex flex-col items-end transition-[bottom] duration-200 ease-out motion-reduce:transition-none" style={{ bottom }} data-testid="sage-helper"
           onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
@@ -119,14 +120,13 @@ export function SageHelper() {
   );
 }
 
-/** The small chat: a bottom sheet inside the 480px frame, at every screen size. */
+/** The small chat: a bottom sheet on phones and tablets, a small window in the corner on a PC (the page stays usable). */
 function MiniChat({ page, childId, onClose }: { page: AppPage; childId: string | null; onClose: () => void }) {
   const langs = useLangs();
   const tx = useTx();
   const router = useRouter();
   const primary = langs[0];
-  // The frame is phone-width everywhere, so the chat is always the bottom sheet (the old floating panel is gone).
-  const wide = false;
+  const wide = useMediaQuery(DESKTOP, true);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -216,8 +216,8 @@ function MiniChat({ page, childId, onClose }: { page: AppPage; childId: string |
   const panel = (
     <div role="dialog" aria-modal={!wide} aria-label={tx(H.open)} data-testid="helper-chat"
       className={cx("float-shadow fixed z-50 flex flex-col overflow-hidden border border-line bg-surface",
-        wide ? "end-4 w-[380px] rounded-[26px]" : "frame-x bottom-0 h-[86dvh] rounded-t-[28px]")}
-      style={wide ? { bottom: "calc(var(--tabbar-h, 0px) + 1rem)", height: "min(560px, calc(100dvh - var(--tabbar-h, 0px) - 6rem))" } : undefined}>
+        wide ? "end-5 w-[25rem] rounded-[26px] [animation:pop-in_.24s_var(--ease-out)]" : "frame-x bottom-0 h-[86dvh] rounded-t-[28px]")}
+      style={wide ? { bottom: "1.25rem", height: "min(38rem, calc(100dvh - 6rem))" } : undefined}>
       <header className={cx("relative flex items-center gap-3 border-b border-line px-4", wide ? "py-3" : "pb-3 pt-5")} style={{ background: "radial-gradient(420px 150px at 0% 0%, var(--m-sage), transparent 75%), var(--surface-2)" }}>
         {!wide && <span aria-hidden="true" className="absolute inset-x-0 top-1.5 mx-auto h-1.5 w-10 rounded-full bg-line" />}
         <SageMark size={38} className="shrink-0" />

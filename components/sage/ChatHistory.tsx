@@ -12,7 +12,6 @@ import { cx } from "@/components/ui/cx";
 
 const G = S.sage;
 const isUrdu = (s: string) => /[؀-ۿ]/.test(s);
-export const CHAT_PANEL_W = 300;
 
 /** The parent's conversations, fetched when `active` turns on and again whenever `version` changes. */
 function useChats(active: boolean, version = 0) {
@@ -128,8 +127,9 @@ export function ChatHistory({ open, onClose, currentId, onOpen, onDeleted }: {
 }
 
 /**
- * Wide screens (1160px and up): the history as a panel of its own, to the left of the 480px frame (user, 2026-12-11:
- * "a proper panel of its own on the screen when the sage tab is opened, on the left"). Mirrored in right-to-left.
+ * Wide screens (1160px and up): the history as a panel of its own (user, 2026-12-11: "a proper panel of its own on the
+ * screen when the sage tab is opened, on the left"): a column between the side menu and the conversation, which makes
+ * room for it (#sage-page data-chats, globals.css). Mirrored in right-to-left.
  */
 export function ChatHistoryPanel({ currentId, version, onOpen, onNew, onDeleted, onCollapse }: {
   currentId: string | null; version: number; onOpen: (id: string) => void; onNew: () => void; onDeleted: (id: string) => void; onCollapse: () => void;
@@ -137,8 +137,8 @@ export function ChatHistoryPanel({ currentId, version, onOpen, onNew, onDeleted,
   const tx = useTx();
   const { list, failed, remove } = useChats(true, version);
   return (
-    <aside className="card fixed bottom-4 top-4 z-30 flex flex-col overflow-hidden"
-      style={{ insetInlineEnd: "calc(50% + var(--frame-w) / 2 + 20px)", width: CHAT_PANEL_W }} aria-label={tx(G.chatsTitle)} data-testid="chat-panel">
+    <aside className="fixed inset-y-0 z-20 flex flex-col overflow-hidden border-e border-line [animation:fade-in_.25s_var(--ease-out)]"
+      style={{ insetInlineStart: "var(--side-w)", width: "var(--chats-w)", background: "color-mix(in srgb, var(--outer) 26%, var(--bg))" }} aria-label={tx(G.chatsTitle)} data-testid="chat-panel">
       <div className="flex items-center gap-2 px-4 pb-3 pt-5">
         <h2 className="min-w-0 flex-1 text-title-3"><T s={G.chats} /></h2>
         <button type="button" onClick={onCollapse} aria-label={tx(S.common.close)} data-testid="chat-panel-close"

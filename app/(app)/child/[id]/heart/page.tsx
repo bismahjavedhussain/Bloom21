@@ -21,7 +21,7 @@ export default async function HeartPage({ params }: { params: Promise<{ id: stri
     <div>
       <PageHeader title={S.heart.title} subtitle={fmt(S.heart.subtitle, { name: child.name ? same(child.name) : S.heart.yourChild })}
         back={{ href: `/child/${child.id}?tab=breathing`, label: child.name ? same(child.name) : S.common.back }} icon={<HeartPulse size={24} aria-hidden="true" />} hue="rose" />
-      <div className="px-4">
+      <div className="page">
         <HeartCheck child={{ id: child.id, name: child.name, ageMonths: ageInMonths(child.dateOfBirth) }} heart={hasHeartCondition(child.knownConditions)} history={history} />
       </div>
     </div>

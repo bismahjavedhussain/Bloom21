@@ -20,8 +20,8 @@ export default async function GroupPage({ params }: { params: Promise<{ groupId:
   const text = groupText(group);
   return (
     <div>
-      <PageHeader title={text.name} subtitle={text.description} back={{ href: "/community", label: S.community.allGroups }} wash="sun" />
-      <div className="mx-auto max-w-[760px] px-4 sm:px-6">
+      <PageHeader title={text.name} subtitle={text.description} back={{ href: "/community", label: S.community.allGroups }} />
+      <div className="page">
         <GroupChat groupId={group.id} initial={posts.map(publicPost)} me={{ id: user.id, name: user.name, rules: !!user.communityRulesAt }} />
       </div>
     </div>

@@ -40,7 +40,7 @@ export function ForgotPinForm({ emailOn }: { emailOn: boolean }) {
   return (
     <div className="flex flex-1 flex-col">
       <div className="rise text-center">
-        <BloomMark size={56} className="mx-auto" />
+        <BloomMark size={56} className="mx-auto lg:hidden" />
         <h1 className="text-title-1 mt-4"><T s={A.forgotTitle} variant="stack" /></h1>
         <p className="mt-2 text-subhead text-ink-2"><T s={A.forgotIntro} variant="stack" /></p>
       </div>

@@ -11,7 +11,7 @@ import { installCardDue } from "@/lib/install-card";
 
 export const dynamic = "force-dynamic";
 
-/** Sage, the AI companion. On wide screens the chats panel sits to the left of the frame. */
+/** Sage, the AI companion. On wide screens the chats panel is a column beside the conversation (data-chats makes room). */
 export default async function SagePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;
   const user = await requireUser("/sage");
@@ -23,10 +23,10 @@ export default async function SagePage({ searchParams }: { searchParams: Promise
   }));
   const panelOpen = jar.get("b21_chats_panel")?.value !== "0";
   return (
-    <div id="sage-page">
+    <div id="sage-page" data-chats={panelOpen ? "on" : "off"}>
       {/* The welcome card is the page's title; the large title stays for screen readers. */}
       <PageHeader title={S.common.tabSage} showTitle={false} />
-      <div className="px-4">
+      <div className="page">
         <ApptReminder appointments={appts} langs={langs} />
         <SageChat childOptions={options} initialQuestion={q?.slice(0, 500) || null} panelInitiallyOpen={panelOpen} installDue={installCardDue(user)} />
       </div>

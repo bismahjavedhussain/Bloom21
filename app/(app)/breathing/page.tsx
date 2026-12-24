@@ -20,8 +20,8 @@ export default async function BreathingPage() {
     .filter((k) => k.ageMonths < 60);
   return (
     <div>
-      <PageHeader title={S.breathing.title} subtitle={S.breathing.intro} wash="sky" />
-      <div className="mx-auto max-w-[760px] px-4 sm:px-6">
+      <PageHeader title={S.breathing.title} subtitle={S.breathing.intro} />
+      <div className="page">
         <BreathingCheck childOptions={options} signedIn={!!user} />
       </div>
     </div>

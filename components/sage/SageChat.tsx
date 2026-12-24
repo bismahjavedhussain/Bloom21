@@ -185,7 +185,8 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
 
   // ---- chat history: the open conversation comes back when the parent returns to this tab, and past ones can be reopened
   const [historyOpen, setHistoryOpen] = useState(false); // the sheet (phones and tablets)
-  // Wide screens: the chats panel to the left of the frame (user, 2026-12-11), open unless the parent closed it (cookie).
+  // Wide screens: the chats panel beside the conversation (user, 2026-12-11), open unless the parent closed it (cookie).
+  // The page makes room for it (#sage-page data-chats, set from the same cookie on the server, so nothing jumps).
   const desktop = useIsWide();
   const [panelOpen, setPanelOpen] = useState(panelInitiallyOpen);
   const [historyVersion, setHistoryVersion] = useState(0); // bumps when a conversation changes, to refresh the panel
@@ -193,6 +194,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
     setPanelOpen(open);
     try { document.cookie = `${KEYS.chatsPanel}=${open ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`; } catch { /* cookies blocked */ }
   };
+  useEffect(() => { document.getElementById("sage-page")?.setAttribute("data-chats", panelOpen ? "on" : "off"); }, [panelOpen]);
   const showChats = () => { if (desktop) setPanel(!panelOpen); else setHistoryOpen(true); };
   const chatsBtnHidden = desktop && panelOpen ? "wide:hidden" : "";
   const [answering, setAnswering] = useState(false); // a question whose answer the server is still writing
@@ -416,7 +418,7 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
   const main = LANG_META[primary];
   const showSend = !!(input.trim() || image) && voice.phase === "idle";
   return (
-    <div className="flex min-h-[calc(100dvh-12rem)] flex-col">
+    <div className="flex min-h-[calc(100dvh-12rem)] flex-col lg:min-h-[calc(100dvh-4rem)]">
       {openErr && <p role="alert" className="mb-3 rounded-2xl bg-alert-tint p-3 text-subhead text-alert-ink"><T s={openErr} /></p>}
       {msgs.length === 0 ? (
         <section className="rise flex-1 space-y-4 pb-4" data-testid="sage-welcome">
@@ -472,8 +474,8 @@ export default function SageChat({ childOptions, initialQuestion, panelInitially
           </div>
           <div>
             <h2 className="mb-2 px-1 text-headline"><T s={moment ? G.forMoment : G.tryAsking} /></h2>
-            {/* One column, short questions: no lonely words on a line of their own */}
-            <div className="flex flex-col gap-2" data-testid="suggestions">
+            {/* Short questions in one column (two on a PC, when both fit): no lonely words on a line of their own */}
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]" data-testid="suggestions">
               {suggestions.map(({ q, hue, Icon }, i) => {
                 const msg = fmt(q, { name: nameMsg });
                 return (

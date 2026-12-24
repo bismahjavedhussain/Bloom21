@@ -67,7 +67,7 @@ export function ResetPinForm({ token, linkOk }: { token: string | null; linkOk: 
 
   const header = (
     <div className="rise text-center">
-      <BloomMark size={56} className="mx-auto" />
+      <BloomMark size={56} className="mx-auto lg:hidden" />
       <h1 className="text-title-1 mt-4"><T s={A.resetTitle} variant="stack" /></h1>
       {!linkDead && !done && <p className="mt-2 text-subhead text-ink-2"><T s={withLink ? A.resetIntroLink : A.resetIntroCode} variant="stack" /></p>}
     </div>

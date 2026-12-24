@@ -17,7 +17,7 @@ export function useMediaQuery(query: string, now = false): boolean {
   return match;
 }
 
-/** 1160px and up (Tailwind `wide:`): room for the 480px frame plus a side panel (the Sage chats panel). */
-export const useIsWide = () => useMediaQuery("(min-width: 1160px)");
-/** Old name, same meaning. */
-export const useIsDesktop = useIsWide;
+/** 1024px and up (Tailwind `lg:`): the PC layout, with the menu at the side (globals.css "wide screens"). */
+export const DESKTOP = "(min-width: 64rem)";
+/** 1160px and up (Tailwind `wide:`): room for the Sage chats panel beside the menu and the conversation. */
+export const useIsWide = () => useMediaQuery("(min-width: 72.5rem)");

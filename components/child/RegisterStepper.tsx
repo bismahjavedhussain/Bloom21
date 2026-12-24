@@ -393,7 +393,7 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
       {notice && <p role="status" className="rounded-2xl bg-warn-tint p-3 text-subhead" data-testid="reg-notice"><T s={notice} variant="stack" /></p>}
 
       {/* Back / Next stay within reach above the tab bar */}
-      <div ref={bottomBar} className="sticky z-20 -mx-4 flex gap-3 bg-gradient-to-t from-bg from-70% to-transparent px-4 pb-2 pt-5 sm:-mx-6 sm:px-6" style={{ bottom: "var(--tabbar-h, 0px)" }}>
+      <div ref={bottomBar} className="sticky z-20 -mx-4 flex gap-3 bg-gradient-to-t from-bg from-70% to-transparent px-4 pb-2 pt-5" style={{ bottom: "var(--tabbar-h, 0px)" }}>
         {/* Labels stack (one line per language) so two languages never wrap mid-label */}
         {step > 0 ? (
           <Button variant="ghost" onClick={() => go(step - 1)} data-testid="reg-back" className="py-1.5" icon={<ArrowLeft size={18} className="shrink-0 rtl:rotate-180" aria-hidden="true" />}><T s={S.common.back} variant="stack" /></Button>

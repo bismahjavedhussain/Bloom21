@@ -79,9 +79,10 @@ export function DoctorFinder({ facilities, cities, initialNeed, initialCity, kid
 
   return (
     <>
-      {/* min-w-0: grid columns otherwise grow to fit the unwrapped chip row and the page scrolls sideways */}
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <div className="min-w-0 space-y-5">
+      {/* A PC: the search and its results, with the appointments and the guide beside them (.split).
+          min-w-0: columns otherwise grow to fit the unwrapped chip row and the page scrolls sideways */}
+      <div className="split gap-6">
+        <div className="split-main min-w-0 space-y-5">
           {/* Urgent only: the coral panel (MASTER.md "Dark mode v2") */}
           <Link href="/emergency" className="alert-panel press flex items-center gap-3 rounded-[20px] px-3.5 py-3 text-subhead font-semibold" data-testid="doctors-emergency">
             <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-alert text-on-alert"><Siren size={19} /></span>
@@ -90,9 +91,9 @@ export function DoctorFinder({ facilities, cities, initialNeed, initialCity, kid
           </Link>
 
           <Panel id="need-title" icon={<Search size={18} />} hue="sky" title={<T s={D.needTitle} />}>
-            {/* Phones: one swipeable row (labels stacked per language); wider screens: wrapped. Each need has its own colour and icon. */}
+            {/* Phones: one swipeable row (labels stacked per language); a PC, with no swiping: wrapped. Each need has its own colour and icon. */}
             {/* chip-row: the chosen chip's ring and shadow fit inside the padding (a scroller clips what's outside it) */}
-            <div ref={chipRow} className="chip-row -mx-4 -mb-2 -mt-1 flex gap-2 overflow-x-auto px-4 pb-3 pt-2 [scrollbar-width:none]" role="radiogroup" aria-label={tx(D.needTitle)}>
+            <div ref={chipRow} className="chip-row -mx-4 -mb-2 -mt-1 flex gap-2 overflow-x-auto px-4 pb-3 pt-2 [scrollbar-width:none] lg:flex-wrap" role="radiogroup" aria-label={tx(D.needTitle)}>
               {chips.map(({ id, label, icon: Icon, hue }) => {
                 const on = need === id;
                 return (
@@ -150,7 +151,7 @@ export function DoctorFinder({ facilities, cities, initialNeed, initialCity, kid
           </section>
         </div>
 
-        <aside className="min-w-0 space-y-6">
+        <aside className="split-side min-w-0 space-y-6">
           <AppointmentList appointments={list} onChange={setList} notice={notice}
             onAdd={() => setSheet({ specialty: need, childId: initialChildId })} />
           {children}

@@ -272,7 +272,7 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
   const canTranslate = (p: Post) => !!p.content && !p.isBot && (langs.length > 1 || detectLang(p.content) !== langs[0]);
 
   return (
-    <div className="flex min-h-[calc(100dvh-16rem)] flex-col" data-testid="community-chat" data-live={live ? "on" : "off"}>
+    <div className="flex min-h-[calc(100dvh-16rem)] flex-col lg:min-h-[calc(100dvh-11rem)]" data-testid="community-chat" data-live={live ? "on" : "off"}>
       <div className="flex-1 pb-4" aria-live="polite" aria-relevant="additions">
         {shownPosts.length === 0 && (
           <div className="card mt-2 p-5 text-center text-ink-2" data-testid="community-empty"><T s={C.empty} variant="stack" /></div>
@@ -374,7 +374,7 @@ export default function GroupChat({ groupId, initial, me }: { groupId: string; i
       </div>
 
       {/* Composer: just above the tab bar on phones, on an opaque band so the conversation never shows through */}
-      <div ref={bottomBar} className="sticky z-20 -mx-4 bg-gradient-to-t from-bg from-70% to-transparent px-4 pb-2 pt-4 sm:-mx-6 sm:px-6" style={{ bottom: "var(--tabbar-h, 0px)" }}>
+      <div ref={bottomBar} className="sticky z-20 -mx-4 bg-gradient-to-t from-bg from-70% to-transparent px-4 pb-2 pt-4" style={{ bottom: "var(--tabbar-h, 0px)" }}>
         {notice && <div className="mb-2 rounded-2xl bg-warn-tint p-3 text-subhead text-ink" role="status" data-testid="community-notice"><T s={notice} variant="stack" /></div>}
         {me && !rulesOk ? (
           <CommunityRules open={rulesOpen} onOpen={() => setRulesOpen(true)} onClose={() => setRulesOpen(false)}

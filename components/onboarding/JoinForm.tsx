@@ -203,7 +203,7 @@ export function JoinForm({ next, cities, payment, emailOn = false, startWith = "
   return (
     <div className="flex flex-1 flex-col">
       <div className="rise text-center">
-        <BloomMark size={56} className="mx-auto" />
+        <BloomMark size={56} className="mx-auto lg:hidden" />
         <h1 className="text-title-1 mt-4"><T s={isNew ? O.joinTitleNew : O.joinTitleBack} variant="stack" /></h1>
         <p className="mt-2 text-subhead text-ink-2"><T s={O.joinSubtitle} variant="stack" /></p>
         {isNew && <p className="mt-2 text-footnote font-semibold text-ink-2" data-testid="join-step"><T s={fmt(O.stepOf, { n: stepN })} /></p>}

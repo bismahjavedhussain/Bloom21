@@ -25,7 +25,9 @@ export function useBottomBar(ref: RefObject<HTMLElement | null>) {
       const tab = parseFloat(cs.getPropertyValue("--tabbar-h")) || 0;
       const rem = parseFloat(cs.fontSize) || 16;
       const orbTop = vh - tab - 1 * rem - 3.5 * rem; // the orb in its corner: 3.5rem tall, 1rem above the tab bar
-      const shown = r.height > 0 && r.top < vh && r.bottom > 0;
+      // On a PC the bar can end well before the orb's corner of the window: then the orb isn't in its way.
+      const end = root.dir === "rtl" ? r.left : document.documentElement.clientWidth - r.right;
+      const shown = r.height > 0 && r.top < vh && r.bottom > 0 && end < 5 * rem;
       const fitsUnder = !shown || r.bottom <= orbTop - 0.5 * rem;
       const lift = fitsUnder ? 0 : Math.max(0, Math.round(vh - tab - r.top));
       // The tip bubble sits above the orb (about 5.5rem): hide it while the bar is in that space.

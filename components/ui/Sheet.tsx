@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cx } from "./cx";
 
 /**
- * A bottom sheet, inside the 480px frame at every screen size. Esc and the scrim close it.
+ * Phones and tablets: a sheet from the bottom of the screen. A PC: a dialog in the middle. Esc and the scrim close it.
  * Focus moves into the sheet and returns to the opener when it closes.
  * `focusFirst` (default true) focuses the first field or button; false focuses the sheet itself, so a long text
  * (the community rules) opens at its top instead of scrolling to an "I agree" button at the bottom.
@@ -41,12 +41,12 @@ export function Sheet({ open, onClose, title, closeLabel, children, className, f
   }, [open, focusFirst]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="presentation">
+    <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-center lg:p-6" role="presentation">
       <div className="absolute inset-0 bg-[var(--scrim)] [animation:fade-in_.24s_var(--ease-out)]" onClick={onClose} aria-hidden="true" />
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className={cx("sheet-panel relative max-h-[90dvh] w-full max-w-[var(--frame-w)] overflow-y-auto rounded-t-[28px] bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)]",
-          "[animation:sheet-up_.3s_var(--ease-out)]", className)}>
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" aria-hidden="true" />
+        className={cx("sheet-panel relative max-h-[90dvh] w-full max-w-[var(--sheet-w)] overflow-y-auto rounded-t-[28px] bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[var(--shadow-sheet)] lg:rounded-[28px] lg:p-6",
+          "[animation:sheet-up_.3s_var(--ease-out)] lg:[animation:pop-in_.24s_var(--ease-out)]", className)}>
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong lg:hidden" aria-hidden="true" />
         <div className="mb-4 flex items-start gap-3">
           <h2 id={titleId} className="text-title-3 flex-1">{title}</h2>
           <button type="button" data-close onClick={onClose} aria-label={closeLabel} data-testid={closeTestId}

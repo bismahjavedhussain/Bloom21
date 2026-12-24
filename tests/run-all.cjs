@@ -56,7 +56,8 @@ const SUITES = [
   ["Photo questions", "node", ["tests/e2e/photo.cjs"]],
   ["Report archive (photo, PDF, Sage, privacy)", "node", ["tests/e2e/reports.cjs"]],
   ["Sage chat history (switch tabs, leave mid-answer, reopen, delete)", "node", ["tests/e2e/sage-history.cjs"]],
-  ["Sage helper on every screen, chats panel, the 480px frame", "node", ["tests/e2e/sage-helper.cjs"]],
+  ["Sage helper on every screen, chats panel", "node", ["tests/e2e/sage-helper.cjs"]],
+  ["A website on a PC, an app on a phone: menu, columns, dialogs, no sideways scrolling", "node", ["tests/e2e/pc-layout.cjs"]],
   ["Offline mode (production build)", "node", ["tests/e2e/offline.cjs"], { needsProd: true }],
   ...(quick ? [] : [["AI assistant evaluation (all cases)", "npx", ["tsx", "--env-file=.env", "scripts/eval.ts"]]]),
 ];

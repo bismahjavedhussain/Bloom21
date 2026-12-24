@@ -62,7 +62,7 @@ export default async function Doctors({ searchParams }: { searchParams: Promise<
   return (
     <div>
       <PageHeader title={S.common.tabDoctors} subtitle={D.subtitle} wide icon={<Stethoscope size={24} aria-hidden="true" />} hue="teal" />
-      <div className="mx-auto max-w-[1100px] px-4 sm:px-6">
+      <div className="page page-wide">
         <DoctorFinder
           facilities={rows.map(toFacility)}
           cities={cities}

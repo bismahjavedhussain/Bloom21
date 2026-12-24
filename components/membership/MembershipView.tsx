@@ -72,7 +72,7 @@ export function MembershipView({ state, paidUntil, accessEnds, latest, config, h
   return (
     <div className="flex flex-1 flex-col" data-testid="membership-page" data-state={state}>
       <div className="rise text-center">
-        <BloomMark size={48} className="mx-auto" />
+        <BloomMark size={48} className="mx-auto lg:hidden" />
         <h1 className="text-title-1 mt-3"><T s={M.title} /></h1>
       </div>
 

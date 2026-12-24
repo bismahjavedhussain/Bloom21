@@ -46,7 +46,7 @@ export function VerifyEmailForm({ token, email, state: initial, signedIn }: { to
   return (
     <div className="flex flex-1 flex-col">
       <div className="rise text-center">
-        <BloomMark size={56} className="mx-auto" />
+        <BloomMark size={56} className="mx-auto lg:hidden" />
         <h1 className="text-title-1 mt-4"><T s={title} variant="stack" /></h1>
       </div>
       <div className="mt-6 space-y-4" data-testid={state === "ready" ? "verify-ask" : state === "done" ? "verify-ok" : "verify-bad"}>

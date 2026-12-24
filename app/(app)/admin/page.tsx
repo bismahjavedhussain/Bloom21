@@ -149,7 +149,7 @@ export default async function Admin() {
             {team && <AdminActions />}
           </div>
         } />
-      <div className="mx-auto max-w-[1100px] space-y-5 px-4 sm:px-6">
+      <div className="page page-wide space-y-5">
         {/* two columns, or one when the text is too large for two ("emergencies" split at 140% on a small phone) */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3" data-testid="admin-stats">
           {stats.map((s) => (
@@ -244,7 +244,7 @@ export default async function Admin() {
         )}
 
         {/* grid-cols-1, not an implicit column: that grew to its widest word and made the page scroll sideways */}
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))]">
           <Section title={A.callbacks} hint={A.callbacksHint} icon={<Phone size={18} className="text-ink-2" aria-hidden="true" />}>
             <ul className="max-h-96 divide-y divide-line overflow-auto" data-testid="callbacks">
               {callbacks.map((c) => {
@@ -314,7 +314,7 @@ export default async function Admin() {
         </Section>
         )}
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))]">
           {/* Ranked bars, one hue (--chart-1, validated in light and dark); the numbers are text, so the list is its own table */}
           <Section title={A.byProvince}>
             <ul className="space-y-3" data-testid="province-bars">

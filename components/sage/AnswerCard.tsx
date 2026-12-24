@@ -209,7 +209,7 @@ export function AnswerCard({ m, speaking, onListen, onShare, conversationId }: {
           {!!meta.specialists.length && (
             <h3 className="px-1 text-subhead font-bold" data-testid="hospitals-title"><T s={meta.specialists.some((f) => f.sameCity || f.distanceKm != null) ? G.nearHospitals : G.cityHospitals} /></h3>
           )}
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]">
             {meta.specialists.map((f) => <FacilityCard key={f.id} f={f} label={meta.specialtyLabel} />)}
           </div>
           {meta.specialty && (

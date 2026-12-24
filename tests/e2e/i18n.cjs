@@ -14,7 +14,8 @@ const QUESTION = "What toys help a 6 month old baby learn? (i18n test)";
 const tid = (id) => `[data-testid='${id}']`;
 const go = async (page, p) => { await page.goto(`${BASE}${p}`, { waitUntil: "networkidle2", timeout: 120000 }); await sleep(900); };
 /** The lang attributes the app's own text uses inside an element. */
-const langsIn = (page, sel) => page.$$eval(`${sel} [lang]`, (els) => [...new Set(els.map((e) => e.getAttribute("lang")))].sort());
+// (not the name "Bloom 21" at the top of the PC's side menu: it is written in English in every language)
+const langsIn = (page, sel) => page.$$eval(`${sel} [lang]:not([data-testid='side-home'] *)`, (els) => [...new Set(els.map((e) => e.getAttribute("lang")))].sort());
 
 (async () => {
   const { browser, close } = await launchBrowser();

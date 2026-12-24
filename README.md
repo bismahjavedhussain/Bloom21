@@ -398,7 +398,7 @@ Then run `npm run ingest` again, because embeddings must come from the same mode
 app/(onboarding)/  welcome (languages) · join (account and code)
 app/(app)/         sage · community · child (list, new, [id]) · doctors · emergency · breathing · settings · admin · voice-check
 app/api/           chat · tts · auth · prefs · me · register · care · community/* · appointments/* · reports/* · breathing/* · heart/* · admin/*
-components/        ui/ (design kit) · shell/ (480px frame, tab bar, language toggle, SOS, quick settings) · i18n/ (T, LangColumns) · sage/ · share/ · community/ · child/ (growth garden) · doctors/
+components/        ui/ (design kit) · shell/ (phone: tab bar at the bottom; PC: menu at the side; language toggle, SOS, quick settings) · i18n/ (T, LangColumns) · sage/ · share/ · community/ · child/ (growth garden) · doctors/
 lib/agent/         assistant.ts (agent loop) · triage.ts (emergency rules) · tools.ts · prompts.ts · lang.ts
 lib/i18n/          languages, formatting · strings/ (every screen in 3 languages) · translate.ts (checked translation)
 lib/doctors/       rank.ts (nearest hospitals) · needs.ts · specialties.ts

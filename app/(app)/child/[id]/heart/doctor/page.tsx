@@ -32,7 +32,7 @@ export default async function HeartDoctorPage({ params }: { params: Promise<{ id
         <PageHeader title={S.heart.doctorPage}
           back={{ href: back, label: child.name ? same(child.name) : S.common.back }} icon={<FileText size={24} aria-hidden="true" />} hue="rose" />
       </div>
-      <div className="px-4 print:p-0">
+      <div className="page print:p-0">
         <DoctorPage heart={hasHeartCondition(child.knownConditions)} history={history} trial={heartWatch() !== "on"} now={new Date()} child={{
           name: child.name, ageMonths: ageInMonths(child.dateOfBirth), age: ageMsg(child.dateOfBirth).en, born: day(child.dateOfBirth, true), sex: SEX[child.sex] ?? "sex not recorded",
           diagnosis: child.diagnosisStatus === "confirmed_karyotype" ? "Down syndrome, confirmed by karyotype" : "Down syndrome (no karyotype on record)",

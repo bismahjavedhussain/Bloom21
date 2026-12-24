@@ -132,7 +132,7 @@ export function ReportsPanel({ child, initial, consented, tasks, cloud }: {
   const dateOf = (r: PublicReport) => (r.testDate ? fmtDate(`${r.testDate}T12:00:00+05:00`, langs) : R.noDate);
 
   return (
-    <section className="max-w-[760px] space-y-4" data-testid="reports-panel">
+    <section className="space-y-4" data-testid="reports-panel">
       <div className="flex flex-wrap items-center gap-3 px-1">
         <HueChip hue="lav"><FileText size={18} /></HueChip>
         {/* a basis, so the button wraps to its own line at large text sizes instead of squeezing the title */}

@@ -105,6 +105,9 @@ async function setLangs(page, langs = "en") {
 /** A page in its own browser context (own cookies), optionally signed in. opts.langs: screen languages (default English). */
 async function userPage(browser, phone, viewport = { width: 520, height: 1100 }, opts = {}) {
   const ctx = await browser.createBrowserContext();
+  // Closing a page the moment it has loaded can race with its service worker starting; the page is gone either way.
+  const closeCtx = ctx.close.bind(ctx);
+  ctx.close = () => closeCtx().catch((e) => { if (!/Session with given id not found/.test(e.message)) throw e; });
   const page = await ctx.newPage();
   await page.setViewport(viewport);
   page.__errors = [];
@@ -188,7 +191,7 @@ function scanPage() {
       const br = box.getBoundingClientRect();
       if (tr.l < br.left - 1.5 || tr.r > br.right + 1.5) add("spills out of its box", box);
     }
-    let inScroller = false;
+    let inScroller = false, inList = false; // inside something that scrolls sideways / up and down
     for (let a = el; a && a !== document.body; a = a.parentElement) {
       const cs = getComputedStyle(a);
       const cx = cs.overflowX !== "visible", cy = cs.overflowY !== "visible";
@@ -196,8 +199,9 @@ function scanPage() {
       const sx = /auto|scroll/.test(cs.overflowX), sy = /auto|scroll/.test(cs.overflowY);
       const ar = a.getBoundingClientRect();
       if (cx && !sx && !inScroller && (tr.l < ar.left - 1.5 || tr.r > ar.right + 1.5)) add("cut at the side", a);
-      if (cy && !sy && (tr.t < ar.top - 3 || tr.b > ar.bottom + 3)) add("cut at the top or bottom", a);
+      if (cy && !sy && !inList && (tr.t < ar.top - 3 || tr.b > ar.bottom + 3)) add("cut at the top or bottom", a);
       if (sx) inScroller = true; // a sideways scroller: its text can be scrolled to
+      if (sy && a.scrollHeight > a.clientHeight) inList = true; // a list that scrolls (Sage's chats panel on a PC): the same
     }
     if (!inScroller && (tr.l < -1 || tr.r > vw + 1)) add("runs off the screen", el);
   }

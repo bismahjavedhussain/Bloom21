@@ -133,7 +133,7 @@ export default function BreathingCheck({ childOptions, signedIn = false }: { chi
     <Card testId="breath-age">
       <StepHead n={1} step={B.stepAge} title={B.ageTitle} />
       {childOptions.length > 0 && (
-        <div className="mb-3 grid gap-2 sm:grid-cols-2">
+        <div className="mb-3 grid grid-cols-1 gap-2 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
           {childOptions.map((c) => (
             <button key={c.id} type="button" onClick={() => { setChildId(c.id); setAgeMonths(c.ageMonths); setStep("danger"); }} data-testid={`breath-child-${c.id}`}
               className="chip press flex min-h-13 items-center gap-3 rounded-2xl p-3 text-start font-semibold">
@@ -142,7 +142,7 @@ export default function BreathingCheck({ childOptions, signedIn = false }: { chi
           ))}
         </div>
       )}
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
         {AGE_BANDS.map((b, i) => (
           <button key={b.months} type="button" onClick={() => { setChildId(null); setAgeMonths(b.months); setStep("danger"); }} data-testid={`band-${b.months}`}
             className="chip press flex min-h-13 flex-col items-center justify-center gap-1.5 rounded-2xl p-3.5 text-center font-semibold">

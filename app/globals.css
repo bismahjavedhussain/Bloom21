@@ -5,12 +5,15 @@
 @source "../app";
 @source "../components";
 
-/* One phone-width layout at every screen size (user, 2026-12-11: "a comfortable mobile-first width… a focused
-   mobile home companion"). The app lives in a 480px frame, so Tailwind's screen breakpoints (sm/md/lg/xl) are
-   switched off: a frame that is never wider than a phone must never switch to a wide layout. The one wide-screen
-   layout left, the Sage chats panel beside the frame, uses `wide:` (1160px: room for the frame plus the panel). */
+/* The layout follows the screen (owner, 2026-12-25): a phone gets the phone layout (one column, tabs at the bottom),
+   a PC gets a website (menu at the side, pages across the window). See "wide screens" near the end of this file.
+   Only two breakpoints exist, so nothing in between can switch by accident:
+     lg:    1024px, a PC: side menu, dialogs in the middle, pages with columns;
+     wide:  1160px, room for the Sage chats panel as well.
+   Columns inside a page follow the room there is in rem, not the screen, so large text falls back to one column. */
 @theme {
   --breakpoint-*: initial;
+  --breakpoint-lg: 64rem;
   --breakpoint-wide: 72.5rem;
 }
 
@@ -21,8 +24,12 @@
   --font-sans: var(--font-nunito), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-urdu: var(--font-naskh), "Noto Naskh Arabic", var(--font-nastaliq), "Noto Nastaliq Urdu", serif;
   --font-urdu-read: var(--font-nastaliq), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
-  --frame-w: 480px;
-  --outer: #f1ebe2;       /* around the frame on wide screens */
+  --frame-w: 480px;       /* the app's column on a phone; wider on tablets (below) */
+  --sheet-w: 480px;
+  --read-w: 46rem;        /* PC: forms, chats and reading */
+  --wide-w: 72rem;        /* PC: pages with columns */
+  --side-w: 0px;          /* PC: the side menu (set where there is one) */
+  --outer: #f1ebe2;       /* around the frame on tablets; the side menu on a PC */
   --bg: #faf8f5;          /* warm cream */
   --bg-top: #fbf9f6;
   --surface: #ffffff;
@@ -253,7 +260,7 @@ html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
 }
-@media (min-width: 600px) { html { background: var(--outer); } }
+@media (min-width: 600px) { html { background: var(--outer); } :root { --frame-w: 720px; --sheet-w: 34rem; } }
 body {
   font-family: var(--font-sans);
   background: transparent;
@@ -315,7 +322,7 @@ button:disabled { cursor: default; }
    Urdu keeps the size it always had (.font-urdu's 1.02em of the 1rem link, larger than the English 0.7rem). */
 .tab-label { font-size: calc(0.7rem * var(--tab-fit, 1)); overflow-wrap: normal; } /* shrink, don't split "Community" */
 .tab-label.font-urdu { font-size: calc(1.02rem * var(--tab-fit, 1)); }
-.t-wrap { container-type: inline-size; }
+.t-wrap { container-type: inline-size; width: 100%; /* a container has no width of its own: beside an icon it was squeezed to one word a line */ }
 .t-block { display: grid; gap: 0.75rem; }
 @container (min-width: 560px) {
   .t-block.t-cols-2 { grid-template-columns: 1fr 1fr; gap: 1.25rem; }
@@ -325,8 +332,8 @@ button:disabled { cursor: default; }
 .text-pretty { text-wrap: pretty; }
 
 /* ---------------------------------------------------------------- the frame */
-/* The app column: phone width, centred, softly framed on wide screens (MASTER.md "Frame"). The section's glow
-   (data-mood) sits at its top. */
+/* The app column: the whole width on a phone; centred and softly framed on a tablet; the whole window on a PC
+   ("wide screens" below). The section's glow (data-mood) sits at its top. */
 .app-frame {
   position: relative; width: 100%; max-width: var(--frame-w); margin-inline: auto; min-height: 100dvh;
   background-color: var(--bg);
@@ -363,8 +370,15 @@ button:disabled { cursor: default; }
   .has-back .lang-slot:lang(ur) { order: 10; flex-basis: 100%; }
   .has-back .lang-slot:lang(ur) > [data-testid="lang-toggle"] { width: 100%; } .has-back .lang-slot:lang(ur) > [data-testid="lang-toggle"] > button { flex: 1 1 0; }
 }
-/* Fixed things (tab bar, sheets, the helper) stay inside the frame: centred, at most the frame's width. */
-.frame-x { left: 50%; width: min(100%, var(--frame-w)); translate: -50% 0; }
+/* Fixed things (the tab bar, the helper) stay inside the frame: centred, at most the frame's width. */
+.frame-x, .app-nav { left: 50%; width: min(100%, var(--frame-w)); translate: -50% 0; }
+/* The content of every page: the frame's width with its margins on phones; on a PC, centred at a width that suits it
+   (--read-w; .page-wide: --wide-w). */
+.page { width: 100%; margin-inline: auto; padding-inline: 1rem; }
+/* Two parts of a page: one under the other, or side by side on a PC when both fit (in rem: large text keeps one column). */
+.split { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* The header's marker (PageHeader): the bar turns solid once this has scrolled under it. */
+.head-mark { position: absolute; inset-inline: 0; top: 0.25rem; }
 /* Botanical shapes around the frame on wide screens (decorative). */
 .outer-leaves { display: none; }
 @media (min-width: 900px) { .outer-leaves { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; color: var(--leaf); } }
@@ -473,13 +487,78 @@ button:disabled { cursor: default; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 
+/* ---------------------------------------------------------------- wide screens (a PC, 1024px and up) */
+/* Owner, 2026-12-25: on a PC the website fills the window. The tab bar becomes the menu at the side (the start side, so
+   the right in Urdu), pages lay their parts out in columns, sheets become dialogs in the middle and the helper's chat a
+   small window in the corner. Below 1024px none of this applies. */
+@media (min-width: 64rem) {
+  :root { --frame-w: 34rem; }
+  .page { max-width: var(--read-w); padding-inline: 2rem; }
+  .page-wide { max-width: var(--wide-w); }
+
+  /* The app's screens: the whole window, beside the menu. */
+  .app-wide { max-width: none; width: auto; margin-inline: var(--side-w) 0; box-shadow: none;
+    background-image:
+      radial-gradient(900px 460px at 0% -12%, var(--mood, transparent), transparent 72%),
+      radial-gradient(760px 420px at 100% -12%, var(--mood-2, transparent), transparent 72%); }
+  [dir="rtl"] .app-wide { background-image:
+      radial-gradient(900px 460px at 100% -12%, var(--mood, transparent), transparent 72%),
+      radial-gradient(760px 420px at 0% -12%, var(--mood-2, transparent), transparent 72%); }
+  .app-wide[data-nav] { --side-w: min(15rem, 26vw); --chats-w: min(19rem, 25vw); }
+  /* left/right, not inset-inline: the build folds those into each other and the layer kept the menu's place. */
+  .app-wide .frame-x { left: var(--side-w); right: 0; width: auto; translate: none; }
+  [dir="rtl"] .app-wide .frame-x { left: 0; right: var(--side-w); }
+
+  /* The menu at the side. */
+  .app-nav { left: 0; right: auto; top: 0; bottom: 0; width: var(--side-w); translate: none;
+    display: flex; flex-direction: column; overflow: hidden auto; padding: 1.1rem 0.8rem 0.9rem;
+    border: 0; border-inline-end: 1px solid var(--line); backdrop-filter: none; -webkit-backdrop-filter: none;
+    background: color-mix(in srgb, var(--outer) 62%, var(--bg)); }
+  [dir="rtl"] .app-nav { left: auto; right: 0; }
+  .app-nav .tab-label { font-size: 1rem; }
+  .app-nav .tab-label.font-urdu { font-size: 1.12rem; }
+
+  /* The page header: with the menu there, the title shares the row with the language toggle, SOS and the account
+     button (4rem: the bar's height) when there is room for both (in rem: large text keeps it below). With a back
+     link, that row is the bar's and the title stays below it. */
+  .app-wide[data-nav] .bar-mark { display: none; }
+  .app-wide[data-nav] .title-up { container: head / inline-size; }
+  @container head (min-width: 42rem) {
+    .title-up > .page { margin-top: -4rem; }
+    .title-up .head-text { padding-top: 0.7rem; }
+    .title-up .title-row { padding-inline-end: 21rem; }
+    .title-up .head-mark { top: 5.2rem; }
+  }
+
+  .split { display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .split > * { min-width: 0; flex: 1 1 27rem; }
+  .split > .split-main { flex: 999 1 33rem; }
+  .split > .split-side { flex: 1 1 20rem; }
+
+  /* Signing in: Bloom 21 on one half of the window, the form on the other. */
+  .onboarding { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); max-width: none; box-shadow: none; }
+  .brand-side { border-inline-end: 1px solid var(--line);
+    background: radial-gradient(560px 420px at 18% 12%, color-mix(in srgb, var(--terra) 16%, transparent), transparent 72%), color-mix(in srgb, var(--sage-tint) 78%, var(--surface)); }
+
+  /* Conversations: the message box sits at the bottom of the window. */
+  #main:has(#sage-page) { padding-bottom: 0; }
+  #main:has([data-testid="community-chat"]) { padding-bottom: 0.5rem; }
+
+  .sheet-panel:focus-visible { border-radius: 28px; }
+}
+@media (min-width: 72.5rem) {
+  /* Sage: the chats panel is a column of its own between the menu and the conversation. */
+  #sage-page { transition: padding 0.25s var(--ease-out); }
+  #sage-page[data-chats="on"] { padding-inline-start: var(--chats-w); }
+}
+
 /* ---------------------------------------------------------------- print */
 /* The page for the heart doctor (components/heart/DoctorPage.tsx): one A4 page in the light colours, whatever the theme and
    the text size are. Everything around the sheet is left out. */
 @media print {
   @page { size: A4; margin: 11mm 12mm; }
   html:has(.doctor-sheet) { font-size: 12.5px; background: #fff; color-scheme: light !important; /* a dark theme would print dark margins */ }
-  html:has(.doctor-sheet) body, html:has(.doctor-sheet) .app-frame { max-width: none; min-height: 0; background: #fff; box-shadow: none; }
+  html:has(.doctor-sheet) body, html:has(.doctor-sheet) .app-frame { max-width: none; min-height: 0; margin: 0; background: #fff; box-shadow: none; }
   html:has(.doctor-sheet) #main { min-height: 0; padding: 0; }
   html:has(.doctor-sheet) body :not(:has(.doctor-sheet), .doctor-sheet, .doctor-sheet *) { display: none; }
   .doctor-sheet {

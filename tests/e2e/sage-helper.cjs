@@ -90,15 +90,15 @@ const DANGER_Q = "My baby's lips are turning blue";
     const d = await userPage(browser, DEMO.newMother, { width: 1366, height: 900 });
     await d.page.goto(`${BASE}/doctors`, { waitUntil: "networkidle2", timeout: 120000 });
     await d.page.waitForSelector(tid("helper-orb"), { timeout: 20000 });
-    // Warm redesign v3 (user, 2026-12-11): the app is a centred phone-width frame on wide screens, tabs inside it.
-    const frame = await box(d.page, tid("app-frame"));
-    const bar = await box(d.page, tid("tabbar"));
-    r.check("Desktop: the app sits in a centred frame no wider than 480px", !!frame && frame.w <= 480 && Math.abs(frame.x + frame.w / 2 - 683) <= 12, JSON.stringify(frame));
-    r.check("…with the bottom tab bar inside the frame, the Doctors tab marked as current", !!bar && bar.x >= frame.x - 1 && bar.right <= frame.right + 1 && (await d.page.$$eval("[data-testid^='tab-']", (els) => els.length)) === 4 && (await d.page.$eval(tid("tab-doctors"), (e) => e.getAttribute("aria-current"))) === "page", JSON.stringify(bar));
+    // The PC layout itself is tested in pc-layout.cjs (user, 2026-12-25: a website on a PC, not a phone column).
+    const vw = await d.page.evaluate(() => document.documentElement.clientWidth);
+    const deskOrb = await box(d.page, tid("helper-orb"));
+    r.check("Desktop: the orb sits in the window's bottom-right corner", !!deskOrb && deskOrb.right > vw - 40 && deskOrb.bottom > 900 - 40, JSON.stringify(deskOrb));
     await d.page.$eval(tid("helper-orb"), (b) => b.click());
     await d.page.waitForSelector(tid("helper-chat"), { timeout: 8000 });
     const panel = await box(d.page, tid("helper-chat"));
-    r.check("Desktop: the small chat opens as a sheet inside the frame", !!panel && panel.x >= frame.x - 1 && panel.right <= frame.right + 1 && panel.bottom >= 900 - 4, JSON.stringify(panel));
+    const under = await d.page.$eval(tid("helper-chat"), (p) => p.getAttribute("aria-modal"));
+    r.check("Desktop: the small chat opens as a small window in that corner, and the page stays usable", !!panel && panel.w <= 440 && panel.right <= vw && panel.right > vw - 60 && panel.y > 0 && panel.bottom <= 900 && under !== "true", JSON.stringify({ ...panel, modal: under }));
     await d.page.keyboard.press("Escape");
     await sleep(400);
     r.check("Esc closes it", !(await d.page.$(tid("helper-chat"))));
@@ -107,7 +107,8 @@ const DANGER_Q = "My baby's lips are turning blue";
     await d.page.goto(`${BASE}/sage`, { waitUntil: "networkidle2", timeout: 120000 });
     await d.page.waitForSelector(tid("chat-panel"), { timeout: 20000 });
     const cp = await box(d.page, tid("chat-panel"));
-    r.check("Desktop Sage: the chats have a panel of their own, to the left of the frame", !!cp && cp.right <= frame.x - 8 && cp.w >= 280, JSON.stringify(cp));
+    const menu = await box(d.page, tid("tabbar"));
+    r.check("Desktop Sage: the chats have a panel of their own, between the menu and the conversation", !!cp && !!menu && cp.x >= menu.right - 1 && cp.w >= 280, JSON.stringify({ menu, cp }));
     await d.page.waitForSelector(tid("panel-chat-open"), { timeout: 15000 });
     await d.page.$eval(tid("panel-chat-open"), (b) => b.click());
     const opened = await d.page.waitForSelector(tid("user-msg"), { timeout: 15000 }).then(() => true).catch(() => false);
@@ -124,8 +125,9 @@ const DANGER_Q = "My baby's lips are turning blue";
     await d.page.$eval(tid("sage-history"), (b) => b.click());
     r.check("The Chats button opens it again", await d.page.waitForSelector(tid("chat-panel"), { timeout: 8000 }).then(() => true).catch(() => false));
     const cp2 = await box(d.page, tid("chat-panel"));
-    const frame2 = await box(d.page, tid("app-frame"));
-    r.check("The panel never covers the conversation (it sits outside the frame)", !!cp2 && !!frame2 && cp2.right <= frame2.x, `${JSON.stringify(cp2)} / ${JSON.stringify(frame2)}`);
+    await sleep(500); // the conversation slides aside
+    const talk = await box(d.page, tid("sage-input"));
+    r.check("The panel never covers the conversation", !!cp2 && !!talk && cp2.right <= talk.x, `${JSON.stringify(cp2)} / ${JSON.stringify(talk)}`);
 
     const errs = [page, ur.page, d.page].flatMap((p) => p.__errors || []);
     r.check("No page errors", errs.length === 0, errs.slice(0, 2).join(" | "));

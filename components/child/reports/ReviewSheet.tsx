@@ -124,7 +124,7 @@ export function ReviewSheet({ report, tasks, onClose, onSaved, onDeleted }: {
             </figure>
           ))}
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
             <TextField label={<T s={R.fieldTitle} />} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} data-testid="review-title" />
             <Field label={<T s={R.fieldDate} />} htmlFor="review-date" error={dateErr ? <T s={R.errDate} /> : undefined}>
               <input id="review-date" type="date" value={date} max={todayPk()} onChange={(e) => setDate(e.target.value)} className={inputClass(dateErr)} data-testid="review-date" />

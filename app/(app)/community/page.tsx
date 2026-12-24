@@ -40,8 +40,8 @@ export default async function Community() {
   ];
   return (
     <div>
-      <PageHeader title={C.title} subtitle={C.subtitle} wash="sun" wide icon={<UsersRound size={24} aria-hidden="true" />} hue="amber" />
-      <div className="mx-auto max-w-[1100px] gap-6 px-4 sm:px-6 lg:columns-2">
+      <PageHeader title={C.title} subtitle={C.subtitle} wide icon={<UsersRound size={24} aria-hidden="true" />} hue="amber" />
+      <div className="page page-wide gap-6 lg:columns-[18.5rem]">
         {sections.map((s) => {
           const list = summaries.filter((g) => g.kind === s.kind);
           if (!list.length) return null;

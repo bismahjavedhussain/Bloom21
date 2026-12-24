@@ -20,7 +20,7 @@ export default async function DeleteAccountPage() {
   return (
     <div>
       <PageHeader title={L.deleteTitle} icon={<Trash2 size={24} aria-hidden="true" />} hue="alert" />
-      <div className="mx-auto max-w-[760px] space-y-4 px-4 pb-8" data-testid="delete-account-page">
+      <div className="page space-y-4 pb-8" data-testid="delete-account-page">
         <T s={L.deletePageIntro} variant="block" />
         {user
           ? <section className="card p-4"><DeleteAccountForm heartOn={privacyInfo().heartOn} /></section>

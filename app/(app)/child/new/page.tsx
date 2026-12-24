@@ -24,7 +24,7 @@ export default async function NewChild() {
   return (
     <div>
       <PageHeader title={S.child.registerStart} subtitle={S.child.regSubtitle} back={{ href: "/child", label: S.common.tabChild }} />
-      <div className="mx-auto max-w-[760px] px-4 sm:px-6">
+      <div className="page">
         <RegisterStepper defaults={defaults} />
       </div>
     </div>

@@ -39,8 +39,8 @@ export function LanguagePicker({ initial, next }: { initial: Lang[]; next: strin
   return (
     <div className="flex flex-1 flex-col">
       <div className="rise text-center">
-        <BloomMark size={72} className="mx-auto" />
-        <p className="text-title-2 mt-3" lang="en">Bloom 21</p>
+        <BloomMark size={72} className="mx-auto lg:hidden" />
+        <p className="text-title-2 mt-3 lg:hidden" lang="en">Bloom 21</p>
         <h1 className="text-title-1 mt-6"><T s={S.onboarding.chooseTitle} variant="stack" /></h1>
         <p className="mt-2 text-subhead text-ink-2"><T s={S.onboarding.chooseHint} variant="stack" /></p>
       </div>

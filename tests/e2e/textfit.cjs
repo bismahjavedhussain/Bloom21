@@ -4,7 +4,7 @@
  * text spills out of its box, is clipped by a parent, runs off the screen, has a word split across lines (its box is
  * too narrow), or when an input's placeholder or a select's value is wider than the field. A word of 14+ characters
  * ("(ophthalmologist)") may break: at 140% a small phone's line holds about 16, so breaking is the right fallback.
- *   node tests/e2e/textfit.cjs            140% at 360 px (EN, UR) + 112% at 480 px (EN)
+ *   node tests/e2e/textfit.cjs            140% at 360 px (EN, UR) + 112% at 480 px (EN) + the PC layout: 140% at 1024 px (EN, UR), 100% at 1366 px (UR)
  *   node tests/e2e/textfit.cjs --full     125/140% at 360 and 412 px, 112% at 480 px, 100% at 320 px, EN and UR
  * Deliberate snippets carry data-snippet (the community list's two-line message preview) and are skipped.
  */
@@ -13,7 +13,7 @@ const { BASE, DEMO, launchBrowser, userPage, sleep, reporter, scanPage } = requi
 const full = process.argv.includes("--full");
 const COMBOS = full
   ? [["140", 360], ["125", 360], ["140", 412], ["125", 412], ["112", 480], ["100", 320]].flatMap(([s, w]) => [[s, w, "en"], [s, w, "ur"]])
-  : [["140", 360, "en"], ["140", 360, "ur"], ["112", 480, "en"]];
+  : [["140", 360, "en"], ["140", 360, "ur"], ["112", 480, "en"], ["140", 1024, "en"], ["140", 1024, "ur"], ["100", 1366, "ur"]];
 
 async function settle(page) {
   try { await page.waitForNetworkIdle({ idleTime: 500, timeout: 15000 }); } catch { /* streaming pages */ }

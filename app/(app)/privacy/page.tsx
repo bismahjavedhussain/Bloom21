@@ -18,7 +18,7 @@ export default function PrivacyPage() {
     <div>
       <PageHeader title={L.privacyTitle} subtitle={L.updated} icon={<ShieldCheck size={24} aria-hidden="true" />} hue="amber"
         leading={<CloseBack label={S.common.close} testId="privacy-close" />} />
-      <div className="mx-auto max-w-[760px] px-4 pb-8">
+      <div className="page pb-8">
         <PrivacyPolicy {...privacyInfo()} />
       </div>
     </div>

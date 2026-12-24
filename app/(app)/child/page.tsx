@@ -45,7 +45,7 @@ export default async function ChildList() {
             <T s={staff ? C.registerStart : C.addAnother} variant="stack" />
           </ButtonLink>
         ) : undefined} />
-      <div className={staff ? "mx-auto max-w-[1100px] px-4 sm:px-6" : "mx-auto max-w-[760px] px-4 sm:px-6"}>
+      <div className={staff ? "page page-wide" : "page"}>
         {cards.length === 0 ? (
           <section className="card rise p-6 text-center sm:p-8" data-testid="register-hero">
             <HueChip hue="mint" className="mx-auto h-16 w-16 rounded-[20px]"><Baby size={34} /></HueChip>
@@ -62,7 +62,7 @@ export default async function ChildList() {
                 <HueChip hue="mint"><ClipboardList size={18} /></HueChip><T s={C.recent} />
               </h2>
             )}
-            <div className={staff ? "grid gap-3 md:grid-cols-2" : "space-y-3"}>
+            <div className={staff ? "grid grid-cols-1 gap-3 lg:grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))]" : "space-y-3"}>
               {cards.map(({ k, done, overdue, comingUp, next }) => (
                 <Link key={k.id} href={`/child/${k.id}`} data-testid="child-card" className="card press flex flex-wrap items-center gap-3 p-4 hover:border-line-strong">
                   {/* The child's growth garden in small: leaves for checkups done, buds for the next ones (no score) */}
