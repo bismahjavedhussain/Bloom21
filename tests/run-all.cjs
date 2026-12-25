@@ -45,6 +45,7 @@ const SUITES = [
   ["Play safety tools: block members, report Sage answers", "node", ["tests/e2e/play-safety.cjs"]],
   ["Account recovery: forgot PIN (email link, team code), change PIN, other phones, activity", "node", ["tests/e2e/account-recovery.cjs"]],
   ["Community voice notes", "node", ["tests/e2e/voice-notes.cjs"]],
+  ["Quick fill on the registration form", "node", ["tests/e2e/quick-fill.cjs"]],
   ["Registry journey", "node", ["tests/e2e/registry.cjs"]],
   ["Partner organisations: their families and health workers only", "node", ["tests/e2e/partners.cjs"]],
   ["Sealed chats: only the family's phone reads them; the team never sees them", "node", ["tests/e2e/chat-privacy.cjs"]],

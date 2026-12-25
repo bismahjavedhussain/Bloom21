@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleCheck, LoaderCircle, Mic, Sparkles, Square, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleCheck, LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
 import { fmt, type Msg } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { CONDITIONS, PROVINCES } from "@/lib/i18n/strings/child";
@@ -12,7 +12,9 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
 import { HueChip } from "@/components/ui/Card";
 import { useBottomBar } from "@/components/ui/useBottomBar";
-import { createRecognizer, speak } from "@/components/voice";
+import { speak } from "@/components/voice";
+import { useVoiceInput } from "@/components/useVoiceInput";
+import { MicButton, MicStatus } from "@/components/sage/MicControls";
 
 const C = S.child;
 const O = S.onboarding;
@@ -23,6 +25,7 @@ export type Form = {
   relationship: string; literacy: string; consent: boolean;
 };
 type Key = keyof Form;
+const MIN_DESC = 5; // the same minimum as /api/register/extract
 const EMPTY: Form = {
   childName: "", dateOfBirth: "", sex: "", birthFacility: "", city: "", district: "", province: "",
   diagnosisStatus: "suspected", knownConditions: [], motherName: "", guardianName: "", guardianPhone: "", relationship: "mother", literacy: "unknown", consent: false,
@@ -96,13 +99,12 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
   const [seen, setSeen] = useState(0); // furthest step reached, for the progress buttons
   const [errors, setErrors] = useState<Partial<Record<Key, Msg>>>({});
   const [desc, setDesc] = useState("");
-  const [listening, setListening] = useState(false);
+  const [quickEmpty, setQuickEmpty] = useState(false); // "Fill the form" was tapped with nothing to read
   const [agent, setAgent] = useState<{ missing: Key[]; followUp: Msg | null } | null>(null);
   const [busy, setBusy] = useState<false | "extract" | "submit">(false);
   const [notice, setNotice] = useState<Msg | null>(null);
   const [done, setDone] = useState<{ id: string; registryNo: string } | null>(null);
   const [dup, setDup] = useState<{ id?: string; registryNo?: string; hidden?: boolean } | null>(null);
-  const recRef = useRef<ReturnType<typeof createRecognizer>>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
   const set = <K extends Key>(k: K, v: Form[K]) => {
@@ -125,6 +127,7 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
 
   function go(to: number) {
     setNotice(null);
+    if (voice.phase !== "idle") voice.start(); // leaving the quick fill: the microphone never stays on out of sight
     setStep(to);
     setSeen((s) => Math.max(s, to));
   }
@@ -140,18 +143,28 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
     go(step + 1);
   }
 
-  function mic() {
-    if (listening) { recRef.current?.stop(); return; }
-    const r = createRecognizer(langs[0] === "en" ? "en" : "ur");
-    if (!r) return setNotice(C.noVoice);
-    recRef.current = r;
-    const base = desc.trim();
-    r.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; setDesc(base ? `${base} ${t}` : t); };
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
-    setListening(true);
-    try { r.start(); } catch { setListening(false); }
+  // Speaking adds to what is already in the box (`base`: the text when the mic started).
+  const micLang = langs[0] === "en" ? "en" : "ur";
+  const base = useRef("");
+  const heard = (t: string) => { setQuickEmpty(false); setDesc(base.current ? `${base.current} ${t}` : t); };
+  const voice = useVoiceInput({ lang: micLang, onText: heard, onFinal: heard });
+  const mic = { ...voice, start: () => { if (voice.phase === "idle") { base.current = desc.trim(); setQuickEmpty(false); } voice.start(); } };
+  /** "Fill the form": always answers. With the mic still on, it stops the mic and fills once the last words are written. */
+  const fillAfter = useRef(false);
+  function fill() {
+    if (voice.phase === "idle") { if (desc.trim().length < MIN_DESC) setQuickEmpty(true); else void extract(); return; }
+    fillAfter.current = true;
+    voice.start();
   }
+  useEffect(() => {
+    if (voice.phase !== "idle" || !fillAfter.current) return;
+    fillAfter.current = false;
+    if (desc.trim().length >= MIN_DESC) void extract();
+    else if (!voice.problem) setQuickEmpty(true); // a mic problem already explains itself
+  }, [voice.phase]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the mic stops; the words arrive in the same render
+  // A message that opens under the Back/Next bar would never be seen: bring it above the bar (the scroll margin below).
+  const quickStatus = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (quickEmpty || voice.problem) quickStatus.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [quickEmpty, voice.problem]);
 
   /** POST JSON and always return { ok, status, data }: never throws, so the screen can't get stuck "busy". */
   async function postJSON(url: string, body: unknown) {
@@ -165,8 +178,7 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
   }
 
   async function extract() {
-    if (listening) recRef.current?.stop();
-    setBusy("extract"); setNotice(null);
+    setBusy("extract"); setNotice(null); setQuickEmpty(false);
     try {
       const { ok, status, data: j } = await postJSON("/api/register/extract", { text: desc });
       if (!ok) return setNotice(status === 401 ? S.community.signInAgain : status === 0 ? S.community.errServer : C.quickFailed);
@@ -257,15 +269,16 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
           <div className="flex items-center gap-3"><HueChip hue="violet"><Sparkles size={18} /></HueChip><span className="text-headline"><T s={C.quickTitle} /></span></div>
           <div className="text-subhead text-ink-body"><T s={C.quickBody} variant="block" /></div>
           <div className="flex items-end gap-2">
-            <button type="button" onClick={mic} aria-pressed={listening} aria-label={tx(listening ? C.stopSpeaking : C.speak)} data-testid="reg-quick-mic"
-              className={cx("press grid h-12 w-12 shrink-0 place-items-center rounded-full", listening ? "listening bg-alert text-on-alert" : "bg-sky text-on-sky")}>
-              {listening ? <Square size={18} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
-            </button>
-            <textarea rows={3} dir="auto" value={desc} onChange={(e) => setDesc(e.target.value)} data-testid="reg-quick-text" aria-label={tx(C.quickTitle)} placeholder={tx(C.quickPlaceholder, " / ")}
-              className={cx(inputClass(false), "min-h-12 flex-1 resize-y", /[؀-ۿ]/.test(desc) && "font-urdu")} />
+            <MicButton v={mic} disabled={!!busy} idPrefix="reg-" size={48} label={C.speak} idle="bg-sky text-on-sky" />
+            <textarea rows={3} dir="auto" value={desc} onChange={(e) => { setDesc(e.target.value); setQuickEmpty(false); if (voice.problem) voice.clearProblem(); }} data-testid="reg-quick-text" aria-label={tx(C.quickTitle)} placeholder={tx(C.quickPlaceholder, " / ")}
+              className={cx(inputClass(false), "min-h-12 flex-1 resize-y", quickEmpty && "ring-2 ring-warn", /[؀-ۿ]/.test(desc) && "font-urdu")} />
+          </div>
+          <div ref={quickStatus} className="flex flex-col gap-1 text-footnote empty:hidden" style={{ scrollMarginBottom: "calc(var(--tabbar-h, 0px) + 5.5rem)" }}>
+            <MicStatus v={mic} micLang={micLang} idPrefix="reg-" form />
+            {quickEmpty && <p role="alert" className="rounded-2xl bg-warn-tint px-3 py-2 text-subhead text-ink" data-testid="reg-quick-empty"><T s={C.quickEmpty} /></p>}
           </div>
           <div className="flex justify-end">
-            <Button variant="tinted" onClick={extract} disabled={!!busy || desc.trim().length < 5} data-testid="reg-quick-fill"
+            <Button variant="tinted" onClick={fill} disabled={!!busy || voice.phase === "transcribing"} data-testid="reg-quick-fill"
               icon={busy === "extract" ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}>
               <T s={busy === "extract" ? C.quickFilling : C.quickFill} />
             </Button>
