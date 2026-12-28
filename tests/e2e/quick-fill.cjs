@@ -99,13 +99,22 @@ function fakeBrowser(brand) {
     await phase(s.page, "idle");
     await sleep(600);
     r.check("Speaking again sends all the words and keeps a name corrected by hand", s.sent.length === 2 && s.sent[1] === `${SPOKEN} mother Sana` && (await s.page.$eval(tid("reg-childName"), (e) => e.value)) === "Corrected", JSON.stringify(s.sent));
+    await s.page.evaluate(() => { window.__say = "phone zero three double zero triple five one two three four"; });
+    await click(s.page, "reg-sage-mic");
+    await phase(s.page, "listening");
+    await s.page.waitForFunction(() => document.querySelector("[data-testid='reg-quick-text']").value.includes("0300"), { timeout: 5000, polling: 100 }).catch(() => {});
+    r.check("A phone number said aloud shows in digits while speaking", (await box(s.page)).endsWith("phone 03005551234"), await box(s.page));
+    await click(s.page, "reg-sage-mic");
+    await phase(s.page, "idle");
+    await sleep(600);
+    r.check("…and the digits are what is sent", s.sent.length === 3 && s.sent[2].endsWith("phone 03005551234"), JSON.stringify(s.sent[2]));
     await s.page.evaluate(() => { window.__say = ""; });
     await click(s.page, "reg-sage-mic");
     await phase(s.page, "listening");
     await click(s.page, "reg-sage-mic");
     await phase(s.page, "idle");
     await sleep(400);
-    r.check("Stopping the mic without a word sends nothing", s.sent.length === 2);
+    r.check("Stopping the mic without a word sends nothing", s.sent.length === 3);
 
     // ---- each failure is explained, in words that fit a form
     const fail = async (p, code, perm = "granted") => {

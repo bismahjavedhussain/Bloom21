@@ -27,6 +27,7 @@ const SUITES = [
   ["Photo questions: what the AI saw, never \"all is well\" (unit)", "npx", ["tsx", "scripts/test-photo.ts"]],
   ["Help first, hospital when serious: emergencies vs worries vs questions (unit)", "npx", ["tsx", "scripts/test-triage-balance.ts"]],
   ["Sage's answers: questions back, one doctor line, real sources, the home-care guides (unit)", "npx", ["tsx", "scripts/test-followup.ts"]],
+  ["Phone numbers said aloud are written in digits (unit)", "npx", ["tsx", "scripts/test-spoken-digits.ts"]],
   ["Community tags: 'Mother · Boy, 7 years' (unit)", "npx", ["tsx", "scripts/test-community-tag.ts"]],
   ["Membership: 2000 PKR a month, renewals, collaboration codes (unit)", "npx", ["tsx", "scripts/test-membership.ts"]],
   ["Staff accounts from the settings: admins, health workers, passwords (unit)", "npx", ["tsx", "scripts/test-staff.ts"]],

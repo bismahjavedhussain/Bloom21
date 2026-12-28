@@ -14,6 +14,7 @@ import { HueChip } from "@/components/ui/Card";
 import { useBottomBar } from "@/components/ui/useBottomBar";
 import { speak } from "@/components/voice";
 import { useVoiceInput } from "@/components/useVoiceInput";
+import { spokenDigits } from "@/lib/spoken-digits";
 import { MicButton, MicStatus } from "@/components/sage/MicControls";
 
 const C = S.child;
@@ -147,7 +148,7 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
   // Speaking adds to what is already in the box (`base`: the text when the mic started).
   const micLang = langs[0] === "en" ? "en" : "ur";
   const base = useRef("");
-  const heard = (t: string) => { setQuickEmpty(false); setDesc(base.current ? `${base.current} ${t}` : t); };
+  const heard = (t: string) => { setQuickEmpty(false); setDesc(spokenDigits(base.current ? `${base.current} ${t}` : t)); }; // a phone number shows in digits
   const voice = useVoiceInput({ lang: micLang, onText: heard, onFinal: heard });
   const mic = { ...voice, start: () => { if (voice.phase === "idle") { base.current = desc.trim(); setQuickEmpty(false); fillAfter.current = "spoken"; } voice.start(); } };
   /**
@@ -190,8 +191,10 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
   const wrote = useRef<Partial<Form>>({});
   async function extract() {
     setBusy("extract"); setNotice(null); setQuickEmpty(false);
+    const text = spokenDigits(desc); // number words that were typed
+    if (text !== desc) setDesc(text);
     try {
-      const { ok, status, data: j } = await postJSON("/api/register/extract", { text: desc });
+      const { ok, status, data: j } = await postJSON("/api/register/extract", { text });
       if (!ok) return setNotice(status === 401 ? S.community.signInAgain : status === 0 ? S.community.errServer : C.quickFailed);
       const found: Partial<Form> = {};
       for (const [k, v] of Object.entries((j.fields || {}) as Record<string, unknown>)) {
