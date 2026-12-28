@@ -9,9 +9,9 @@ export const membership = {
   payTitle: { en: "Pay for your membership", roman: "Membership ki adaigi", ur: "رکنیت کی ادائیگی" },
   fee: { en: "Rs {amount} a month", roman: "Rs {amount} har mahine", ur: "{amount} روپے ماہانہ" },
   feeHint: {
-    en: "Sage, the community, your child's care plan and the doctors finder. Emergency help is always free.",
-    roman: "Sage, community, bachay ka care plan aur doctors ki talash. Emergency madad hamesha muft hai.",
-    ur: "سیج، کمیونٹی، بچے کا کیئر پلان اور ڈاکٹروں کی تلاش۔ ایمرجنسی مدد ہمیشہ مفت ہے۔",
+    en: "Bloom 21 is a non-profit app. Your payment only covers the cost of running it, so that more families can join without difficulty. Emergency help is always free.",
+    roman: "Bloom 21 ek non-profit app hai. Aap ki adaigi sirf app chalane ke akhrajaat ke liye hai, taake zyada khandan aasani se shamil ho saken. Emergency madad hamesha muft hai.",
+    ur: "بلوم 21 ایک غیر منافع بخش ایپ ہے۔ آپ کی ادائیگی صرف ایپ چلانے کے اخراجات کے لیے ہے، تاکہ زیادہ خاندان آسانی سے شامل ہو سکیں۔ ایمرجنسی مدد ہمیشہ مفت ہے۔",
   },
 
   // the collaboration code (free access)
@@ -30,9 +30,9 @@ export const membership = {
   // payment only after the pilot
   pilotTitle: { en: "Free during the pilot", roman: "Pilot ke dauran muft", ur: "آزمائشی دور میں مفت" },
   pilotBody: {
-    en: "Enter your code below for free access. Payment starts after the pilot, to keep Bloom 21 running as more families join.",
-    roman: "Muft istemal ke liye neeche apna code likhein. Adaigi pilot ke baad shuru hogi, taake zyada khandanon ke shamil hone par bhi Bloom 21 chalta rahe.",
-    ur: "مفت استعمال کے لیے نیچے اپنا کوڈ لکھیں۔ ادائیگی آزمائشی دور کے بعد شروع ہوگی، تاکہ زیادہ خاندانوں کے شامل ہونے پر بھی بلوم 21 چلتا رہے۔",
+    en: "Enter your code below for free access. Payment starts after the pilot.",
+    roman: "Muft istemal ke liye neeche apna code likhein. Adaigi pilot ke baad shuru hogi.",
+    ur: "مفت استعمال کے لیے نیچے اپنا کوڈ لکھیں۔ ادائیگی آزمائشی دور کے بعد شروع ہوگی۔",
   },
   errCodeEmpty: { en: "Enter the code.", roman: "Code likhein.", ur: "کوڈ لکھیں۔" },
   errCodeWrong: {
