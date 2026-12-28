@@ -38,6 +38,7 @@ const SUITES = [
   ["Onboarding & remembered sign-in", "node", ["tests/e2e/onboarding.cjs"]],
   ["Paid membership: bank, card, admin confirms, renewals", "node", ["tests/e2e/membership.cjs"]],
   ["Languages & layout", "node", ["tests/e2e/i18n.cjs"]],
+  ["Quick settings: 'All settings' always opens", "node", ["tests/e2e/quick-settings.cjs"]],
   ["No cut text at large text sizes (every screen, EN and UR)", "node", ["tests/e2e/textfit.cjs"]],
   ["Emergency help (no account, offline)", "node", ["tests/e2e/emergency.cjs"]],
   ["Security & privacy", "node", ["tests/e2e/security.cjs"]],

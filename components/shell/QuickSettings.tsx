@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Moon, Type, Volume2, X } from "lucide-react";
+import { ChevronRight, LoaderCircle, Moon, Type, Volume2, X } from "lucide-react";
 import { TEXT_SCALES, type TextSize } from "@/lib/i18n";
 import { S } from "@/lib/i18n/strings";
 import { T, useTx } from "@/components/i18n/T";
@@ -10,7 +11,7 @@ import { Switch } from "@/components/ui/Switch";
 import { TEXT_STEPS, currentTextSize, currentTheme, setSpeakBack, setTextSize, setTheme, speakBack, themeAfterNight } from "@/components/settings/prefs";
 
 const C = S.common;
-
+const STUCK_MS = 5000; // Settings not open by then: load it as a whole page, as a reload would
 
 /**
  * The account button opens quick settings (MASTER.md v3): night light, reading answers aloud, text size, and a link to
@@ -22,6 +23,16 @@ export function QuickSettings({ initials }: { initials: string }) {
   const [night, setNight] = useState(false);
   const [aloud, setAloud] = useState(true);
   const [size, setSize] = useState<TextSize>("100");
+  // "All settings" was tapped: the panel stays with a spinner until Settings opens. It used to close at once, and a slow
+  // or stuck request then looked like a dead button until the page was reloaded (Chrome; owner, 2026-12-28).
+  const [opening, setOpening] = useState(false);
+  const here = usePathname() === "/settings";
+  useEffect(() => { if (here) { setOpening(false); setOpen(false); } }, [here]);
+  useEffect(() => {
+    if (!opening) return;
+    const t = setTimeout(() => window.location.assign("/settings"), STUCK_MS);
+    return () => clearTimeout(t); // Settings opened, or the parent went to another screen
+  }, [opening]);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -78,9 +89,10 @@ export function QuickSettings({ initials }: { initials: string }) {
               className="press grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-[1.1rem] font-extrabold disabled:opacity-40">A+</button>
             </span>
           </div>
-          <Link href="/settings" onClick={() => setOpen(false)} data-testid="qs-all-settings"
+          <Link href="/settings" data-testid="qs-all-settings" aria-busy={opening || undefined}
+            onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || here) setOpen(false); else setOpening(true); }}
             className="press flex min-h-11 items-center justify-between rounded-2xl px-3 font-bold text-tint hover:bg-grouped">
-            <T s={C.allSettings} /><ChevronRight size={18} className="rtl:rotate-180" aria-hidden="true" />
+            <T s={C.allSettings} />{opening ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <ChevronRight size={18} className="rtl:rotate-180" aria-hidden="true" />}
           </Link>
         </div>
       )}
