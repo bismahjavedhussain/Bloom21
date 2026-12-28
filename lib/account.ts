@@ -35,6 +35,13 @@ export async function deleteAccount(userId: string): Promise<DeleteResult> {
     if (g.child.registeredById === userId && !othersLinked) own.add(g.childId);
     else unlink.add(g.childId);
   }
+  // Children they registered as a parent with someone else's number as the contact (lib/auth childrenForUser): no
+  // account is linked, so the list above misses them. Kept if another family's account is linked.
+  const registered = await prisma.child.findMany({
+    where: { registeredById: userId, registeredByRole: "parent", guardians: { none: { AND: [{ userId: { not: null } }, { userId: { not: userId } }] } } },
+    select: { id: true },
+  });
+  for (const c of registered) own.add(c.id);
   const ownIds = [...own];
 
   await prisma.$transaction([

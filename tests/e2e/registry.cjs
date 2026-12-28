@@ -10,6 +10,7 @@ const prisma = new PrismaClient();
 const r = reporter("Registry");
 const PARENT_PHONE = "03215550101";
 const MOTHER = "E2E Test Mother";
+const REGISTRAR_PHONE = "03215550102", OTHER_CONTACT = "03215550103"; // a mother who gives the father's number
 
 const tid = (id) => `[data-testid='${id}']`;
 async function typeInto(page, id, value) {
@@ -139,6 +140,18 @@ const text = (page) => page.evaluate(() => document.body.innerText);
     const probe = await post(other.page, regBody);
     r.check("Another family's duplicate check doesn't reveal the record (no registry number)", probe.status === 409 && probe.body?.duplicate?.hidden === true && !JSON.stringify(probe.body).includes(regNo));
 
+    // a parent who gives someone else's number as the contact still opens the child they registered (owner, 2026-12-28:
+    // "we can't find this page" right after saving), and deleting their account deletes that child
+    const reg = await userPage(browser, REGISTRAR_PHONE);
+    const made = await post(reg.page, { ...regBody, childName: "E2E Other Number", guardianPhone: OTHER_CONTACT, relationship: "father" });
+    const opened = await reg.page.goto(`${BASE}/child/${made.body?.id}`, { waitUntil: "networkidle0" });
+    r.check("A parent can open the child they just registered under another contact number", made.status === 200 && opened.status() === 200 && (await text(reg.page)).includes("E2E Other Number"), `${made.status}, ${opened.status()}`);
+    await reg.page.goto(`${BASE}/child`, { waitUntil: "networkidle0" });
+    r.check("…and finds the child on the Child tab", (await text(reg.page)).includes("E2E Other Number"));
+    r.check("…while another family still cannot open it", (await other.page.goto(`${BASE}/child/${made.body?.id}`, { waitUntil: "domcontentloaded" })).status() === 404);
+    const gone = await reg.page.evaluate(() => fetch("/api/me", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "delete" }) }).then((x) => x.status));
+    r.check("Deleting that parent's account deletes the child too", gone === 200 && !(await prisma.child.findUnique({ where: { id: made.body.id } })), String(gone));
+
     // the assistant knows where this family lives (Sialkot → nearest heart care in Lahore)
     const hospitals = await parent.page.evaluate(async (cid) => {
       const resp = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: "echo kahan se karwaun?", childId: cid }) });
@@ -161,6 +174,9 @@ const text = (page) => page.evaluate(() => document.body.innerText);
       await prisma.callback.deleteMany({ where: { childId } });
       await prisma.child.delete({ where: { id: childId } }).catch(() => {});
     }
+    const left = await prisma.child.findMany({ where: { guardians: { some: { phone: OTHER_CONTACT } } }, select: { id: true } });
+    for (const c of left) { await prisma.callback.deleteMany({ where: { childId: c.id } }); await prisma.child.delete({ where: { id: c.id } }).catch(() => {}); }
+    await prisma.user.deleteMany({ where: { phone: REGISTRAR_PHONE } });
     const u = await prisma.user.findUnique({ where: { phone: PARENT_PHONE } });
     if (u) {
       await prisma.conversation.deleteMany({ where: { userId: u.id } });

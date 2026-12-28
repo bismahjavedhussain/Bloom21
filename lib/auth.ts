@@ -131,7 +131,9 @@ export async function childrenForUser(user: { id: string; role: string; phone: s
   }
   if (user.role !== "parent") return []; // an unknown role sees nothing
   return prisma.child.findMany({
-    where: { guardians: { some: { OR: [{ userId: user.id }, { phone: user.phone }] } } },
+    // Their child: they are a contact on the record, or they registered the child as a parent. A mother may give the
+    // father's number as the contact; without the second rule she got "page not found" right after saving (2026-12-28).
+    where: { OR: [{ guardians: { some: { OR: [{ userId: user.id }, { phone: user.phone }] } } }, { registeredById: user.id, registeredByRole: "parent" }] },
     orderBy: { dateOfBirth: "desc" },
   });
 }
