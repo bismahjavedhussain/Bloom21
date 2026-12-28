@@ -82,6 +82,31 @@ function fakeBrowser(brand) {
     await sleep(400);
     r.check("'Fill the form' while the mic is on stops it and fills once, with every word", a.sent.length === 1 && a.sent[0] === `Girl, Lahore ${SPOKEN}`, JSON.stringify(a.sent));
 
+    // ---- speaking alone fills the form: no button (owner, 2026-12-28)
+    const s = await open("Google Chrome");
+    await s.page.evaluate((t) => { window.__say = t; }, SPOKEN);
+    await click(s.page, "reg-sage-mic");
+    await phase(s.page, "listening");
+    await click(s.page, "reg-sage-mic"); // done speaking
+    const told = await see(s.page, "reg-quick-result");
+    r.check("When the parent stops speaking the form fills by itself, once", s.sent.length === 1 && s.sent[0] === SPOKEN && (await s.page.$eval(tid("reg-childName"), (e) => e.value)) === "Test Baby", JSON.stringify(s.sent));
+    r.check("…and says what was filled in", /Filled in:.*name/i.test(told), told);
+    await s.page.$eval(tid("reg-childName"), (el) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "Corrected"); el.dispatchEvent(new Event("input", { bubbles: true })); });
+    await s.page.evaluate(() => { window.__say = "mother Sana"; });
+    await click(s.page, "reg-sage-mic");
+    await phase(s.page, "listening");
+    await click(s.page, "reg-sage-mic");
+    await phase(s.page, "idle");
+    await sleep(600);
+    r.check("Speaking again sends all the words and keeps a name corrected by hand", s.sent.length === 2 && s.sent[1] === `${SPOKEN} mother Sana` && (await s.page.$eval(tid("reg-childName"), (e) => e.value)) === "Corrected", JSON.stringify(s.sent));
+    await s.page.evaluate(() => { window.__say = ""; });
+    await click(s.page, "reg-sage-mic");
+    await phase(s.page, "listening");
+    await click(s.page, "reg-sage-mic");
+    await phase(s.page, "idle");
+    await sleep(400);
+    r.check("Stopping the mic without a word sends nothing", s.sent.length === 2);
+
     // ---- each failure is explained, in words that fit a form
     const fail = async (p, code, perm = "granted") => {
       await p.evaluate((c, m) => { window.__fail = c; window.__perm = m; }, code, perm);
@@ -121,6 +146,14 @@ function fakeBrowser(brand) {
     await click(e2.page, "reg-quick-fill"); // straight from recording to a filled form
     await see(e2.page, "reg-quick-result", 20000);
     r.check("Edge records, says who writes it down, and 'Fill the form' uses the words", recording && /جیمنائی/.test(privacy) && e2.sent.length === 1 && e2.sent[0] === SPOKEN && (await box(e2.page)) === SPOKEN, JSON.stringify(e2.sent));
+
+    const e3 = await open("Microsoft Edge", { stt: true, langs: "ur" });
+    await click(e3.page, "reg-sage-mic");
+    await phase(e3.page, "recording");
+    await sleep(2500);
+    await click(e3.page, "reg-sage-mic");
+    await see(e3.page, "reg-quick-result", 20000);
+    r.check("Edge's recording also fills the form by itself", e3.sent.length === 1 && e3.sent[0] === SPOKEN, JSON.stringify(e3.sent));
 
     // ---- nothing cut with the messages showing: 360px phone, largest text; and a PC
     for (const [langs, size, viewport] of [["en", "140", { width: 360, height: 740 }], ["ur", "140", { width: 360, height: 740 }], ["en", "100", { width: 1366, height: 800 }]]) {

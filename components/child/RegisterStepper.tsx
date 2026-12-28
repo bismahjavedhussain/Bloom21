@@ -100,7 +100,7 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
   const [errors, setErrors] = useState<Partial<Record<Key, Msg>>>({});
   const [desc, setDesc] = useState("");
   const [quickEmpty, setQuickEmpty] = useState(false); // "Fill the form" was tapped with nothing to read
-  const [agent, setAgent] = useState<{ missing: Key[]; followUp: Msg | null } | null>(null);
+  const [agent, setAgent] = useState<{ filled: Key[]; missing: Key[]; followUp: Msg | null } | null>(null);
   const [busy, setBusy] = useState<false | "extract" | "submit">(false);
   const [notice, setNotice] = useState<Msg | null>(null);
   const [done, setDone] = useState<{ id: string; registryNo: string } | null>(null);
@@ -127,6 +127,7 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
 
   function go(to: number) {
     setNotice(null);
+    fillAfter.current = false;
     if (voice.phase !== "idle") voice.start(); // leaving the quick fill: the microphone never stays on out of sight
     setStep(to);
     setSeen((s) => Math.max(s, to));
@@ -148,23 +149,31 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
   const base = useRef("");
   const heard = (t: string) => { setQuickEmpty(false); setDesc(base.current ? `${base.current} ${t}` : t); };
   const voice = useVoiceInput({ lang: micLang, onText: heard, onFinal: heard });
-  const mic = { ...voice, start: () => { if (voice.phase === "idle") { base.current = desc.trim(); setQuickEmpty(false); } voice.start(); } };
-  /** "Fill the form": always answers. With the mic still on, it stops the mic and fills once the last words are written. */
-  const fillAfter = useRef(false);
+  const mic = { ...voice, start: () => { if (voice.phase === "idle") { base.current = desc.trim(); setQuickEmpty(false); fillAfter.current = "spoken"; } voice.start(); } };
+  /**
+   * The form fills by itself once the parent stops speaking ("spoken": only if new words arrived). Before 2026-12-28
+   * the words only landed in the box and the form stayed empty until "Fill the form" was tapped, which read as broken.
+   * "asked" = "Fill the form" was tapped with the mic still on: it stops the mic and always answers.
+   */
+  const fillAfter = useRef<false | "spoken" | "asked">(false);
   function fill() {
     if (voice.phase === "idle") { if (desc.trim().length < MIN_DESC) setQuickEmpty(true); else void extract(); return; }
-    fillAfter.current = true;
+    fillAfter.current = "asked";
     voice.start();
   }
   useEffect(() => {
-    if (voice.phase !== "idle" || !fillAfter.current) return;
+    const why = fillAfter.current;
+    if (voice.phase !== "idle" || !why) return;
     fillAfter.current = false;
+    if (why === "spoken" && (voice.problem || desc.trim() === base.current)) return;
     if (desc.trim().length >= MIN_DESC) void extract();
     else if (!voice.problem) setQuickEmpty(true); // a mic problem already explains itself
   }, [voice.phase]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the mic stops; the words arrive in the same render
   // A message that opens under the Back/Next bar would never be seen: bring it above the bar (the scroll margin below).
   const quickStatus = useRef<HTMLDivElement>(null);
   useEffect(() => { if (quickEmpty || voice.problem) quickStatus.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [quickEmpty, voice.problem]);
+  const quickResult = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (agent) quickResult.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [agent]);
 
   /** POST JSON and always return { ok, status, data }: never throws, so the screen can't get stuck "busy". */
   async function postJSON(url: string, body: unknown) {
@@ -177,23 +186,32 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
     }
   }
 
+  // What the quick fill last wrote. A later fill (more words spoken) may replace its own values, never the parent's corrections.
+  const wrote = useRef<Partial<Form>>({});
   async function extract() {
     setBusy("extract"); setNotice(null); setQuickEmpty(false);
     try {
       const { ok, status, data: j } = await postJSON("/api/register/extract", { text: desc });
       if (!ok) return setNotice(status === 401 ? S.community.signInAgain : status === 0 ? S.community.errServer : C.quickFailed);
-      const fields = (j.fields || {}) as Record<string, unknown>;
+      const found: Partial<Form> = {};
+      for (const [k, v] of Object.entries((j.fields || {}) as Record<string, unknown>)) {
+        if (v == null || v === "" || !(k in EMPTY) || (Array.isArray(v) && !v.length)) continue;
+        (found as Record<string, unknown>)[k] = Array.isArray(v) ? v.map(String) : String(v);
+      }
+      const before = wrote.current;
+      wrote.current = { ...before, ...found };
       setF((x) => {
         const n = { ...x };
-        for (const [k, v] of Object.entries(fields)) {
-          if (v == null || v === "" || !(k in n)) continue;
-          if (k === "knownConditions" && Array.isArray(v)) n.knownConditions = [...new Set([...x.knownConditions, ...v.map(String)])];
-          else (n as Record<string, unknown>)[k] = String(v);
+        for (const [k, v] of Object.entries(found) as [Key, string | string[]][]) {
+          if (Array.isArray(v)) n.knownConditions = [...new Set([...x.knownConditions, ...v.filter((c) => !before.knownConditions?.includes(c))])];
+          else if (!x[k] || x[k] === start[k] || x[k] === before[k]) (n as Record<string, unknown>)[k] = v;
         }
         return n;
       });
       const followUp: Msg | null = j.followUp || null;
-      setAgent({ missing: (j.missing || []) as Key[], followUp });
+      // District and province come with the city: naming the city is enough.
+      const filled = (Object.keys(found) as Key[]).filter((k) => LABEL[k] && k !== "relationship" && !(found.city && (k === "district" || k === "province")));
+      setAgent({ filled, missing: (j.missing || []) as Key[], followUp });
       if (followUp) speak(langs[0] === "en" ? followUp.en : followUp.ur, langs[0] === "en" ? "en" : "ur");
     } finally {
       setBusy(false);
@@ -235,7 +253,7 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
         <div className="mt-4 space-y-2 text-start text-subhead"><T s={C.doneBody} variant="block" /><T s={C.doneFamily} variant="block" className="text-ink-2" /></div>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <ButtonLink href={`/child/${done.id}`} data-testid="reg-view"><T s={C.viewPlan} /></ButtonLink>
-          <Button variant="ghost" onClick={() => { setDone(null); setF(start); setDesc(""); setAgent(null); setErrors({}); setStep(0); setSeen(0); }}><T s={C.addAnother} /></Button>
+          <Button variant="ghost" onClick={() => { setDone(null); setF(start); setDesc(""); setAgent(null); wrote.current = {}; setErrors({}); setStep(0); setSeen(0); }}><T s={C.addAnother} /></Button>
         </div>
       </section>
     );
@@ -284,7 +302,13 @@ export function RegisterStepper({ defaults }: { defaults: Partial<Form> }) {
             </Button>
           </div>
           {agent && (
-            <div className="rounded-2xl bg-sun-tint p-3 text-subhead" role="status" data-testid="reg-quick-result">
+            <div className="rounded-2xl bg-sun-tint p-3 text-subhead" role="status" data-testid="reg-quick-result" ref={quickResult} style={{ scrollMarginBottom: "calc(var(--tabbar-h, 0px) + 5.5rem)" }}>
+              {agent.filled.length > 0 && (
+                <div className="mb-1" data-testid="reg-quick-filled">
+                  <span className="font-semibold"><T s={C.quickFilled} /></span>{" "}
+                  {agent.filled.map((k, i) => <span key={k}>{i > 0 && ", "}<T s={LABEL[k] as Msg} /></span>)}
+                </div>
+              )}
               {agent.missing.length ? (
                 <>
                   <span className="font-semibold"><T s={C.quickMissing} /></span>{" "}
